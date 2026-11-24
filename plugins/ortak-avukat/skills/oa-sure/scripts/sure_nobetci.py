@@ -294,8 +294,23 @@ def _defteri_kaydet(yol, veri, kayitlar):
             govde = {"flagler": kayitlar}
     else:
         govde = kayitlar
-    with open(yol, "w", encoding="utf-8") as f:
-        json.dump(govde, f, ensure_ascii=False, indent=2)
+    # Atomik yazım (geçici dosya + os.replace). NEDEN VAR: "w" ile açmak dosyayı önce
+    # boşaltır; yazım yarıda kesilirse defterdeki BÜTÜN son günler gider. Sözleşme
+    # hesapla_sure.py / oa_hafiza.py `_sure_defteri_yaz` ile aynıdır
+    # (tests/test_sure_defteri_veri_kaybi.py).
+    gecici = "%s.tmp-%d" % (yol, os.getpid())
+    try:
+        with open(gecici, "w", encoding="utf-8") as f:
+            json.dump(govde, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(gecici, yol)
+    except BaseException:
+        try:
+            os.remove(gecici)
+        except OSError:
+            pass
+        raise
 
 
 def _iptal_uygula(yol, veri, kayitlar, kimlik, gerekce):
@@ -373,7 +388,9 @@ def main():
 
     # ── defter oku → JSON bozuksa çökme yok, exit 1 ────────────────────────
     try:
-        with open(yol, encoding="utf-8", errors="replace") as f:
+        # utf-8-sig: Not Defteri ile kaydedilen defterin başındaki BOM nöbeti
+        # körleştirmesin (BOM yoksa davranış aynıdır).
+        with open(yol, encoding="utf-8-sig", errors="replace") as f:
             veri = json.load(f)
     except (OSError, ValueError) as e:
         print("HATA: defter okunamadı / biçim bozuk (%s)." % e, file=sys.stderr)

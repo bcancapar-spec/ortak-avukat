@@ -57,6 +57,15 @@
   (d) kayıt katmanı (`--olay`/`--kol`/`--agirlik`, `baglam_cikar.py`, `icra_asama_haritasi.py`);
   (e) oa-ictihat arama bölümleri; (f) `usul_matris.py`. Bilinçli alınmayanlar (plan §4) yeniden açılmaz.
 
+- **2026-11-24 — avukat talimatıyla geliştirme turu (dal `guncelleme/0.6.0-promptlar`; commit ve push kararı avukatın):**
+  süre defteri veri kaybı kapatıldı (okunamayan `sureler.json` ezilmez, yazım atomik); ekli daire adı tanınır
+  (`DAIRE_RE`); alıntı sadakati motoru (`oa-kontrol/scripts/alinti_sadakat.py` — bağımsız; teslim zincirine bağlanması
+  avukat kararı); büro yazım şekli ve kısa hamle kartları (`oa-dilekce/references/buro-yazim-sekli.md`); (a) kaleminin
+  müşteki vekili ayağı (CMK m.237 / m.260, resmî metinden teyitli); `tools/pc_hizlandir.ps1` Windows PowerShell 5.1'de
+  ayrıştırılır hâle geldi. Ayrıntı: CHANGELOG «Sürümsüz — … (2026-11-24)». **Açık:** (a) kaleminin kalan iki ayağı ve
+  (b)–(f); alıntı sadakatinin teslim zincirine bağlanması; süre defterine dosya kilidi; boş girdide «✓» basan iki
+  matris motorunun kararı.
+
 ## DURUM — 2026-10-08 · v0.5.18 (önceki)
 
 - Son tur (PR #8): zincirleme tepki, iki hukuki kusurun kapatılması, gizli talimat ifşası (Faz A + B), DOCX metin

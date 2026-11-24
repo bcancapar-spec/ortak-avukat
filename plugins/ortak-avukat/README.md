@@ -4,7 +4,7 @@
 
 **Fikir ve dizayn babası:** Av. Bayram Can ÇAPAR · **Kâtip:** Claude (Anthropic — Claude Code)
 
-**Birlikte yazılan:** **49.000+** satır eklenti kodu (Python) · **62.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **128.000+** satır · **3.970** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
+**Birlikte yazılan:** **50.000+** satır eklenti kodu (Python) · **62.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **128.000+** satır · **4.147** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
 
 > **© 2026 Av. Bayram Can Çapar — Tüm hakları saklıdır (5846 sayılı FSEK).** Fikri mülkiyet ile mali/manevi haklar münhasıran hak sahibine aittir; izinsiz çoğaltma/dağıtma/türev yasaktır. Bkz. depo kökündeki [LICENSE](../../LICENSE) ve [NOTICE](../../NOTICE).
 
@@ -254,7 +254,7 @@ her parçada ne yapıldığı [docs/SURUM-0.6.0-YETENEKLER.md](../../docs/SURUM-
 | [`oa-strateji`](skills/oa-strateji/) | Yol seçimi + maliyet-fayda + oran teyidi | 7. STRATEJİ | 1 script |
 | [`oa-dilekce`](skills/oa-dilekce/) | Dilekçe yazımı (icra ailesi dahil) + UDF üretimi | 8. YAZIM | 4 script |
 | [`oa-sozlesme`](skills/oa-sozlesme/) | Sözleşme tahrir / redline | 8. YAZIM | 1 script |
-| [`oa-kontrol`](skills/oa-kontrol/) | Teslim kapıları + makbuz (atıf kapısı, Layer 0 katı engel) | 9. KONTROL | 8 script |
+| [`oa-kontrol`](skills/oa-kontrol/) | Teslim kapıları + makbuz (atıf kapısı, Layer 0 katı engel) | 9. KONTROL | 9 script |
 | [`oa-usta`](skills/oa-usta/) | Ders damıtma + aile yapı denetimi | 10. KAPANIŞ | 1 script |
 | [`oa-usul`](skills/oa-usul/) | Usul denetimi (kesişen katman) + AYM/AİHM yolu | saran katman | 1 script |
 | [`oa-sure`](skills/oa-sure/) | Süre / zamanaşımı nöbetçisi (başlangıç kapısı) | saran katman | 2 script |

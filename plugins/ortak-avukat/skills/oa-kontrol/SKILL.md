@@ -78,6 +78,8 @@ py`'nin adım-9 önkoşul kapısı VE `--denetle`'nin makbuz bütünlük denetim
 **`kaynak_blogu.py` (YENİ):** her `_oa/cikti` ürününün ilk satırına konacak `<!-- kaynaklar: yol@sha8 · ... -->` bloğunu `python scripts/kaynak_blogu.py --girdiler <yol...> [--besledigi X] [--uretim Y]` üretir — sha'yı model değil script hesaplar; `tazelik_denetim.py` bu blokla çalışır (@sha8'siz blok tazelik denetimini fiilen işlevsiz bırakır — saha bulgusu, v0.5.8.4).
 
 ## A. Atıf denetimi (tavizsiz)
+**Alıntı sadakati (2026-11-24 — anayasa m.4, m.5):** künyenin teyitli olması, tırnak içindeki sözün kararda gerçekten o sözcüklerle geçtiğini göstermez. Teslimden önce `python scripts/alinti_sadakat.py --taslak <taslak> --kok <dava kökü>` koşulur: her alıntı `_oa/teyit/dokum` ve alım çıktısındaki kaynak metinle karşılaştırılır (`BIREBIR` / `KAYNAKTA-YOK`, ilk ayrışma noktasıyla). Çıkış 1 (kaynakta olmayan alıntı ya da kapanmamış tırnak) ve çıkış 3 (denetlenemedi: kaynak dökümü yok) avukata bildirilir; ikisi de "temiz" değildir. Motor benzerlik puanı üretmez ve hüküm vermez. Bugün teslim zincirinin (`teslim_paketi.py`) halkası DEĞİLDİR; zincire bağlanması ve engel mi uyarı mı olacağı avukat kararıdır — o karara kadar bu komut elle koşulur ve koşulduğu çıktısıyla gösterilir (m.8).
+
 Dilekçeye giren **her** içtihat/mevzuat atfı için:
 - [ ] Künye resmî kaynaktan teyitli mi? (esas/karar no, tarih, daire — Yargı/Mevzuat MCP, `oa-ictihat`). Hafıza/Gemini'den künye **iddia**dır.
 - [ ] Kararın hükmü iddiayı **gerçekten** karşılıyor mu? Terim "savunma/temyiz sebebi" olarak mı geçiyor, mahkeme **esastan** mı uyguladı?

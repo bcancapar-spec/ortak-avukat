@@ -1,4 +1,4 @@
-<#
+﻿<#
   pc_hizlandir.ps1 — ORTAK AVUKAT İÇİN WINDOWS OPTİMİZASYONU
   © 2026 Av. Bayram Can Çapar — Tüm hakları saklıdır (5846 sayılı FSEK).
 
@@ -140,12 +140,15 @@ function Teshis {
         }
     } else { Yaz "  ! python PATH'te YOK — hooklar sessizce hiç ateşlenmez." 'Red' }
 
-    # KRİTİK: bu değişken ayarlıysa bytecode önbelleği ÇALIŞMAZ ve
-    # hook_giris.py'nin sağladığı ~41 ms/hook kazanç KAYBOLUR.
+    # ÖLÇÜLDÜ (Python 3.12 ve 3.14; CLAUDE.md "Hook yolu hook_giris.py üzerinden
+    # geçmeli"): bu değişken yalnız import sırasında .pyc YAZIMINI kapatır. Hazır .pyc
+    # yine OKUNUR ve `python -m compileall` yine YAZAR. Masaüstü uygulaması değişkeni
+    # alt süreçlerine KENDİSİ verir; kazanç değişkeni silmekle değil compileall ile alınır.
+    # Bu yüzden betik değişkene DOKUNMAZ, kaldırılmasını da önermez.
     if ($env:PYTHONDONTWRITEBYTECODE) {
-        Yaz "  ! PYTHONDONTWRITEBYTECODE AYARLI — bytecode önbelleği devre dışı!" 'Red'
-        Yaz "    Bu, hook başına ~41 ms kazancı yok eder. Kaldırılmalı." 'Red'
-    } else { Yaz "  PYTHONDONTWRITEBYTECODE: ayarsız ✓ (bytecode önbelleği çalışır)" 'Green' }
+        Yaz "  PYTHONDONTWRITEBYTECODE ayarlı — .pyc import sırasında yazılmaz; hazır .pyc okunur." 'Yellow'
+        Yaz "    Kazanç compileall ile alınır (-Uygula bunu yapar). Değişkene dokunulmaz." 'Yellow'
+    } else { Yaz "  PYTHONDONTWRITEBYTECODE: ayarsız ✓" 'Green' }
 
     # PYTHONUTF8 bir HIZ ayarı değildir ve bu betik onu KALICI ayarlamaz
     # (gerekçe: -Uygula bölümündeki not). Burada yalnızca DURUM bildirilir.
@@ -279,17 +282,19 @@ function OptimizasyonUygula {
     }
 
     # ── (P0) PYTHON ORTAM DEĞİŞKENLERİ ─────────────────────────────────────
-    # PYTHONDONTWRITEBYTECODE ayarlıysa hook_giris.py'nin tüm kazancı gider.
+    # PYTHONDONTWRITEBYTECODE'A DOKUNULMAZ (CLAUDE.md "Hook yolu hook_giris.py üzerinden
+    # geçmeli"): masaüstü uygulaması onu alt süreçlerine kendisi verir; kullanıcı düzeyinde
+    # silmek hook sürecini etkilemez, başka araçların bilinçli ayarını ise bozar. Hazır
+    # .pyc okunur; kazanç aşağıdaki compileall adımından gelir.
     # PYTHONUTF8=1 ise STATUS.md:294'te kayıtlı cp1254 çökmelerini bitirir.
     Bolum "P0 · PYTHON ORTAM DEĞİŞKENLERİ"
     $defter.ortam_onceki['PYTHONDONTWRITEBYTECODE'] = [Environment]::GetEnvironmentVariable('PYTHONDONTWRITEBYTECODE', 'User')
     $defter.ortam_onceki['PYTHONUTF8'] = [Environment]::GetEnvironmentVariable('PYTHONUTF8', 'User')
 
     if ([Environment]::GetEnvironmentVariable('PYTHONDONTWRITEBYTECODE', 'User')) {
-        [Environment]::SetEnvironmentVariable('PYTHONDONTWRITEBYTECODE', $null, 'User')
-        Yaz "  - PYTHONDONTWRITEBYTECODE kaldırıldı (bytecode önbelleği açıldı)" 'Green'
-        Kaydet "PYTHONDONTWRITEBYTECODE kaldirildi"
-    } else { Yaz "  PYTHONDONTWRITEBYTECODE zaten ayarsız ✓" }
+        Yaz "  PYTHONDONTWRITEBYTECODE kullanıcı düzeyinde ayarlı — DOKUNULMADI (kazanç compileall ile alınır)" 'Yellow'
+        Kaydet "PYTHONDONTWRITEBYTECODE ayarli; dokunulmadi"
+    } else { Yaz "  PYTHONDONTWRITEBYTECODE kullanıcı düzeyinde ayarsız ✓" }
 
     # PYTHONUTF8 BİLİNÇLİ OLARAK AYARLANMIYOR — gerekçe:
     # (a) HIZ KAZANCI YOK. Bu bir kodlama ayarıdır, performans ayarı değildir.

@@ -105,9 +105,12 @@ _MIN_ESAS_RE = re.compile(
 _MIN_KARAR_RE = re.compile(
     r"(?:\bK(?:arar)?\s*\.?\s*(?:No\s*\.?)?\s*[:.]?\s*(" + _YN + r"))|(" + _YN + r")\s*(?:K\.|K\b|Karar\b)",
     re.I)
+# Ek toleransı kunye_ortak.DAIRE_RE ile aynıdır («8. Dairesi'nin», «3. Hukuk Dairesinin»);
+# iki desen ayrışırsa aynı künye iki motorda farklı daireye bağlanır
+# (tests/test_daire_ek_toleransi.py).
 _MIN_DAIRE_RE = re.compile(
-    r"(\d{1,2})\s*\.\s*(HD|CD|Hukuk\s+Dairesi|Ceza\s+Dairesi|İdari\s+Dava\s+Dairesi|"
-    r"Vergi\s+Dava\s+Dairesi|Daire|D)(?![A-Za-zÇĞİÖŞÜçğıöşü])", re.I)
+    r"(\d{1,2})\s*\.\s*((?:Hukuk\s+|Ceza\s+|İdari\s+Dava\s+|Vergi\s+Dava\s+)?Daire[a-zçğıöşü]*"
+    r"|HD|CD|D)(?![A-Za-zÇĞİÖŞÜçğıöşü])", re.I)
 
 # ── Genel desenler ──────────────────────────────────────────────────────────
 TARIH_RE = re.compile(r"\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b")

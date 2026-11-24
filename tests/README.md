@@ -1,6 +1,6 @@
 # Test Mimarisi — mühendisler için
 
-<!-- OA-SUIT-SAYISI: 3970 -->
+<!-- OA-SUIT-SAYISI: 4147 -->
 
 > **Süit büyüklüğünün TEK kaynağı yukarıdaki `OA-SUIT-SAYISI` işaretçisidir.**
 > `tests/test_v0514_vitrin.py` bu sayıyı her koşuda `pytest --collect-only`

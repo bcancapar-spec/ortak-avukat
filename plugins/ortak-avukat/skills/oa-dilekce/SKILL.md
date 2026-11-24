@@ -23,6 +23,8 @@ Bu parça `ortak-avukat` ailesinin yazım çıktısıdır ve ailenin tasarımcı
 
 **ŞAPKALI HARF YOK (Çapar lafzı — avukat talimatı, 2026-10-09):** dilekçede şapkalı harf kullanılmaz: **â yerine a, î yerine i** (büyük harfte Â → A, Î → İ) — hâkim → hakim, kâtip → katip, resmî → resmi, manevî → manevi, hukukî → hukuki. **Birebir alıntı muaftır:** karar, mevzuat ya da evraktan yapılan birebir alıntı aynen kalır; alıntıyı değiştirmek tahriftir. û (mahkûm) bu talimatın kapsamında değildir. Mekanik göz: `dilekce_denetim.py` **[Ş]** (uyarı — ASLA bloklamaz; CLI ve hızlı kip) avukatın kendi metninde kalan şapkalı sözcüğü önerilen yazımla gösterir; düzeltmeyi yazar yapar.
 
+**BÜRO YAZIM ŞEKLİ (avukat talimatı, 2026-11-24):** lafzın dosya ölçeğindeki kuruluşu — bölümlerin sırası, tez cümlesi biçiminde başlık, emsalin düzyazıda açılışı (künye → birebir alıntı → "Bu karara göre" → "Anılan uyuşmazlıkta" → "Dosyamızda"), eklerin ve teslim klasörünün düzeni — ve her dosyada sorulacak hazır çözüm fikirleri (kısa hamle kartları, çözüm fikirleri cetveli): `references/buro-yazim-sekli.md`. Yazımdan önce okunur; kartlar soru taşır, cevabı o dosyanın evrakı ve teyitli kaynak verir. Tırnak içindeki her alıntı teslimden önce kaynağıyla karşılaştırılır: `python ../oa-kontrol/scripts/alinti_sadakat.py --taslak <taslak> --kok <dava kökü>` (çıkış 1: alıntı kaynakta birebir yok; çıkış 3: denetlenemedi — ikisi de avukata bildirilir, "temiz" sayılmaz).
+
 ## Ortak omurga (her dilekçede)
 Doğru merci + hitap → taraflar (ad/unvan, TCKN/VKN, adres, vekil + baro/sicil) → esas no → konu → açıklamalar (vakıa → illiyet → norm/içtihat) → hukuki sebepler → deliller → **netice-i talep** → tarih + imza + sıfat. Talep gerekçeyle birebir örtüşür; her iddia bir delile bağlanır.
 

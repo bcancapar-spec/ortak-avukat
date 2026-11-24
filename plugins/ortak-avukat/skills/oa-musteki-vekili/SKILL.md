@@ -149,8 +149,14 @@ Mevzuat MCP'den teyit** edilir (hafızadan süre üretilmez):
   **reddolunan veya karara bağlanmayan** katılma istekleri, **kanun yolu başvurusunda
   açıkça belirtilmişse** incelenip karara bağlanır. Nöbet bu yüzden tarih değil
   **olay** tetiklidir: "kovuşturma açıldı → katılma talebi" ve "hüküm yaklaştı →
-  talep karara bağlandı mı". Karara bağlanmamışsa müşteki istinaf-temyiz hakkını
-  **telafisiz** kaybeder.
+  talep karara bağlandı mı". **Karara bağlanmamış ya da reddedilmiş katılma isteği kanun
+  yolunu KAPATMAZ:** m.260/1 uyarınca katılma isteği karara bağlanmamış, reddedilmiş veya
+  katılan sıfatını alabilecek surette suçtan zarar görmüş bulunanlar için kanun yolları açıktır.
+  Şartı şudur: istek kanun yolu başvurusunda **açıkça belirtilmelidir** (m.237/2); belirtilmeyen
+  istek incelenmez. İlk derecede HİÇ ileri sürülmemiş katılma isteği kanun yolunda ilk kez ileri
+  sürülemez (m.237/2); bu hâlde kanun yolu hakkının m.260/1'in üçüncü hâline dayanıp
+  dayanamayacağı içtihat meselesidir — resmî kaynaktan teyit edilmeden kesin yazılmaz.
+  (Resmî metinden teyit: 2026-11-24, 5271 sayılı Kanun m.237 ve m.260.)
 - **Karşı tarafın/şüphelinin lehine süre dolmasın:** zamanaşımının yaklaştığı dosyada
   ivedi işlem (delil celbi, tedbir) önceliklendirilir.
 

@@ -45,6 +45,46 @@ Tarihli karneler, ölçümler ve dürüst kayıp listeleri: [docs/arsiv/](docs/a
 
 ---
 
+## Sürümsüz — SÜRE DEFTERİ VERİ KAYBI · DAİRE EKİ · ALINTI SADAKATİ · BÜRO YAZIM ŞEKLİ (2026-11-24, dal `guncelleme/0.6.0-promptlar`)
+
+**Sürüm numarası değişmedi (0.6.0); commit, push, birleştirme ve yayın kararı avukatındır.** Avukat
+talimatı: temel fikirler korunarak geliştirilsin; kod zincirinde hata kalmasın; Türk hukuku ve
+avukatlık sanatı koda yansısın; çözüm kanıtıyla sunulsun. Her onarım önce kırmızı testle. Kayıtlar
+anayasa sırasıyla.
+
+- **m.2 — süre defteri veri kaybı kapatıldı:** `_oa/sureler.json` okunamadığında (yarım yazılmış
+  dosya, Not Defteri'nin eklediği BOM, düz liste biçimi) dört yazıcı boş deftere düşüp dosyayı
+  baştan yazıyor, mevcut son günler sessizce siliniyordu. Artık okunamayan defterin üzerine
+  yazılmaz ve durum açıkça söylenir; BOM'lu ve düz liste biçimli geçerli defter kayıpsız okunur;
+  yazım atomiktir (`hesapla_sure.py`, `oa_hafiza.py sure-flag`, `sure_nobetci.py`). Kalan sınır:
+  eşzamanlı iki yazıcıda son yazan kazanır (kilit yok). Test: `tests/test_sure_defteri_veri_kaybi.py`.
+- **m.5 — ekli daire adı tanınır:** `kunye_ortak.DAIRE_RE` «8. Dairesi'nin», «12. Hukuk
+  Dairesinin» yazımlarını tanımıyordu; daire bilinmeyince merci karşılaştırması yapılmıyor, başka
+  dairenin aynı numaralı kararı teyit sayılabiliyordu. Yedek desen (`kanun_yolu_zinciri.py`) aynı
+  toleransa çekildi. Test: `tests/test_daire_ek_toleransi.py`.
+- **m.4, m.5 — alıntı sadakati (yeni motor):** `oa-kontrol/scripts/alinti_sadakat.py` tırnak
+  içindeki her alıntıyı diske inmiş kaynak metinle karşılaştırır (`BIREBIR` / `KAYNAKTA-YOK`).
+  Hüküm vermez; teslim zincirine bağlanması ve engel mi uyarı mı olacağı avukat kararıdır.
+  Test: `tests/test_alinti_sadakat.py`.
+- **m.5 — müşteki vekili, katılma ve kanun yolu:** `oa-musteki-vekili/SKILL.md` «karara
+  bağlanmamışsa müşteki istinaf-temyiz hakkını telafisiz kaybeder» diyordu; CMK m.260/1 bu hâlde
+  kanun yolunu açık tutar. Cümle resmî metinden teyitle düzeltildi (5271 sayılı Kanun m.237,
+  m.260; teyit 2026-11-24). YOL-HARITASI «Sıradaki» (a) kaleminin müşteki vekili ayağıdır.
+  Test: `tests/test_musteki_katilma_kanun_yolu.py`.
+- **Lafız — büro yazım şekli:** `oa-dilekce/references/buro-yazim-sekli.md` dosya mimarisini,
+  tez cümlesi başlığı, emsalin düzyazıda açılışını, ek ve teslim klasörü düzenini, kısa hamle
+  kartlarını ve çözüm fikirleri cetvelini biçim olarak sabitler. Künye, madde ve olgu taşımaz;
+  davalar arası muhakeme taşıma park kararı yerinde durur.
+- **Araçlar — `tools/pc_hizlandir.ps1`:** betik BOM'suz UTF-8 olduğu için Windows PowerShell
+  5.1'de ayrıştırılamıyordu (ölçüldü: 15 ayrıştırma hatası; BOM ile 0). Ayrıca
+  `PYTHONDONTWRITEBYTECODE` değişkenini siliyordu; CLAUDE.md'deki ölçülmüş kurala göre değişkene
+  artık dokunulmaz, kazanç `compileall` adımından alınır. Test: `tests/test_ps1_kodlama.py`.
+
+Bu turda YAPILMAYANLAR (kayıt dürüstlük içindir): alıntı sadakatinin teslim zincirine bağlanması;
+süre defterine dosya kilidi; `sure_nobetci.py`nin bir kancaya bağlanması; boş girdide «✓» basan
+iki matris motorunun (usul, antitez) kararı; YOL-HARITASI «Sıradaki» (a) kaleminin kalan iki
+ayağı (oa-mudafii, oa-pipeline) ve (b)–(f) kalemleri.
+
 ## Sürümsüz — BAĞIMSIZ KOD VE VİTRİN DENETİMİ (2026-10-15, dal `denetim/fable-2026-10-15`)
 
 **Sürüm numarası değişmedi (0.6.0); sürüm, birleştirme ve yayın kararı avukatındır.** Depo

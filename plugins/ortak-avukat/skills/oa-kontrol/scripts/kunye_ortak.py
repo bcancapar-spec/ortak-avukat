@@ -178,10 +178,16 @@ MERCI_RE = re.compile(
     r"İdari\s+Dava\s+Dairesi|Vergi\s+Dava\s+Dairesi))"
 )
 
+# TÜRKÇE EK TOLERANSI. NEDEN VAR: düzyazıda daire adı iyelik ve hâl ekiyle yazılır
+# («8. Dairesi'nin», «12. Hukuk Dairesinin», «8. Dairece»). Eski desen yalnız yalın
+# biçimi tanıyordu; ekli biçimde daire None dönüyor, merci katmanı devre dışı kalıyor
+# ve aynı esas/karar numaralı BAŞKA dairenin kararı teyitli sayılabiliyordu
+# (tests/test_daire_ek_toleransi.py). «Daire» gövdesinden sonra gelen küçük harfli ek
+# desene dahildir; kısaltmalar (HD/CD/D) ek almaz, ekleri kesme işaretiyle gelir.
 DAIRE_RE = re.compile(
     r"(\d{1,2})\s*\.\s*"
-    r"(HD|CD|Hukuk\s+Dairesi|Ceza\s+Dairesi|İdari\s+Dava\s+Dairesi|"
-    r"Vergi\s+Dava\s+Dairesi|Daire|D)(?![A-Za-zÇĞİÖŞÜçğıöşü])"
+    r"((?:Hukuk\s+|Ceza\s+|İdari\s+Dava\s+|Vergi\s+Dava\s+)?Daire[a-zçğıöşü]*"
+    r"|HD|CD|D)(?![A-Za-zÇĞİÖŞÜçğıöşü])"
 )
 
 

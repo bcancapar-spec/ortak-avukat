@@ -2179,6 +2179,74 @@ def cmd_triyaj_ice_al(args):
 ASAMA_TUR = "asama"   # v0.5.16 / H1 — sure_nobetci.py / hesapla_sure.py ASAMA_TUR ile aynı değer
 
 
+# ── SÜRE DEFTERİ OKUMA / YAZMA ──────────────────────────────────────────────
+# İki kopya yaşar (hesapla_sure.py ve oa_hafiza.py; paket yok, kardeş motor süreç
+# içinde yüklenmez) ve AYNI sözleşmeyi taşır: tests/test_sure_defteri_veri_kaybi.py
+# ikisini yan yana kilitler. Birini değiştiren ötekini de değiştirir.
+_SURE_DEFTERI_ES_ANAHTARLAR = ("sureler", "kayitlar", "records", "items")
+
+
+class SureDefteriBozuk(Exception):
+    """`_oa/sureler.json` VAR ama okunamıyor ya da şeması tanınmıyor.
+
+    NEDEN VAR: eski okuyucu her hatada boş deftere düşüyor, ardından gelen yazım
+    mevcut son günleri SESSİZCE siliyordu (yarım yazılmış dosya, Not Defteri'nin
+    eklediği BOM, düz liste biçimi). Süre, dosyadaki telafisi olmayan tek hatadır
+    (anayasa m.2); okunamayan defterin üzerine yazmak avukatın görmediği bir veri
+    kaybıdır. Bu istisna yazıcıyı durdurur: deftere DOKUNULMAZ, durum söylenir."""
+
+    def __init__(self, yol, sebep):
+        super().__init__(f"SÜRE DEFTERİ OKUNAMADI ({sebep}) — {yol}; yeni kayıt "
+                         "YAZILMADI, deftere dokunulmadı")
+        self.yol, self.sebep = yol, sebep
+
+
+def _sure_defteri_oku(syol):
+    """Defteri KAYIPSIZ okur. Dosya yoksa boş defter. BOM'lu ya da düz liste biçimli
+    geçerli defter (sure_nobetci.py'nin de kabul ettiği biçimler) kanonik
+    {"flagler": [...]} sarmalayıcısına alınır. Okunamayan ya da tanınmayan içerikte
+    SureDefteriBozuk yükselir; çağıran YAZMAZ."""
+    if not os.path.exists(syol):
+        return {"flagler": []}
+    try:
+        with open(syol, encoding="utf-8-sig") as f:
+            d = json.load(f)
+    except (OSError, ValueError) as e:
+        raise SureDefteriBozuk(syol, f"{type(e).__name__}: {e}") from e
+    if isinstance(d, list):
+        return {"flagler": d}
+    if isinstance(d, dict):
+        if isinstance(d.get("flagler"), list):
+            return d
+        if "flagler" not in d and not any(k in d for k in _SURE_DEFTERI_ES_ANAHTARLAR):
+            d["flagler"] = []
+            return d
+        raise SureDefteriBozuk(
+            syol, 'şema tanınmadı: "flagler" liste değil ya da kayıtlar başka anahtar altında')
+    raise SureDefteriBozuk(
+        syol, f'üst düzey {type(d).__name__}; liste ya da {{"flagler": [...]}} beklenir')
+
+
+def _sure_defteri_yaz(syol, d):
+    """Atomik yazım (geçici dosya + os.replace). NEDEN VAR: doğrudan "w" ile açmak
+    dosyayı önce boşaltır; yazım yarıda kesilirse (çökme, disk, eşitleme istemcisi)
+    defter yarım kalır ve bir sonraki okuyucu onu bozuk bulur. Geçici dosya aynı
+    dizinde açılır ki os.replace aynı birimde kalsın."""
+    gecici = "%s.tmp-%d" % (syol, os.getpid())
+    try:
+        with open(gecici, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(gecici, syol)
+    except BaseException:
+        try:
+            os.remove(gecici)
+        except OSError:
+            pass
+        raise
+
+
 def _asama_kaydi_yaz(args, d, syol):
     """v0.5.16 / H1 (entegrasyon hizalaması) — AŞAMA TETİKLİ süre kaydı.
     I5 `sure_nobetci.py` `tur: asama` kayıtlarını ayrı blokta okuyor ve
@@ -2216,9 +2284,9 @@ def _asama_kaydi_yaz(args, d, syol):
     kayit = {"tur": ASAMA_TUR, "asama": asama, "pipeline_adimi": args.pipeline_adimi,
              "aciklama": args.aciklama, "kural": args.kural, "kayit": ts()}
     d["flagler"].append(kayit)
-    d["flagler"].sort(key=lambda x: x.get("son_gun") or x.get("tarih") or "")
-    with open(syol, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=2)
+    d["flagler"].sort(key=lambda x: (x.get("son_gun") or x.get("tarih") or "")
+                      if isinstance(x, dict) else "")
+    _sure_defteri_yaz(syol, d)
     print(f"Aşama tetikli süre kaydı işlendi [≡]: adım-{args.pipeline_adimi} · {asama} — "
           f"{args.aciklama}" + (f" ({args.kural})" if args.kural else ""))
     print(f"Yazıldı: {syol} (sure_nobetci.py --kok . bu kaydı AYRI [≡] blokta gösterir; "
@@ -2231,13 +2299,11 @@ def cmd_sure_flag(args):
     kontrol()
     syol = yol("sureler.json")
     try:
-        d = json.load(open(syol, encoding="utf-8"))
-    except Exception:
-        d = {"flagler": []}
-    if not isinstance(d, dict):
-        d = {"flagler": []}
-    if not isinstance(d.get("flagler"), list):
-        d["flagler"] = []
+        d = _sure_defteri_oku(syol)
+    except SureDefteriBozuk as e:
+        sys.exit(f"RET: {e}.\n     Defterdeki eski son günler yerinde duruyor. Avukata "
+                 "bildir; defter onarılmadan süre kaydı işlenmez. Son günü o zamana "
+                 "kadar dış takvime ELLE işle.")
     if getattr(args, "asama", None) is not None:
         return _asama_kaydi_yaz(args, d, syol)
     if getattr(args, "pipeline_adimi", None) is not None:
@@ -2255,9 +2321,9 @@ def cmd_sure_flag(args):
     if args.tur:
         kayit["tur"] = args.tur
     d["flagler"].append(kayit)
-    d["flagler"].sort(key=lambda x: x.get("son_gun") or x.get("tarih") or "")
-    with open(syol, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=2)
+    d["flagler"].sort(key=lambda x: (x.get("son_gun") or x.get("tarih") or "")
+                      if isinstance(x, dict) else "")
+    _sure_defteri_yaz(syol, d)
     print(f"Süre flag'i işlendi: {args.tarih} — {args.aciklama}"
           + (f" ({args.kural})" if args.kural else ""))
     print(f"Yazıldı: {syol} (sure_nobetci.py --kok . bu deftere göre GEÇMİŞ/YAKLAŞAN son günü tarar).")
