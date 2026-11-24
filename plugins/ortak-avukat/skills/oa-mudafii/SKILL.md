@@ -163,6 +163,17 @@ ceza zamanaşımı `oa-sure` ile **deterministik** hesaplanır, `oa-usul` ile de
 - **İstinaf:** CMK m.273 — gerekçeli kararın tebliğinden **iki hafta** (7499 s.K. değişikliği;
   eski "yedi gün" değil — kullanım anında teyit et).
 - **Temyiz:** CMK m.291 — iki hafta; temyiz edilebilirlik sınırları m.286/2 önce kontrol.
+- **Karşı tarafın başvurusuna cevap ve diğer müdafi süreleri (2026-11-24 — `oa-sure` kataloğu,
+  resmî metinden teyitli):** istinaf dilekçesine cevap `cmk_istinaf_cevap` (m.277/1), temyiz
+  dilekçesine cevap `cmk_temyiz_cevap` (m.297/1), aleyhe görüş içeren tebliğnameye cevap
+  `cmk_tebligname_cevap` (m.297/3), bölge adliye mahkemesi başsavcılığının sanık aleyhine
+  itirazına cevap `cmk_bam_itiraz_cevap` (m.308/A) — hepsi **iki hafta**. Eski hâle getirme
+  `cmk_eski_hale_getirme` (m.41: engelin kalkmasından iki hafta); koruma tedbirleri nedeniyle
+  tazminat `cmk_tazminat_istem` (m.142/1: üç ay / bir yıl); AİHM kararı üzerine yenileme
+  `cmk_yenileme_aihm` (m.311/1-f: bir yıl). **Sanık lehine başsavcılık itirazında süre aranmaz**
+  (m.308/1, m.308/A): müdafi lehe itiraz istemini süreye bakmadan değerlendirir. Çift yönlü
+  okuma: şikâyete bağlı suçta müştekinin altı aylık süresi (`tck_sikayet`, TCK m.73) geçmişse
+  soruşturma ve kovuşturma yapılamaz; öğrenme tarihini gösteren evrak aranır.
 - **HAGB:** CMK m.231/12 — **Değişik: 16/7/2026-7589/15 md.** Hüküm birebir *"272 nci
   maddenin üçüncü fıkrası hükümleri saklı kalmak üzere"* diyor: kanun yolu **koşulsuz
   açık DEĞİLDİR**, önce **m.272/3** kapalılık denetimi (belirli adlî para cezası

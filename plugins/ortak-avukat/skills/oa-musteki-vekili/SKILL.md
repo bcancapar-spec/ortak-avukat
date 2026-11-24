@@ -157,6 +157,15 @@ Mevzuat MCP'den teyit** edilir (hafızadan süre üretilmez):
   sürülemez (m.237/2); bu hâlde kanun yolu hakkının m.260/1'in üçüncü hâline dayanıp
   dayanamayacağı içtihat meselesidir — resmî kaynaktan teyit edilmeden kesin yazılmaz.
   (Resmî metinden teyit: 2026-11-24, 5271 sayılı Kanun m.237 ve m.260.)
+- **Katalogdaki iddia tarafı süreleri (2026-11-24 — `oa-sure`, resmî metinden teyitli):** şikâyet
+  `tck_sikayet` (TCK m.73: fiil VE failin öğrenilmesinden altı ay; hakarette ayrıca fiilden iki
+  yıl dış sınırı — `tck_sikayet_hakaret_azami`); kovuşturmaya yer olmadığına dair karara itiraz
+  `cmk_kyok_itiraz` (m.173/1: tebliğden iki hafta, sulh ceza hâkimliği; dilekçede olaylar ve
+  deliller gösterilir); sanığın istinaf ya da temyizine cevap `cmk_istinaf_cevap` /
+  `cmk_temyiz_cevap` (iki hafta); aleyhe başsavcılık itirazı istemi — Yargıtay Cumhuriyet
+  Başsavcılığında dosyanın teslimden üç ay (`cmk_ycb_itiraz`), bölge adliye mahkemesi
+  başsavcılığında kararın verilmesinden bir ay (`cmk_bam_cb_itiraz`): süre başsavcılığındır,
+  istem erken verilir.
 - **Karşı tarafın/şüphelinin lehine süre dolmasın:** zamanaşımının yaklaştığı dosyada
   ivedi işlem (delil celbi, tedbir) önceliklendirilir.
 

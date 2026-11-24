@@ -28,7 +28,7 @@ HOOKS_JSON = PLUGIN_KOK / "hooks" / "hooks.json"
 
 # v0.5.8.5 (C4): SessionStart (hook-acilis, açılış envanteri) eklendi.
 BEKLENEN_OLAYLAR = ["SessionStart", "UserPromptSubmit", "PreToolUse",
-                    "PostToolUse", "Stop", "SessionEnd"]
+                    "PostToolUse", "Stop", "SessionEnd", "PreCompact"]
 
 
 def _hooks_veri():
@@ -51,7 +51,7 @@ def _ilk_python_alternatifi(komut):
     assert len(parcalar) == 2, ilk
     mod = parcalar[1]
     assert mod in ("hook-prompt", "hook-postwrite", "hook-denetle",
-                   "hook-pretool", "hook-acilis"), mod
+                   "hook-pretool", "hook-acilis", "hook-sikistirma"), mod
     script = PLUGIN_KOK / "skills" / "oa-pipeline" / "scripts" / "pipeline_kayit.py"
     return [sys.executable, str(script), "--" + mod]
 
@@ -75,7 +75,7 @@ def dava_klasoru():
 
 def test_hooks_json_semasi_belgeye_uygun():
     """Üst seviye `hooks` sarmalayıcısı + BEKLENEN_OLAYLAR'ın tamamı (bugün
-    altı olay) + her girdide `hooks` listesi + `type: command`. (Belge teyidi
+    yedi olay) + her girdide `hooks` listesi + `type: command`. (Belge teyidi
     2026-08-07: bu üçlü yuvalama TEK belgelenmiş şemadır.)
 
     DÜZELTME (v0.5.14 / denetim bulgusu B-40): docstring olay sayısını

@@ -345,6 +345,103 @@ def _iptal_uygula(yol, veri, kayitlar, kimlik, gerekce):
     return 0
 
 
+def _ayristir(kayitlar, bugun):
+    """Kayıtları sınıflarına ayırır → (gecerli, bozuk, kapali, duzeltme, asama).
+
+    NEDEN AYRI İŞLEV: komut satırı (`main`) ile yan etkisiz özet (`nobet_ozeti` —
+    açılış kancası onu okur) AYNI ayrıştırmayı kullanmalıdır. İki kopya ayrışırsa
+    biri "acil" derken öteki susar (tests/test_acilis_sure_nobeti.py)."""
+    # ── kapatma haritası: hangi kimlikler iptal/düzeltilmiş (append-only) ──
+    kapatilan = set()
+    for kayit in kayitlar:
+        kapatilan.update(_iptal_hedefleri(kayit))
+
+    # ── ayrıştır: aktif / kapatılmış / bozuk-tarihsiz / saf düzeltme / AŞAMA ─
+    gecerli, bozuk, kapali, duzeltme, asama = [], [], [], [], []
+    for kayit in kayitlar:
+        kimlik = _kayit_kimligi(kayit)
+        gun, ham = _son_gun(kayit)
+        hedefler = _iptal_hedefleri(kayit)
+        if hedefler:
+            duzeltme.append((kimlik, hedefler, _aciklama(kayit),
+                             str(kayit.get("gerekce") or "").strip()
+                             if isinstance(kayit, dict) else ""))
+            if gun is None and not ham:
+                # saf düzeltme kaydı — bir SÜRE değildir; bozuk sayılmaz
+                continue
+        if kimlik in kapatilan or _kendi_kapali_mi(kayit):
+            kapali.append((kimlik, ham, _tur_etiketi(kayit), _aciklama(kayit)))
+            continue
+        if _asama_mi(kayit):
+            # v0.5.16 / I5 — AŞAMA TETİKLİ: tarih yok → sayılmaz, bozuk değil,
+            # acil değil; ayrı blokta görünür (sessiz kaçış yok).
+            asama.append((kimlik, _asama_bilgi(kayit), _aciklama(kayit), _kural(kayit)))
+            continue
+        if gun is None:
+            bozuk.append((kimlik, ham, _tur_etiketi(kayit), _aciklama(kayit)))
+        else:
+            anahtar, isaret, etiket = _kategori(gun, bugun)
+            gecerli.append({"gun": gun, "anahtar": anahtar, "isaret": isaret,
+                            "etiket": etiket, "tur": _tur_etiketi(kayit),
+                            "aciklama": _aciklama(kayit), "kimlik": kimlik,
+                            "kural": _kural(kayit), "takvim_eksik": _takvim_eksik(kayit)})
+    return gecerli, bozuk, kapali, duzeltme, asama
+
+
+def nobet_ozeti(kok, bugun=None):
+    """Süre defterinin YAN ETKİSİZ özeti: hiçbir şey basmaz, süreci sonlandırmaz,
+    dosyaya yazmaz. ASLA fırlatmaz (okuma hatası `durum` alanında döner).
+
+    NEDEN VAR: nöbetçi yalnız komut satırından çalışıyordu; koşması modelin onu
+    hatırlamasına kalmıştı. Açılış kancası (SessionStart) bu özeti okuyup son günü
+    geçmiş / bugün dolan / 7 gün içinde dolan kayıtları oturum açılırken bağlama
+    koyar (anayasa m.2: süre, telafisi olmayan tek hatadır).
+
+    Dönüş: {"durum": "tamam" | "defter-yok" | "bos" | "okunamadi" | "sema",
+            "yol", "hata", "acil": [...], "yaklasan": [...],
+            "ileri": n, "bozuk": n, "kapali": n, "asama": n}
+    `acil` = son günü GEÇMİŞ ya da BUGÜN olan; `yaklasan` = D-1 … D-7. Kalemler
+    son güne göre artan sıradadır: {"gun": "YYYY-AA-GG", "etiket", "aciklama", "tur"}."""
+    yol = _defter_yolu(kok)
+    o = {"durum": "tamam", "yol": yol, "hata": None, "acil": [], "yaklasan": [],
+         "ileri": 0, "bozuk": 0, "kapali": 0, "asama": 0}
+    try:
+        if not os.path.isfile(yol):
+            o["durum"] = "defter-yok"
+            return o
+        try:
+            with open(yol, encoding="utf-8-sig", errors="replace") as f:
+                veri = json.load(f)
+        except (OSError, ValueError) as e:
+            o["durum"], o["hata"] = "okunamadi", "%s: %s" % (type(e).__name__, e)
+            return o
+        kayitlar = _kayitlari_al(veri)
+        if kayitlar is None:
+            o["durum"] = "sema"
+            o["hata"] = 'üst düzey liste ya da {"flagler": [...]} sarmalayıcısı değil'
+            return o
+        if not kayitlar:
+            o["durum"] = "bos"
+            return o
+        gecerli, bozuk, kapali, _duzeltme, asama = _ayristir(kayitlar, bugun or date.today())
+        gecerli.sort(key=lambda x: (x["gun"], x["aciklama"]))
+        for g in gecerli:
+            kalem = {"gun": g["gun"].isoformat(), "etiket": g["etiket"],
+                     "aciklama": g["aciklama"], "tur": g["tur"]}
+            if g["anahtar"] in ("GECMIS", "BUGUN"):
+                o["acil"].append(kalem)
+            elif g["anahtar"] == "YAKLASAN":
+                o["yaklasan"].append(kalem)
+            else:
+                o["ileri"] += 1
+        o["bozuk"], o["kapali"], o["asama"] = len(bozuk), len(kapali), len(asama)
+        return o
+    except Exception as e:   # özet tüketicisi (kanca) ASLA düşmemeli; hata gizlenmez
+        o["durum"], o["hata"] = "okunamadi", "%s: %s" % (type(e).__name__, e)
+        return o
+
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="oa-sure süre nöbetçisi — sureler.json'u bugüne göre tarar ve sıralar.")
@@ -418,40 +515,7 @@ def main():
         sys.exit(_iptal_uygula(yol, veri, kayitlar, a.iptal.lstrip("#").strip(),
                                a.gerekce.strip()))
 
-    # ── kapatma haritası: hangi kimlikler iptal/düzeltilmiş (append-only) ──
-    kapatilan = set()
-    for kayit in kayitlar:
-        kapatilan.update(_iptal_hedefleri(kayit))
-
-    # ── ayrıştır: aktif / kapatılmış / bozuk-tarihsiz / saf düzeltme / AŞAMA ─
-    gecerli, bozuk, kapali, duzeltme, asama = [], [], [], [], []
-    for kayit in kayitlar:
-        kimlik = _kayit_kimligi(kayit)
-        gun, ham = _son_gun(kayit)
-        hedefler = _iptal_hedefleri(kayit)
-        if hedefler:
-            duzeltme.append((kimlik, hedefler, _aciklama(kayit),
-                             str(kayit.get("gerekce") or "").strip()
-                             if isinstance(kayit, dict) else ""))
-            if gun is None and not ham:
-                # saf düzeltme kaydı — bir SÜRE değildir; bozuk sayılmaz
-                continue
-        if kimlik in kapatilan or _kendi_kapali_mi(kayit):
-            kapali.append((kimlik, ham, _tur_etiketi(kayit), _aciklama(kayit)))
-            continue
-        if _asama_mi(kayit):
-            # v0.5.16 / I5 — AŞAMA TETİKLİ: tarih yok → sayılmaz, bozuk değil,
-            # acil değil; ayrı blokta görünür (sessiz kaçış yok).
-            asama.append((kimlik, _asama_bilgi(kayit), _aciklama(kayit), _kural(kayit)))
-            continue
-        if gun is None:
-            bozuk.append((kimlik, ham, _tur_etiketi(kayit), _aciklama(kayit)))
-        else:
-            anahtar, isaret, etiket = _kategori(gun, bugun)
-            gecerli.append({"gun": gun, "anahtar": anahtar, "isaret": isaret,
-                            "etiket": etiket, "tur": _tur_etiketi(kayit),
-                            "aciklama": _aciklama(kayit), "kimlik": kimlik,
-                            "kural": _kural(kayit), "takvim_eksik": _takvim_eksik(kayit)})
+    gecerli, bozuk, kapali, duzeltme, asama = _ayristir(kayitlar, bugun)
 
     # en yakın/geçmiş üste: son güne göre artan (en geçmiş → en ileri)
     gecerli.sort(key=lambda x: (x["gun"], x["aciklama"]))

@@ -87,7 +87,7 @@ def test_hooks_olaylari_gercek_hooks_json_ile_esit():
 
 
 def test_hooks_olaylari_yeni_olay_kod_degisikliksiz_gorunur():
-    """Yarın 7. olay eklense kod değişmez: sentetik hooks.json'a bilinmeyen
+    """Yarın yeni bir olay eklense kod değişmez: sentetik hooks.json'a bilinmeyen
     bir olay eklenince hooks_olaylari() onu da döndürmeli."""
     mod = _modul()
     veri = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))
@@ -95,7 +95,7 @@ def test_hooks_olaylari_yeni_olay_kod_degisikliksiz_gorunur():
     t = pathlib.Path(tempfile.mkdtemp(prefix="oa-hd-syn-")) / "hooks.json"
     t.write_text(json.dumps(veri), encoding="utf-8")
     olaylar = mod.hooks_olaylari(t)
-    assert "YepyeniOlay" in olaylar and len(olaylar) == 7
+    assert "YepyeniOlay" in olaylar and len(olaylar) == len(veri["hooks"])
 
 
 # ── T1: SARMALAYICI YOLU DÜŞÜRÜLMEZ ─────────────────────────────────────────
@@ -129,7 +129,7 @@ def test_sarmalayici_stdin_bos_json_alir():
 def test_uctan_uca_tum_olaylar_yesil():
     """Onarım sonrası hook_doktor GERÇEK repo üzerinde koşunca: her olay
     için sarmalayıcı komut + exit satırı basılır ve SONUÇ yeşildir.
-    (Sentetik değil — repo hooks.json'ındaki 6 olayın tamamı fiilen koşulur.)
+    (Sentetik değil — repo hooks.json'ındaki olayların tamamı fiilen koşulur.)
 
     v0.5.14 (B-1) ŞERHİ — `--servis-atla` ile koşulur. Bu testin kilitlediği
     sözleşme HOOK KATMANIDIR ve makineden bağımsız olmak zorundadır; oysa

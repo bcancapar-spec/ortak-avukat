@@ -62,7 +62,9 @@
   (`DAIRE_RE`); alıntı sadakati motoru (`oa-kontrol/scripts/alinti_sadakat.py` — bağımsız; teslim zincirine bağlanması
   avukat kararı); büro yazım şekli ve kısa hamle kartları (`oa-dilekce/references/buro-yazim-sekli.md`); (a) kaleminin
   müşteki vekili ayağı (CMK m.237 / m.260, resmî metinden teyitli); `tools/pc_hizlandir.ps1` Windows PowerShell 5.1'de
-  ayrıştırılır hâle geldi. Ayrıntı: CHANGELOG «Sürümsüz — … (2026-11-24)». **Açık:** (a) kaleminin kalan iki ayağı ve
+  ayrıştırılır hâle geldi; süre nöbeti açılış kancasına bağlandı ve PreCompact kancası (`hook-sikistirma`)
+  eklendi (kanca ağı 7 olay); (b) kaleminin ceza ayağı — süre kataloğu 50 → 63, müdafi ve vekil
+  süreleri resmî metinden teyitli, adli tatilde temkinli. Ayrıntı: CHANGELOG «Sürümsüz — … (2026-11-24)». **Açık:** (a) kaleminin kalan iki ayağı ve
   (b)–(f); alıntı sadakatinin teslim zincirine bağlanması; süre defterine dosya kilidi; boş girdide «✓» basan iki
   matris motorunun kararı.
 

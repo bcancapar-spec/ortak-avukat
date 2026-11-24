@@ -526,7 +526,12 @@ def test_rejim_degerleri_gecerli_ve_aileler_tutarli():
         if k.startswith("iik_"):
             assert r["adli_tatil"] == "uygulanmaz", k
         if k.startswith("cmk_"):
-            assert r["adli_tatil"] == "cmk331", k
+            # 2026-11-24: içtihat teyidi yapılmamış ceza süreleri TEMKİNLİ kaydedilir
+            # (uzatma yok — erken tarih); o hâlde "diğer okuma" CMK m.331/4 olmak
+            # ZORUNDADIR. cmk_ kuralı hiçbir hâlde hukuk ya da idari rejimiyle uzamaz.
+            assert r["adli_tatil"] == "cmk331" or (
+                r["adli_tatil"] == "uygulanmaz" and not r["adli_tatil_teyitli"]
+                and H._TEMKINLI_ALTERNATIF.get(k) == "cmk331"), k
         if k.startswith("iyuk_"):
             assert r["adli_tatil"] == "iyuk8", k
         if not r["adli_tatil_teyitli"]:

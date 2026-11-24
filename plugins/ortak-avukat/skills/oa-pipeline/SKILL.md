@@ -571,6 +571,19 @@ işlevsiz bırakır (saha bulgusu, v0.5.8.4).
   bağlamına ENJEKTE edilir + "UDF üretimi HER ZAMAN udf_yaz.py üzerinden"
   hatırlatması. Çağrı beklemez — SKILL.md'nin "ancak çağrılırsa yüklenir"
   tuzağına düşmez. Dava-dışı klasörde sessiz; ASLA bloklamaz.
+- **AÇILIŞ BAĞLAMI — süre nöbeti (2026-11-24; anayasa m.2):** `_oa` varsa açılış kancası
+  envanterin ÖNÜNE süre nöbetini koyar: son günü geçmiş ya da bugün olan kayıtlar (bugün
+  dolan en üstte) ve 7 gün içinde dolanlar tarihleriyle; defter okunamıyorsa "nöbet KÖR"
+  uyarısı; acil kayıt yoksa tek satır ve nöbetin sınırı (yalnız deftere işlenmiş süreyi
+  görür). Kaynak `sure_nobetci.nobet_ozeti` — komut satırıyla aynı ayrıştırma. Bu satırları
+  gören model başka işe geçmeden önce avukata söyler. Nöbetçiyi elle koşma yükümü kalkmaz:
+  tam liste ve çelişki denetimi yine `sure_nobetci.py --kok .` çıktısındadır.
+- **SIKIŞTIRMA (2026-11-24; anayasa m.5):** bağlam sıkıştırılmadan önce `hook-sikistirma`
+  (PreCompact) özete korunacakları söyler: avukatın talimat ve kararları, süreler, hattın
+  yeri, teyitli / teyitsiz ayrımı, zaaflar, üretilen dosyalar; defter açıksa `sikistirma`
+  olayı düşer. Sıkıştırmadan sonraki açılışta (SessionStart `source=compact`) model dosya
+  durumunu özetten değil DİSKTEN kurmaya yönlendirilir (`_oa/DURUM.md`, `_oa/dosya.md`,
+  son devir notu). Özetteki künye, tarih ve tutar teyit değildir.
 - **C3 — HOOK NABZI (`.hook-son-iz.json`):** her kanca ateşlediğinde
   olay-başına ISO damga düşer ({prompt, pretool, postwrite, denetle, acilis});
   kapanış-sınıfı koşu, `prompt` damgası YOK/24 saatten ESKİ ise **ÖLÜ-PROMPT

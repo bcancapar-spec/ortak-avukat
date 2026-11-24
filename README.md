@@ -19,7 +19,7 @@
 
 **Fikir ve dizayn babası:** Av. Bayram Can ÇAPAR · **Kâtip:** Claude (Anthropic — Claude Code)
 
-**Birlikte yazılan:** **50.000+** satır eklenti kodu (Python) · **62.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **128.000+** satır · **4.147** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
+**Birlikte yazılan:** **51.000+** satır eklenti kodu (Python) · **64.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **1.100+** satır kural ve veri (JSON) · toplam **132.000+** satır · **4.211** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
 
 > ⚖️ **Gerçek davalarda test edilmektedir; geliştirilmeye devam ediliyor.** Yöntem,
 > mekanik süit, deney sınıfları ve belgeli saha koşularının anonim özeti tek belgededir:
@@ -889,7 +889,7 @@ tarih üretiyordu; geç tarih hak kaybettirir); **başlangıç kapısı** süren
 olaydan ve hangi kanıtla başladığını sorar — kanıtsız başlangıçta ya da usulsüz/
 şüpheli tebliğde hesap bunu görünür uyarıyla söyler, tek kesin tarih vermez; AYM
 ve AİHM başvuru süreleri eklendi — AİHM her dosyada dört ay. Kural kataloğu
-27 → 50.
+27 → 63 (v0.5.18'de 50; 2026-11-24'te ceza yargılamasının müdafi ve vekil süreleriyle 63).
 
 #### [`oa-gizlilik`](plugins/ortak-avukat/skills/oa-gizlilik/) — Layer 0 · 1 script
 Dış araca (bulut MCP, web, e-posta) çıkacak her içeriği gönderilmeden **önce**
@@ -1253,7 +1253,7 @@ anayasanın sırasıdır. Saha kanıtı ile dosya ve test düzeyindeki kayıt
   - Kural belirtilmeyen hesapta manşet erken tarihtir.
   - Başlangıcı kanıtsız ya da tebliği şüpheli süre görünür uyarı alır.
   - AYM ve AİHM süreleri eklendi; AİHM süresi her dosyada dört aydır.
-  - Kural kataloğu 27 → 50.
+  - Kural kataloğu 27 → 63 (v0.5.18'de 50; 2026-11-24'te ceza yargılamasının müdafi ve vekil süreleriyle 63).
 - **Bu sürüm adayının iki hukuki kusuru kapatıldı.**
   - İstifada vekâletin devam süresi erken tarihle verilir (HMK m.82/1, Av.K. m.41/1).
   - Vergi davasında karşı vekâlet ücreti maktudur (Av.K. m.168/2).
@@ -1480,7 +1480,7 @@ ortak-avukat/
 ├── .claude-plugin/marketplace.json   # mağaza rafı
 ├── plugins/ortak-avukat/             # eklenti
 │   ├── .claude-plugin/plugin.json    # sürüm; MCP ilanı YOK (teyit kanalı resmî portallar)
-│   ├── hooks/hooks.json              # 6 olaylı model-bağımsız tetik katmanı
+│   ├── hooks/hooks.json              # 7 olaylı model-bağımsız tetik katmanı
 │   └── skills/                       # 20 skill (çekirdek + 19 oa-*)
 ├── tests/                            # pytest süiti (büyüklüğü tests/README.md'de)
 ├── tools/                            # satır sayacı, kanca doktoru, ölçüm araçları

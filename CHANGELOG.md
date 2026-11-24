@@ -80,10 +80,27 @@ anayasa sırasıyla.
   `PYTHONDONTWRITEBYTECODE` değişkenini siliyordu; CLAUDE.md'deki ölçülmüş kurala göre değişkene
   artık dokunulmaz, kazanç `compileall` adımından alınır. Test: `tests/test_ps1_kodlama.py`.
 
+- **m.2, m.5 — kanca ağı ve bağlam (ikinci commit, aynı gün):** süre nöbeti açılış kancasına
+  bağlandı (son günü geçmiş / bugün / 7 gün içinde dolan kayıtlar oturum açılırken bağlamın en
+  üstünde; defter okunamıyorsa "nöbet kör"). Yeni PreCompact kancası (`hook-sikistirma`)
+  sıkıştırma özetine korunacakları söyler; sıkıştırmadan sonraki açılış modeli dosya durumunu
+  diskten kurmaya yönlendirir. Kanca ağı 7 olay. Sıcak yol (hook-prompt / hook-denetle)
+  değişmedi. Testler: `tests/test_acilis_sure_nobeti.py`, `tests/test_sikistirma_kancasi.py`.
+
+- **m.2 — ceza yargılamasında müdafi ve vekil süreleri (ikinci commit, aynı gün):** süre kataloğu
+  50 → 63. On üç kural resmî kanun metninden teyitle yazıldı (CMK m.41, m.142, m.173, m.277, m.297,
+  m.308, m.308/A, m.311; TCK m.73): cevap süreleri, eski hâle getirme, kovuşturmaya yer olmadığına
+  dair karara itiraz, tazminat istemi, yenileme, başsavcılık itirazı, şikâyet. Teyit turu üç
+  yanılgıyı önledi: cevap süreleri iki haftadır, m.295 mülgadır, m.308/1 süresi üç aydır. Adli
+  tatilde TEMKİNLİ kayıt: motor erken tarihi esas alır. Müdafi ve müşteki vekili parçaları kural
+  adlarına bağlandı; büro yazım şekline "duruş" paragrafı eklendi (taraf vekili gözü).
+  YOL-HARITASI «Sıradaki» (b) kaleminin ceza ayağıdır. Test: `tests/test_sure_ceza_vekil_kurallari.py`.
+
 Bu turda YAPILMAYANLAR (kayıt dürüstlük içindir): alıntı sadakatinin teslim zincirine bağlanması;
-süre defterine dosya kilidi; `sure_nobetci.py`nin bir kancaya bağlanması; boş girdide «✓» basan
+süre defterine dosya kilidi; avukat onayının kancayla kanıta bağlanması; boş girdide «✓» basan
 iki matris motorunun (usul, antitez) kararı; YOL-HARITASI «Sıradaki» (a) kaleminin kalan iki
-ayağı (oa-mudafii, oa-pipeline) ve (b)–(f) kalemleri.
+ayağı (oa-mudafii, oa-pipeline) (b) kaleminin HMK / İİK / AYM-AİHM / yeniden yargılama ayakları, yeni on üç kuralın adli tatil
+rejimi için içtihat teyidi ve (c)–(f) kalemleri.
 
 ## Sürümsüz — BAĞIMSIZ KOD VE VİTRİN DENETİMİ (2026-10-15, dal `denetim/fable-2026-10-15`)
 
@@ -388,7 +405,7 @@ ilke ya da yeni parça yoktur; kod davranışı v0.5.18 çizgisinin son hâliyle
 
 ### D. Yargı PRO uyarlamaları (fikir; resmî metinle doğrulanarak)
 
-- oa-sure: adli tatil rejimi kuralın kendisinde (icra işlerinde uzatma yok — eskiden geç tarih); başlangıç kapısı; AYM/AİHM süreleri; eksik tatil takvimi uyarısı. Kural kataloğu 27 → 50 (istifa süresinin iki kuralı 2026-10-07'de).
+- oa-sure: adli tatil rejimi kuralın kendisinde (icra işlerinde uzatma yok — eskiden geç tarih); başlangıç kapısı; AYM/AİHM süreleri; eksik tatil takvimi uyarısı. Kural kataloğu 27 → 63 [2026-11-24 şerhi: v0.5.18'de 50; ceza yargılamasının müdafi ve vekil süreleriyle 63] (istifa süresinin iki kuralı 2026-10-07'de).
 - oa-dilekce: icra dilekçe ailesi, unsur modeli, taraf bilinçli aleyhe tarama.
 - oa-usul / oa-kontrol: AYM bireysel başvuru ve AİHM yolu; atıf kapısı sertleştirmesi. AİHM başvuru süresi her dosyada dört ay (R7 — avukat kararı; oa-usul ile oa-sure ayrışıyordu, 1.2.2022 öncesi geçiş kapsam dışı).
 - oa-pipeline / oa-strateji / oa-interview / oa-vakia / oa-antitez: revizyon farkı, maliyet cetveli, meslek kuralları, delil/tanık planı, zabıt denetimi, katı özne eşleştirici.

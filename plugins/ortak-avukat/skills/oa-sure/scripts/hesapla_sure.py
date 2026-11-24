@@ -158,6 +158,33 @@ _GOMULU_KURALLAR = {
                         "6216 m.47/5 (ikinci cümle) — haklı mazeret nedeniyle süresinde başvuramayan, MAZERETİN KALKTIĞI tarihten itibaren on beş gün içinde mazeretini belgeleyen delillerle başvurabilir; mazeretin kabulü Mahkemenin takdirindedir (AYM İçtüzüğü m.64/2)."),
     "aihm_basvuru":        (4, "ay",
                         "AİHS m.35/1 — 15 No'lu Protokol ile altı aydan DÖRT aya indirildi (HUDOC sınıflaması: 'Four-month period (former six-month)'); nihai iç hukuk kararından itibaren, iç hukukta yazılı tebliğ öngörülüyorsa TEBLİĞDEN işler (Sabri Güneş/Türkiye [BD] § 53 — Worm/Avusturya); son gün hafta sonu veya resmî tatile rastlasa da UZAMAZ (Sabri Güneş/Türkiye [BD], no. 27396/06, 29.06.2012, §§ 60-61)."),
+    # ── 2026-11-24 — CEZA YARGILAMASINDA MÜDAFİ VE VEKİL SÜRELERİ (resmî metin teyitli) ──
+    "cmk_eski_hale_getirme": (2, "hafta",
+                        "CMK m.41/1 — eski hâle getirme dilekçesi ENGELİN KALKMASINDAN itibaren iki hafta içinde, süreye uyulsaydı usul işlemini yapacak olan mahkemeye verilir; dilekçede sürenin geçmesinde kusur bulunmadığını gösteren olgular belgeleriyle açıklanır ve yapılamayan usul işlemi dilekçeyle BİRLİKTE yapılır (m.41/2). Koşul m.40: kusuru olmaksızın süreyi geçirmiş olmak; kanun yoluna başvuru hakkı bildirilmemişse kişi kusursuz sayılır (m.40/2). Başlangıç tebliğ değil ENGELİN KALKTIĞI gündür — o günü gösteren belge dosyaya konur."),
+    "cmk_kyok_itiraz": (2, "hafta",
+                        "CMK m.173/1 — kovuşturmaya yer olmadığına dair karara itiraz: suçtan zarar gören, kararın kendisine TEBLİĞ edildiği tarihten itibaren iki hafta içinde, kararı veren Cumhuriyet savcısının yargı çevresinde görev yaptığı ağır ceza mahkemesinin bulunduğu yerdeki sulh ceza hâkimliğine itiraz eder; dilekçede kamu davasının açılmasını gerektirebilecek OLAYLAR VE DELİLLER belirtilir (f.2). Savcının kamu davasını açmama konusunda takdir yetkisini kullandığı hâllerde bu madde uygulanmaz (f.5). İtirazın reddinden sonra aynı fiilden kamu davası m.172/2 koşullarına bağlıdır (f.6)."),
+    "cmk_istinaf_cevap": (2, "hafta",
+                        "CMK m.277/1 — istinaf dilekçesine cevap: hükmü veren mahkemece reddedilmeyen istinaf dilekçesinin (ya da beyan tutanağının) örneği karşı tarafa tebliğ olunur; karşı taraf TEBLİĞ tarihinden itibaren iki hafta içinde YAZILI olarak cevap verebilir. Karşı taraf sanık ise zabıt kâtibine yapılacak ve tutanağa bağlanacak beyanla da cevap verebilir (f.2). m.262 ve m.263 saklıdır (f.3). Cevap zorunlu değildir; süre geçince dosya bölge adliye mahkemesine gönderilir — cevap verilecekse son güne bırakılmaz."),
+    "cmk_temyiz_cevap": (2, "hafta",
+                        "CMK m.297/1 — temyiz dilekçesine cevap: bölge adliye mahkemesince reddedilmeyen temyiz dilekçesinin örneği karşı tarafa tebliğ olunur; karşı taraf TEBLİĞ tarihinden itibaren iki hafta içinde yazılı olarak cevap verebilir. Süre bitince dosya Yargıtay Cumhuriyet Başsavcılığına gönderilir (f.2). m.262 ve m.263 saklıdır (f.5)."),
+    "cmk_tebligname_cevap": (2, "hafta",
+                        "CMK m.297/3 — tebliğnameye cevap: Yargıtay Cumhuriyet Başsavcılığının tebliğnamesi, hükmü temyiz etmeleri ya da ALEYHLERİNE sonuç doğurabilecek görüş içermesi hâlinde sanık veya müdafii ile katılan veya vekiline ilgili dairece tebliğ olunur; ilgili taraf TEBLİĞDEN itibaren iki hafta içinde yazılı cevap verebilir. Tebligat dosyadaki SON ADRESE yapılmakla geçerlidir (f.4) — adres değişikliği dosyaya bildirilmemişse süre haber alınmadan işler."),
+    "cmk_bam_itiraz_cevap": (2, "hafta",
+                        "CMK m.308/A — bölge adliye mahkemesi Cumhuriyet başsavcılığının SANIK ALEYHİNE itirazına cevap: itiraz sanık veya müdafiine dairece tebliğ olunur; ilgililer TEBLİĞDEN itibaren iki hafta içinde yazılı cevap verebilir. Sanık aleyhine itiraz ancak kararı etkileyecek nitelikte ESASLI bir hata varsa yapılabilir — cevapta önce bu şartın bulunup bulunmadığı denetlenir. Tebligat dosyadaki son adrese yapılmakla geçerlidir."),
+    "cmk_tazminat_istem": (3, "ay",
+                        "CMK m.142/1 — koruma tedbirleri nedeniyle tazminat istemi: karar veya hükmün KESİNLEŞTİĞİNİN ilgilisine TEBLİĞİNDEN itibaren üç ay ve her hâlde kesinleşme tarihini izleyen bir yıl içinde (iki sınır birlikte denetlenir — cmk_tazminat_istem_azami). İstem zarara uğrayanın oturduğu yer ağır ceza mahkemesine yapılır; m.141/1-e, f ve l bentlerindeki istemlerde 6384 sayılı Kanun (Tazminat Komisyonu) uygulanır (f.2). Dilekçeye kimlik, adres, işlem, zararın nitelik ve niceliği ile belgeleri eklenir; eksiklik bir ay içinde giderilmezse istem reddedilir (f.3-4)."),
+    "cmk_tazminat_istem_azami": (1, "yil",
+                        "CMK m.142/1 — tazminat istemi her hâlde karar veya hükmün KESİNLEŞME tarihini izleyen bir yıl içinde yapılır (dış sınır; üç aylık süreyle birlikte denetlenir — cmk_tazminat_istem). Kesinleşme tarihi dosyadaki kesinleşme şerhinden alınır."),
+    "cmk_yenileme_aihm": (1, "yil",
+                        "CMK m.311/1-f — hükümlü lehine yargılamanın yenilenmesi (AİHM'in kesinleşmiş ihlal kararı ya da başvuru hakkında dostane çözüm / tek taraflı deklarasyon sonucunda düşme kararı): istem, Avrupa İnsan Hakları Mahkemesi kararının KESİNLEŞTİĞİ tarihten itibaren bir yıl içinde yapılır. Maddenin diğer bentlerinde (a-e) süre öngörülmemiştir. f.2: bent, 4.2.2003 tarihinde kesinleşmiş kararlar ile bu tarihten sonra yapılan başvurular üzerine verilecek kararlar hakkında uygulanır."),
+    "cmk_ycb_itiraz": (3, "ay",
+                        "CMK m.308/1 (7589 s.K. m.17 ile değişik) — Yargıtay Cumhuriyet Başsavcısı, ceza dairelerinin kararlarına (yargı yeri belirlenmesi ve görevsizlik kararları hariç) karşı, re'sen ya da İSTEM üzerine, DOSYANIN KENDİSİNE TESLİM EDİLDİĞİ tarihten itibaren üç ay içinde Ceza Genel Kuruluna itiraz edebilir. SANIĞIN LEHİNE İTİRAZDA SÜRE ARANMAZ. İstemi sanık ya da sanık adına kanun yoluna başvurma hakkı olanlar ile katılan, katılma isteği karara bağlanmamış ya da katılan sıfatını alabilecek surette suçtan zarar görmüş olanlar yapar (f.4). Bu süre Başsavcının süresidir, vekilin değil: aleyhe itiraz isteyen katılan vekili istemini Başsavcılığın inceleyebileceği kadar ERKEN verir; teslim tarihi dosyadan teyit edilir."),
+    "cmk_bam_cb_itiraz": (1, "ay",
+                        "CMK m.308/A — bölge adliye mahkemesi Cumhuriyet başsavcılığı, ceza dairelerinin KESİN nitelikteki kararlarına karşı, re'sen ya da istem üzerine, KARARIN KENDİSİNE VERİLDİĞİ tarihten itibaren bir ay içinde kararı veren daireye itiraz edebilir. SANIĞIN LEHİNE İTİRAZDA SÜRE ARANMAZ. Sanık aleyhine itiraz kararı etkileyecek nitelikte esaslı hata şartına bağlıdır ve sanık veya müdafiine tebliğ edilir (cevap süresi: cmk_bam_itiraz_cevap). Bu süre Başsavcılığın süresidir: istem erken verilir."),
+    "tck_sikayet": (6, "ay",
+                        "TCK m.73/1-2 — soruşturulması ve kovuşturulması şikâyete bağlı suçta yetkili kimse altı ay içinde şikâyette bulunmazsa soruşturma ve kovuşturma yapılamaz. Süre, zamanaşımı süresini geçmemek koşuluyla, şikâyet hakkı olanın FİİLİ VE FAİLİN KİM OLDUĞUNU bildiği veya öğrendiği günden başlar — ikisi birlikte aranır. Şikâyet hakkı olan birkaç kişiden birinin süreyi geçirmesi diğerlerinin hakkını düşürmez (f.3). Müşteki vekili için hak düşürücü son gündür; sanık müdafii için süresinde yapılmamış şikâyet soruşturma ve kovuşturma engelidir — öğrenme tarihini gösteren evrak iki taraf için de belirleyicidir."),
+    "tck_sikayet_hakaret_azami": (2, "yil",
+                        "TCK m.73/2 (7531 s.K. m.14 ile eklenen cümle) — soruşturulması ve kovuşturulması şikâyete bağlı HAKARET suçunda şikâyet süresi, her ne suretle olursa olsun, FİİLİN GERÇEKLEŞTİĞİ tarihten itibaren iki yılı geçemez (dış sınır; altı aylık süreyle birlikte denetlenir — tck_sikayet). Yalnız hakaret suçu içindir; başka suça kıyasen uygulanmaz."),
 }
 
 # B-21 (v0.5.14) — teyit tarihi kaynak METNİNDEN AYRI alanda tutulur; böylece
@@ -213,6 +240,19 @@ _GOMULU_TEYIT = {
     "avk_istifa_vekalet_devam": "2026-10-07",
     "aym_bireysel_mazeret": "2026-10-05",
     "aihm_basvuru":        "2026-10-05",
+    "cmk_eski_hale_getirme": "2026-11-24",
+    "cmk_kyok_itiraz": "2026-11-24",
+    "cmk_istinaf_cevap": "2026-11-24",
+    "cmk_temyiz_cevap": "2026-11-24",
+    "cmk_tebligname_cevap": "2026-11-24",
+    "cmk_bam_itiraz_cevap": "2026-11-24",
+    "cmk_tazminat_istem": "2026-11-24",
+    "cmk_tazminat_istem_azami": "2026-11-24",
+    "cmk_yenileme_aihm": "2026-11-24",
+    "cmk_ycb_itiraz": "2026-11-24",
+    "cmk_bam_cb_itiraz": "2026-11-24",
+    "tck_sikayet": "2026-11-24",
+    "tck_sikayet_hakaret_azami": "2026-11-24",
 }
 
 # B-20 (v0.5.14) — kuralın hukuken İZİN VERDİĞİ başlangıç türleri. Script
@@ -268,6 +308,19 @@ _GOMULU_BASLANGIC = {
     "avk_istifa_vekalet_devam": ["teblig"],
     "aym_bireysel_mazeret":   ["olay"],
     "aihm_basvuru":           ["teblig", "ogrenme"],
+    "cmk_eski_hale_getirme": ["olay"],
+    "cmk_kyok_itiraz": ["teblig"],
+    "cmk_istinaf_cevap": ["teblig"],
+    "cmk_temyiz_cevap": ["teblig"],
+    "cmk_tebligname_cevap": ["teblig"],
+    "cmk_bam_itiraz_cevap": ["teblig"],
+    "cmk_tazminat_istem": ["teblig"],
+    "cmk_tazminat_istem_azami": ["olay"],
+    "cmk_yenileme_aihm": ["olay"],
+    "cmk_ycb_itiraz": ["olay"],
+    "cmk_bam_cb_itiraz": ["olay"],
+    "tck_sikayet": ["ogrenme"],
+    "tck_sikayet_hakaret_azami": ["olay"],
 }
 
 # >>> v0.5.18 REJİM TABLOSU (sure_kurallari.json ile BİREBİR ikiz — tests/test_v0518_sure.py)
@@ -359,6 +412,11 @@ _RD_AIHM = ("AİHS m.35/1 — süre Sözleşme ölçütleriyle hesaplanır, iç 
 _RD_AMME = ("İYUK m.8/3 uzatmasının ÖZEL KANUN süresine uygulanması TARTIŞMALIDIR (Danıştay 7. D. "
             "E.2000/5685 K.2002/3522 oyçokluğu — A-20); motor uzatır ama GÜVENLİ PLAN ham "
             "bitiştir")
+# 2026-11-24 — ceza yargılamasında müdafi/vekil süreleri. NEDEN TEMKİNLİ: CMK m.331/4
+# metni geneldir, ama bu sürelere uygulanmasına ilişkin içtihat teyidi yapılmadı. Müdafi
+# ve vekil için erken tarih güvenlidir; geç tarih telafisizdir (anayasa m.2).
+_RD_CEZA_TEMKINLI = "TEYİT BEKLİYOR — CMK m.331/4 metni geneldir (adli tatile rastlayan süreler işlemez; tatilin bittiği günden itibaren üç gün uzatılmış sayılır), ancak bu süreye uygulanmasına ilişkin içtihat teyidi yapılmadı → TEMKİNLİ: uzatma YOK (erken tarih); CMK m.331/4 okumasının son günü yalnız karşılaştırma için gösterilir"
+_RD_SIKAYET_TEMKINLI = "TEYİT BEKLİYOR — TCK m.73 süresi geçince soruşturma ve kovuşturma yapılamaz (hak düşürücü nitelik); CMK m.331/4'ün bu süreye uygulanıp uygulanmayacağı resmî kaynakla teyit edilmedi → TEMKİNLİ: uzatma YOK (erken tarih)"
 _GOMULU_REJIM_SATIRLARI = {
     # kural:                      (adli_tatil,   teyitli, son_gun_kaymasi, dayanak)
     "hmk_istinaf":                 ("hmk104",     True, True, _RD_HMK104),
@@ -411,6 +469,20 @@ _GOMULU_REJIM_SATIRLARI = {
     "avk_istifa_vekalet_devam":    ("uygulanmaz", False, True, _RD_ISTIFA_AVK),
     "aym_bireysel_mazeret":        ("uygulanmaz", False, True, _RD_AYM),
     "aihm_basvuru":                ("uygulanmaz", True, False, _RD_AIHM),
+    # 2026-11-24 — ceza müdafi/vekil süreleri: TEMKİNLİ (teyitsiz → erken tarih)
+    "cmk_eski_hale_getirme": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "cmk_kyok_itiraz": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "cmk_istinaf_cevap": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "cmk_temyiz_cevap": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "cmk_tebligname_cevap": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "cmk_bam_itiraz_cevap": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "cmk_tazminat_istem": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "cmk_tazminat_istem_azami": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "cmk_yenileme_aihm": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "cmk_ycb_itiraz": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "cmk_bam_cb_itiraz": ("uygulanmaz", False, True, _RD_CEZA_TEMKINLI),
+    "tck_sikayet": ("uygulanmaz", False, True, _RD_SIKAYET_TEMKINLI),
+    "tck_sikayet_hakaret_azami": ("uygulanmaz", False, True, _RD_SIKAYET_TEMKINLI),
 }
 _GOMULU_REJIM = {k: {"adli_tatil": r, "adli_tatil_teyitli": t, "son_gun_kaymasi": s,
                      "adli_tatil_dayanak": d}
@@ -496,7 +568,9 @@ _YARGI_REJIM_DAYANAK = {"hukuk": _RD_HMK104, "idari": _RD_IYUK8, "ceza": _RD_CMK
 _ONEK_REJIM = {"hmk": "hmk104", "iik": "uygulanmaz", "cmk": "cmk331", "iyuk": "iyuk8",
                "amme": "iyuk8", "is": "uygulanmaz", "aym": "uygulanmaz", "aihm": "uygulanmaz",
                # v0.5.18 K1 — Avukatlık Kanunu süresi HMK'nın tayin ettiği süre değildir
-               "avk": "uygulanmaz"}
+               "avk": "uygulanmaz",
+               # 2026-11-24 — TCK süresi usul kanununun tayin ettiği süre değildir
+               "tck": "uygulanmaz"}
 REJIM_ETIKET = {"hmk104": "HMK m.104 (31 Ağu + 1 hafta)",
                 "iyuk8": "İYUK m.8/3 (1 Eylül'den itibaren 7 gün)",
                 "cmk331": "CMK m.331/4 (tatilde işlemez; tatil bitiminden itibaren +3 gün)",
@@ -620,7 +694,9 @@ ASAMA_KURALLAR, _ASAMA_TABLO_YOK = asama_kurallarini_yukle()
 # v0.5.18 K1: "avk" (Avukatlık Kanunu) kol-bağımsızdır — m.41 "takipten veya savunmadan"
 # çekilen avukat için her yargı kolunda işler (oa-usul [G9] bu sözlüğü AST ile okur).
 KURAL_KOLU = {"cmk": "ceza", "hmk": "hukuk", "iik": "icra", "is": "hukuk",
-              "iyuk": "idari", "amme": "idari", "aym": None, "aihm": None, "avk": None}
+              "iyuk": "idari", "amme": "idari", "aym": None, "aihm": None, "avk": None,
+              # 2026-11-24 — TCK m.73 şikâyet süresi ceza yargılamasında denetlenir
+              "tck": "ceza"}
 # İcra ceza şikâyeti (İİK m.347) icra CEZA mahkemesine yapılır: ceza koluyla da çelişmez.
 _KOL_EK_IZIN = {"iik_icra_ceza_sikayet": {"ceza"}, "iik_icra_ceza_sikayet_azami": {"ceza"}}
 
@@ -675,7 +751,7 @@ def kol_uyusmazligi(kural, yargi):
                     "süre YANLIŞ KISALIR." % kural)
         return None
     if beklenen == "ceza" and yargi != "ceza":
-        return ("'%s' bir CEZA kanun yolu kuralıdır; --yargi %s beyanı kuralı yalanlıyor "
+        return ("'%s' bir CEZA yargılaması kuralıdır; --yargi %s beyanı kuralı yalanlıyor "
                 "(denetim A-1: eski motor bu durumda HMK m.104/İYUK m.8-3 uygulayıp son günü "
                 "CMK m.331/4'e göre dört gün GEÇ veriyordu). Doğru kullanım: --yargi ceza"
                 % (kural, yargi))
@@ -845,6 +921,35 @@ BASLANGIC_TURLERI = {
 }
 
 
+# 2026-11-24 — kurala özgü kurtarma kapısı notu. NEDEN VAR: ceza kolunun genel notu
+# "CMK m.40 eski hâle getirme değerlendirilir" der; şikâyet süresinde, tazminat isteminde,
+# Başsavcılığın itiraz süresinde ve eski hâle getirmenin KENDİ süresinde bu cümle vekili
+# var olmayan ya da teyit edilmemiş bir kapıya baktırır.
+_SIKAYET_KURTARMA = ("TCK m.73 süresi geçince soruşturma ve kovuşturma yapılamaz: eski hâle "
+                     "getirmenin bu süreye uygulanacağı teyit edilmedi — GÜVENME, şikâyeti son güne "
+                     "bırakma. Sanık müdafii için: şikâyet süresinde yapılmamışsa soruşturma ve "
+                     "kovuşturma yapılamaz (m.73/1); öğrenme tarihini gösteren evrak aranır.")
+_TAZMINAT_KURTARMA = ("CMK m.142/1 iki sınır koyar (üç ay / bir yıl); eski hâle getirmenin bu "
+                      "sürelere uygulanacağı teyit edilmedi — GÜVENME, istemi son güne bırakma.")
+_BASSAVCI_KURTARMA = ("Bu süre Başsavcılığın itiraz süresidir, vekilin değil: kurtarma kapısı "
+                      "aranmaz, istem ERKEN verilir. Sanığın lehine itirazda süre aranmaz (CMK "
+                      "m.308/1, m.308/A).")
+_CEZA_KURTARMA_NOTU = {
+    "cmk_eski_hale_getirme": (
+        "Bu süre eski hâle getirme isteminin KENDİ süresidir (CMK m.41/1): kaçırılırsa ikinci bir "
+        "kurtarma kapısı öngörülmemiştir. Dilekçe engelin kalktığı günden itibaren iki hafta içinde "
+        "verilir ve yapılamayan işlem dilekçeyle BİRLİKTE yapılır (m.41/2)."),
+    "tck_sikayet": _SIKAYET_KURTARMA,
+    "tck_sikayet_hakaret_azami": _SIKAYET_KURTARMA,
+    "cmk_tazminat_istem": _TAZMINAT_KURTARMA,
+    "cmk_tazminat_istem_azami": _TAZMINAT_KURTARMA,
+    "cmk_yenileme_aihm": ("CMK m.311/1-f bir yıllık süresi için eski hâle getirme imkânı teyit "
+                          "edilmedi — GÜVENME, istemi son güne bırakma."),
+    "cmk_ycb_itiraz": _BASSAVCI_KURTARMA,
+    "cmk_bam_cb_itiraz": _BASSAVCI_KURTARMA,
+}
+
+
 def _kurtarma_kapisi_notu(yargi, kural=None):
     """A-10 (v0.5.14) — kaçırılan süre için gösterilecek kurtarma kapısı YARGI
     KOLUNA GÖRE değişir. Eski kod idari dosyada da HMK m.95'i öneriyordu; oysa
@@ -854,6 +959,8 @@ def _kurtarma_kapisi_notu(yargi, kural=None):
     v0.5.18: icra kolunun kapısı İİK'nın kendisindedir (m.65); AYM'de 6216 m.47/5
     mazeret penceresi; AİHM'de iç hukuk kurumlarına güvenilmez."""
     _onek = str(kural or "").split("_", 1)[0]
+    if str(kural or "") in _CEZA_KURTARMA_NOTU:
+        return _CEZA_KURTARMA_NOTU[str(kural)]
     if str(kural or "").startswith("iik_icra_ceza"):
         return ("İcra ceza şikâyet süresi geçmekle şikâyet hakkı DÜŞER (İİK m.347): eski hâle getirme/"
                 "mazeret kapısına GÜVENME — şikâyeti son güne bırakma.")
@@ -998,6 +1105,23 @@ def _baslangic_kapisi(kural, tur_anahtari, kanit, durum, rapor, uyarilar):
 # icra ceza mahkemesi) doğal alternatif CMK m.331/4'tür: öğrenme tatil İÇİNDEYSE süre
 # tatilde hiç işlemeyebilir (tam süre 31 Ağu'dan sonra) — v0.5.18 karşı-tez incelemesi.
 _TEMKINLI_ALTERNATIF = {"iik_icra_ceza_sikayet": "cmk331", "iik_icra_ceza_sikayet_azami": "cmk331"}
+# 2026-11-24 — ceza müdafi/vekil süreleri: manşet uzatmasız (erken) tarihtir; karşılaştırma
+# için gösterilen diğer okuma CMK m.331/4'tür (hukuk/idari rejimi ASLA).
+_TEMKINLI_ALTERNATIF.update({_k: "cmk331" for _k in (
+    "cmk_eski_hale_getirme",
+    "cmk_kyok_itiraz",
+    "cmk_istinaf_cevap",
+    "cmk_temyiz_cevap",
+    "cmk_tebligname_cevap",
+    "cmk_bam_itiraz_cevap",
+    "cmk_tazminat_istem",
+    "cmk_tazminat_istem_azami",
+    "cmk_yenileme_aihm",
+    "cmk_ycb_itiraz",
+    "cmk_bam_cb_itiraz",
+    "tck_sikayet",
+    "tck_sikayet_hakaret_azami",
+    )})
 
 
 def _sure_ekle(bas, miktar, birim):
@@ -2087,7 +2211,7 @@ def main():
                         "rejimi kol belirler: hukuk = HMK m.104 (31 Ağu + 1 hafta); idari = "
                         "İYUK m.8/3 (1 Eylül'den 7 gün); ceza = CMK m.331/4 (tatilde işlemez, "
                         "bitiminden ÜÇ GÜN); icra = uzatma YOK (İİK m.18/1, HMK m.103/1-h). "
-                        "cmk_* kuralları YALNIZ --yargi ceza ile koşulur (aksi hâlde hesap DURUR).")
+                        "cmk_* ve tck_* kuralları YALNIZ --yargi ceza ile koşulur (aksi hâlde hesap DURUR).")
     p.add_argument("--tur", choices=["usul","maddi"], default="usul",
                    help="usul = kanun yolu/başvuru süresi (adli tatil uygulanır); "
                         "maddi = zamanaşımı/hak düşürücü (TBK/TMK/TTK/6183 vb. — adli tatil uygulanmaz)")

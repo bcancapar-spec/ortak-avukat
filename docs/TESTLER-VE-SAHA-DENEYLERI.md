@@ -26,7 +26,7 @@ kurar. Tematik anatomi:
 |---|---|
 | Sürüm-reçetesi paketleri (`test_vXYZ_*.py`) | Bir saha karnesinden doğan onarım paketinin kendi testleri; sahada bulunan her kusur burada nöbettedir |
 | UDF hattı | Üretilen .udf UYAP'ta açılır mı: stil iskeleti, kenar ölçüleri, round-trip okuma, elle-üretim yasağı, atomik mühür |
-| Kanca katmanı | Altı kanalın ateşleme koşulları, kök çözümü, dedup, nabız, enjeksiyon içerikleri, sunum kilidi |
+| Kanca katmanı | Yedi kanalın ateşleme koşulları, kök çözümü, dedup, nabız, enjeksiyon içerikleri, sunum kilidi |
 | Künye / içtihat | Atıf resmî kaynağa çözülüyor mu, tam-metin ve damga şartı, muhakeme kaydı, kaynak adresi beyaz listede mi, yetim alıntı |
 | Pipeline / defter | Adım zinciri, kanıt şartı, append-only defter bütünlüğü, oturum damgası |
 | Teslim zinciri / makbuz | Kapıların sırası, RED ve yeşil makbuz garantisi, filo tazeliği, 40-UYAP kopyaları |

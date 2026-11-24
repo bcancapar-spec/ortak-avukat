@@ -231,3 +231,47 @@ python scripts/hesapla_sure.py --teblig 2026-03-02 --kural is_ise_iade_arabulucu
 python scripts/hesapla_sure.py --teblig 2026-04-10 --kural is_ise_iade_dava --baslangic-turu olay
 python scripts/hesapla_sure.py --teblig 2026-03-06 --kural is_ise_baslatma_basvuru   # 10 İŞ GÜNÜ
 ```
+
+## CEZA YARGILAMASINDA MÜDAFİ VE VEKİL SÜRELERİ (resmî metinden teyit 2026-11-24)
+
+Katalogda ceza yargılaması için yalnız itiraz, istinaf ve temyiz vardı. Müdafiin ve katılan
+vekilinin kaçırabileceği diğer süreler eklendi; her biri kanun metninden teyit edilerek yazıldı
+(5271 sayılı Kanun m.41, m.142, m.173, m.277, m.297, m.308, m.308/A, m.311; 5237 sayılı Kanun m.73).
+
+- **Karşı tarafın başvurusuna cevap — hepsi İKİ HAFTA:** `cmk_istinaf_cevap` (m.277/1),
+  `cmk_temyiz_cevap` (m.297/1), `cmk_tebligname_cevap` (m.297/3 — tebliğname ancak temyiz edene ya da
+  aleyhine görüş içerdiği tarafa tebliğ edilir), `cmk_bam_itiraz_cevap` (m.308/A — sanık aleyhine
+  itiraz "esaslı hata" şartına bağlıdır).
+- **Müdafiin açtığı kapılar:** `cmk_eski_hale_getirme` (m.41/1 — ENGELİN KALKMASINDAN iki hafta;
+  yapılamayan işlem dilekçeyle birlikte yapılır), `cmk_tazminat_istem` + `cmk_tazminat_istem_azami`
+  (m.142/1 — kesinleşmenin tebliğinden üç ay ve her hâlde kesinleşmeden bir yıl),
+  `cmk_yenileme_aihm` (m.311/1-f — AİHM kararının kesinleşmesinden bir yıl).
+- **İddia tarafının süreleri:** `cmk_kyok_itiraz` (m.173/1 — tebliğden iki hafta, sulh ceza
+  hâkimliği), `tck_sikayet` (TCK m.73 — fiil VE failin öğrenilmesinden altı ay),
+  `tck_sikayet_hakaret_azami` (m.73/2 — hakarette fiilden iki yıl dış sınırı).
+- **Başsavcılığın itiraz süresi (vekilin değil):** `cmk_ycb_itiraz` (m.308/1 — dosyanın teslimden
+  üç ay), `cmk_bam_cb_itiraz` (m.308/A — kararın verilmesinden bir ay). **Sanığın lehine itirazda
+  süre aranmaz.** Vekil ve müdafi bu itirazı İSTER; aleyhe itiraz isteyen katılan vekili istemini
+  erken verir.
+
+**Teyit turunun düzelttiği üç yanılgı (hafızadan yazılsaydı üçü de yanlış çıkardı):** cevap süreleri
+bir hafta değil iki haftadır; m.295 (temyiz gerekçesi) mülgadır, katalogda "ek dilekçe süresi" kuralı
+yoktur; Yargıtay Cumhuriyet Başsavcısının itiraz süresi üç aydır.
+
+**Adli tatil — TEMKİNLİ:** bu on üç kural "uygulanmaz / teyit bekliyor" kaydedildi. CMK m.331/4
+metni geneldir, ama bu sürelere uygulanmasına ilişkin içtihat teyidi yapılmadı. Motor manşete
+uzatmasız ERKEN tarihi koyar ve m.331/4 okumasının geç tarihini yalnız karşılaştırma için gösterir.
+Müdafi ve vekil için erken tarih güvenlidir; geç tarihe güvenilmez.
+
+**İki yönlü okuma (taraf vekili gözüyle — "Çift yönlü süre bilinci" bölümünün ceza uygulaması):**
+aynı kural iki soruya cevap verir. Bizim süremizse: son gün nedir, deftere işlendi mi? Karşı tarafın
+süresiyse: kaçırmış mı, hangi evrak gösteriyor? Örnek: şikâyete bağlı suçta müşteki vekili için
+`tck_sikayet` hak düşürücü son gündür; sanık müdafii için süresinde yapılmamış şikâyet soruşturma ve
+kovuşturma engelidir. Karşı tarafın süreyi kaçırdığı, rejimi teyit bekleyen kuralda KESİN dille
+yazılmaz: motor iki okumanın tarihini de verir, hüküm avukatındır.
+
+```bash
+python scripts/hesapla_sure.py --teblig 2026-03-02 --kural cmk_istinaf_cevap --yargi ceza
+python scripts/hesapla_sure.py --teblig 2026-03-02 --kural tck_sikayet --yargi ceza --baslangic-turu ogrenme
+python scripts/hesapla_sure.py --teblig 2026-03-02 --kural cmk_eski_hale_getirme --yargi ceza --baslangic-turu olay
+```

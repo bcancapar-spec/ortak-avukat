@@ -102,6 +102,12 @@ Her kart bir SORUDUR; cevabını o dosyanın evrakı ve teyitli kaynak verir. Ka
 künye taşımaz, önceki bir dosyanın muhakemesini taşımaz. Kartlar tabandır, tavan değil: aranan,
 dosyanın kendi olgusundan doğan ve hiçbir kartta bulunmayan fikirdir.
 
+**Duruş (avukat talimatı, 2026-11-24):** kartlar taraf vekilinin ve müdafiin sorularıdır. Soru
+"hâkim ya da savcı bu dosyada ne yapar" değil, "müvekkil için hangi yol açık ve hangi kanıtla"
+sorusudur. Karşı görüş tartılır, ama tarafsız hakem gibi değil: iç analizde dürüstçe ve eksiksiz
+(anayasa m.6/b), dış metinde müvekkil lehine (m.6/a). Mahkemenin ya da savcılığın bakışı, onu
+ikna edecek yolu bulmak için öngörülür; onun yerine geçilip hüküm kurulmaz.
+
 > **Park kararıyla ilişkisi (docs/SICRAMA-NOTU.md §4):** davalar arası muhakeme taşıma avukat
 > kararıyla parktadır; gerekçesi, modelin yeni dosyaya önceki dosyanın çerçevesini giydirmesidir.
 > Bu kartlar o kararın dışındadır, çünkü olgu, künye ya da sonuç taşımazlar; yalnız sorulması

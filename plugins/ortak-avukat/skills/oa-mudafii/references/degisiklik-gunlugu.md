@@ -49,3 +49,4 @@ oa-musteki-vekili/references/degisiklik-gunlugu.md:
 ### Entegratör notu (2026-09-07)
 
 - **Entegrasyon (H2/P0-3):** ceza merceği listesine pipeline sabit hat eşlemesi (ANTİTEZ = adım 6, STRATEJİ = adım 7; strateji antitez çıktısını girdi alır) ve `06-antitez*` evrak notu eklendi.
+- **2026-11-24 (sürümsüz — avukat talimatı «araştırmadan çıkan faydalı sonuçları Türk hukukuna uyarla; hâkim ya da savcı gibi değil, taraf vekili ve sanık müdafii gibi düşün»; anayasa m.2):** SKILL.md §4 süre nöbetine müdafi süreleri eklendi ve `oa-sure` kataloğundaki kural adlarına bağlandı: karşı tarafın istinaf/temyizine, aleyhe tebliğnameye ve başsavcılığın aleyhe itirazına cevap (iki hafta), eski hâle getirme, koruma tedbirleri nedeniyle tazminat, AİHM kararı üzerine yenileme; sanık lehine başsavcılık itirazında süre aranmadığı; müştekinin şikâyet süresinin müdafi gözüyle okunması. Resmî metinden teyit 2026-11-24.
