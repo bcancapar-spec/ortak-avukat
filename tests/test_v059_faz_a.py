@@ -79,8 +79,11 @@ def _defter_ac(kok):
     assert kod == 0, err
     metin = kok / "_oa" / "metin"
     metin.mkdir(parents=True, exist_ok=True)
+    # 2026-11-25: alım-önce kapısı künyeyi diskle ADIYLA karşılaştırır; fikstür künyesi
+    # kökteki sentetik evrakı taşır (eskiden boş künyeyle üç evrak duruyordu).
+    kayitlar = [{"kaynak": p.name} for p in sorted(kok.glob("*_Sentetik_Evrak.pdf"))]
     (metin / "00-kunye.json").write_text(
-        json.dumps({"toplam_evrak": 0, "kayitlar": []}), encoding="utf-8")
+        json.dumps({"toplam_evrak": len(kayitlar), "kayitlar": kayitlar}), encoding="utf-8")
 
 
 def _olaylar(kok):

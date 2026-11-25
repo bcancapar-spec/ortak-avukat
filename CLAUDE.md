@@ -324,6 +324,13 @@ Ayrıca:
 `exec` ile aktarıyor.** Sonuç: `Stop` hook'undaki `--hook-denetle`'nin
 exit 1'i Linux'ta bloklar, Windows'ta bloklamaz.
 
+**Ölçüm (2026-11-25):** `hooks.json` kancayı `"shell": "bash"` ile çağırsa da Git Bash `.cmd`
+dosyasını cmd.exe'ye verir; Windows'ta HER çağrıda cmd kolu koşar ve çıkış kodu 0 döner
+(kanca içinde çökme dahil). Modele ulaşan tek kanal stdout'taki `additionalContext`
+JSON'udur; Stop ve PostToolUse'un düz metin çıktısı modele ulaşmaz (115 oturum dökümünde
+146 ateşlemenin hiçbiri). Denetim uyarıları bu yüzden sonraki turda `hook_prompt`
+üzerinden taşınır (`_son_denetim_hatirlatmasi`).
+
 Dosyanın kendi açıklaması "hook ASLA bloklamaz" diyor — yani Windows'taki
 davranış **kasıtlı olabilir**. Ama o zaman iki platform farklı kapı
 semantiği taşıyor. Bu bir davranış kararıdır; performans oturumunda

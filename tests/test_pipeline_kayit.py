@@ -306,8 +306,12 @@ def test_gate_g_tam_tur_tamamlandiginda_denetle_temiz_gecer(tmp_path):
     _cli(["--baslat", "Test Dosyası", "--kok", str(tmp_path)], cwd=tmp_path)
     # P0-6 fikstürünün künyesi eski sıradaki gibi --kaydet'ten SONRA yazılır (`_oa/metin` —
     # CANLI-SENKRON karşılaştırmasına girmez); `_oa/cikti` yeniden YAZILMAZ.
+    # 2026-11-25: künye diskteki evrakı (dilekce.pdf) taşımaya DEVAM eder — alım-önce kapısı
+    # künyeyi diskle adıyla karşılaştırır; boş künye + diskte evrak "bayat künye"dir.
     (metin_dizin / "00-kunye.json").write_text(
-        json.dumps({"toplam_evrak": 0, "kayitlar": []}), encoding="utf-8")
+        json.dumps({"toplam_evrak": 1,
+                    "kayitlar": [{"kaynak": "dilekce.pdf", "sha": "a" * 16}]}),
+        encoding="utf-8")
     _tum_adim_katmanlari_isle(tmp_path, fikstur=False)
     kod, cikti = _cli(["--denetle", "--kok", str(tmp_path)], cwd=tmp_path)
     assert kod == 0, f"tam_tur GERÇEKTEN tamamlanmışken Gate G engellememeli:\n{cikti}"

@@ -65,6 +65,10 @@ for _s in (_sys.stdout, _sys.stderr):
 import argparse, datetime, importlib.util, json, os, re, sys
 
 BUYUK_ESIK_VARSAYILAN = 40000  # oa_ingest.py BUYUK_ESIK_KARAKTER ile aynı varsayılan
+# İçeriği metne HİÇ ulaşmamış kayıtların yöntem sınıfı (oa_ingest.OKUNMAYAN_YONTEMLER ile testle
+# birebir). Bu kayıtlar listede "0 kar. ⚠OCR" diye boş okuma gibi DEĞİL, "OKUNMADI" diye görünür.
+OKUNMAYAN_YONTEMLER = frozenset({"bilinmeyen", "arşiv-boş", "hata", "atlandı", "zaman-asimi",
+                                 "OCR-ARAC-HATA"})
 # B-22 (v0.5.18): künyedeki `belge_guvenlik.karar` → okuma etiketi (belge_guvenlik.ozet_etiketi ile aynı).
 # Heyet 2026-10-16 ESAS E-3 / K-3: UYARI etiketi artık TÜRE bağlı (Excel gizli katmanı ≠ talimat dili); kural
 # `guvenlik_etiketi` ile raporun bütününden üretilir ve belge_guvenlik.ozet_etiketi ile testle birebir tutulur.
@@ -512,6 +516,7 @@ def _oncelik_listesi(kunye, esik):
         sure_adayi, _tt, _ttk = _sure_adayi_sinifi(k)
         oge = {
             "no": k.get("no"), "ad": k.get("ad"), "kaynak": k.get("kaynak"),
+            "yontem": k.get("yontem"),
             "tur_tahmini": k.get("tur_tahmini"), "karakter": k.get("karakter") or 0,
             "teyit_gerek": bool(k.get("teyit_gerek")), "buyuk": buyuk,
             "harita": k.get("harita") or "", "md": k.get("md") or "",
@@ -658,15 +663,19 @@ def cmd_liste(args):
         etiketler = []
         if k.get("guvenlik"):
             etiketler.append(k.get("guvenlik_etiketi") or GUVENLIK_ETIKETI.get(k["guvenlik"], "🛡DENETLENEMEZ"))
-        if k["teyit_gerek"]:
+        okunmadi = k.get("yontem") in OKUNMAYAN_YONTEMLER
+        if okunmadi:
+            etiketler.append("OKUNMADI:%s" % k.get("yontem"))
+        elif k["teyit_gerek"]:
             etiketler.append("⚠OCR")
         if k["buyuk"]:
             etiketler.append("BÜYÜK")
         if k.get("sure_adayi"):
             etiketler.append(f"SÜRE ADAYI:{k['sure_adayi']}")
         etiket_s = (" [" + ", ".join(etiketler) + "]") if etiketler else ""
+        hedef_s = ("kaynak: %s" % (k.get("kaynak") or "?")) if okunmadi else k["md"]
         print(f" {i:>3}. [{k['tur_tahmini'] or '—'}] {k['no'] or '—'} · {k['ad'] or ''} · "
-              f"{k['karakter']} kar.{etiket_s} · {k['md']}")
+              f"{k['karakter']} kar.{etiket_s} · {hedef_s}")
 
     guvenlikli = [k for k in liste if k.get("guvenlik")]
     if guvenlikli:

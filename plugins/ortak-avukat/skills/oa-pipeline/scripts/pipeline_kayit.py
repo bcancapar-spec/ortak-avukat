@@ -1225,6 +1225,56 @@ def _ingest_once_saglam_mi(kok):
     return os.path.isfile(os.path.join(kok or ".", "_oa", "metin", "00-kunye.json"))
 
 
+_MANIFEST_MOD = None
+
+
+def _manifest_modulu():
+    """oa-pipeline/scripts/manifest_olustur.py — sayım kuralının TEK kaynağı (in-process).
+    Yalnız `--isle` kapısında yüklenir; kanca sıcak yolunda YÜKLENMEZ."""
+    global _MANIFEST_MOD
+    if _MANIFEST_MOD is None:
+        betik = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manifest_olustur.py")
+        _MANIFEST_MOD = _kardes_modul_yukle("_oa_pipeline_manifest_inproc", betik,
+                                           ("kunye_mutabakati",))
+    return _MANIFEST_MOD
+
+
+def _kunye_bayat_sorunu(kok):
+    """Künye diskle örtüşmüyorsa RET metni, örtüşüyorsa None.
+
+    NEDEN VAR (2026-11-25 kurgusal sınama): alım-önce kapısı yalnız künye dosyasının
+    VARLIĞINA bakıyordu. Alımdan sonra klasöre giren beş evrak künyede yokken adım 0 ve 1
+    UYGULANDI yazılabildi; denetim, durum özeti ve kancalar da susuyordu. Künyede olmayan
+    evrak hiç okunmamıştır: hat onun üzerine kurulamaz. Kural sayım motorundadır
+    (`manifest_olustur.kunye_mutabakati` — dosya kimliğiyle), burada ikinci kopyası yoktur.
+    Okunamayan ya da kayıt listesi taşımayan künye de sorundur (sayım doğrulanamaz).
+    Sayım motoru yüklenemezse (yarım kurulum) kapı susar: kurulum arızası hattı kilitlemez."""
+    mod = _manifest_modulu()
+    if mod is None:
+        return None
+    yol = os.path.join(kok or ".", "_oa", "metin", "00-kunye.json")
+    try:
+        with open(yol, encoding="utf-8") as f:
+            kunye = json.load(f)
+        # Kapı yalnız EVRAK TÜRÜNDEKİ eksik dosyaya bakar: kökteki çalışma dosyası (.json, .log)
+        # gelen evrak değildir; onun için hattı kilitlemek yanlış alarmdır.
+        eksik, fazla = mod.kunye_mutabakati(kok or ".", kunye, yalniz_evrak_turu=True)
+    except Exception as e:
+        return ("KÜNYE BAYAT: _oa/metin/00-kunye.json ile sayım doğrulanamadı (%s) — "
+                "oa_ingest'i yeniden koş." % e)
+    if not eksik and not fazla:
+        return None
+    parca = []
+    if eksik:
+        parca.append("künyede OLMAYAN %d evrak (ilk: %s)" % (len(eksik), ", ".join(eksik[:3])))
+    if fazla:
+        parca.append("diskte OLMAYAN %d kaynak (ilk: %s)" % (len(fazla), ", ".join(fazla[:3])))
+    return ("KÜNYE BAYAT: " + "; ".join(parca) + " — künye diskle örtüşmüyor; okunmamış "
+            "evrakla adım UYGULANDI yazılamaz. Gelen evraksa oa_ingest'i yeniden koş; sistemin "
+            "kendi ürünüyse mühürle (muhur_yaz.py) ya da _oa/cikti / 40-UYAP altına al (döküm: "
+            "manifest_olustur.py <klasör> --mutabakat _oa/metin/00-kunye.json).")
+
+
 def _kismi_ingest_durumu(kok):
     """P1-9 KUCUK-DÜZELTME (sinav bulgusu) — (kismi:bool, n, m): `_oa/metin-
     onbakis/00-kunye.onbakis.json` VARKEN ve ana `_oa/metin/00-kunye.json`
@@ -1426,6 +1476,13 @@ def _onkosul_kontrol(kok, adim, parca, serh, mevcut_d=None, kanit=None, serh_kap
         ret = _kapi("ingest-once", sorun, onek + "İNGEST-ÖNCE ŞERH ile geçildi: " + sorun)
         if ret:
             return False, ret, None, False
+    elif adim_i is not None and adim_i >= 1:
+        # Künye VAR: diskle örtüşüyor mu? (aynı kapı adı — şerh aynı bilinçli geçişle kapsar)
+        bayat = _kunye_bayat_sorunu(kok)
+        if bayat:
+            ret = _kapi("ingest-once", bayat, "KÜNYE BAYAT ŞERH ile geçildi: " + bayat)
+            if ret:
+                return False, ret, None, False
 
     # P1-10 — CANLI-SENKRON KAPISI: tam_tur akışı kullanılıyorsa (dosya-analiz.
     # json var) working-memory bayatken yeni bir UYGULANDI yazılamaz.
@@ -4235,6 +4292,89 @@ def _evrak_adi(k):
     return "`%s`" % (s or "(adsız)")
 
 
+# İçeriği modele giden metne HİÇ ulaşmamış kayıtların yöntem sınıfı (oa_ingest.OKUNMAYAN_YONTEMLER
+# ile testle birebir; alım motoru bu sıcak yola yüklenmez).
+OKUNMAYAN_YONTEMLER = frozenset({"bilinmeyen", "arşiv-boş", "hata", "atlandı", "zaman-asimi",
+                                 "OCR-ARAC-HATA"})
+OKUNMAYAN_LISTE_SINIRI = 30      # durum özetinde adıyla yazılan kayıt sayısı (kalanı sayıyla)
+_KUNYE_BELLEK = {}                # yol → (mtime_ns, boyut, sözlük) — süreç içi; yalnız OKUNUR
+
+
+def _kunye_sozlugu(kok):
+    """`_oa/metin/00-kunye.json` sözlüğü ya da None (yok / okunamaz / sözlük değil). Dosya
+    değişmedikçe süreç içinde BİR KEZ ayrıştırılır: durum özeti aynı künyeyi dört ayrı bölüm
+    için okur (3000 evrakta künye 1,5 MB). Dönen sözlük PAYLAŞILIR — çağıran DEĞİŞTİRMEZ.
+    ASLA fırlatmaz."""
+    try:
+        yol = os.path.join(kok, "_oa", "metin", "00-kunye.json")
+        st = os.stat(yol)
+        bellek = _KUNYE_BELLEK.get(yol)
+        if bellek and bellek[0] == st.st_mtime_ns and bellek[1] == st.st_size:
+            return bellek[2]
+        with open(yol, encoding="utf-8", errors="replace") as f:
+            kunye = json.load(f)
+        if not isinstance(kunye, dict):
+            kunye = None
+        _KUNYE_BELLEK[yol] = (st.st_mtime_ns, st.st_size, kunye)
+        return kunye
+    except Exception:
+        return None
+
+
+def _okunmayan_evrak_uyarisi(kok):
+    """Künyede içeriği metne ulaşmamış (desteklenmeyen tür, açılamayan, OCR'ı yapılamayan)
+    evrakların durum özeti satırları. `_ocr_bos_uyarisi` deseni: yalnız oa_ingest'in KENDİ
+    künyesini okur, ikinci bir denetim İCAT ETMEZ.
+
+    NEDEN VAR (2026-11-25 kurgusal sınama, anayasa m.1): 41 evrakın 12'si okunmadı; bu bilgi
+    yalnız alımın tek seferlik konsol çıktısında ve dizin satırlarında vardı. Durum özeti yalnız
+    OCR-BOŞ sayfayı taşıyordu; bağlam sıkışınca ya da yeni oturumda hiçbir şey modele "şu
+    evrakı hiç okumadın" demiyordu."""
+    kunye = _kunye_sozlugu(kok)
+    if kunye is None:
+        return []
+    okunmayan = [k for k in (kunye.get("kayitlar") or [])
+                 if isinstance(k, dict) and k.get("yontem") in OKUNMAYAN_YONTEMLER]
+    uyarilar = ["`%s` — %s: %s" % (k.get("kaynak") or _evrak_adi(k), k.get("yontem"),
+                                  str(k.get("hata") or "sebep künyede yok")[:160])
+                for k in okunmayan[:OKUNMAYAN_LISTE_SINIRI]]
+    if len(okunmayan) > OKUNMAYAN_LISTE_SINIRI:
+        uyarilar.append("(+%d evrak daha — tam liste: `_oa/metin/00-INDEX.md` 'OKUNMADI' satırları)"
+                        % (len(okunmayan) - OKUNMAYAN_LISTE_SINIRI))
+    return uyarilar
+
+
+def _kunye_bas_sayilari(kok):
+    """Künyenin üst düzey sayaçları — yalnız BAŞI (16 KB) okunur (oa_ingest sayaçları
+    `kayitlar`dan ÖNCE yazar); her tur koşan kanca yolu için ucuz. Bulunamayan sayaç
+    sözlükte yoktur. ASLA fırlatmaz."""
+    try:
+        with open(os.path.join(kok, "_oa", "metin", "00-kunye.json"),
+                  encoding="utf-8", errors="replace") as f:
+            bas = f.read(16384).split('"kayitlar"', 1)[0]
+        sayilar = {}
+        for ad in ("toplam_evrak", "bilinmeyen", "ocr_bos_evrak", "ocr_arac_hatasi"):
+            mm = re.search(r'"%s":\s*(\d+)' % ad, bas)
+            if mm:
+                sayilar[ad] = int(mm.group(1))
+        return sayilar
+    except Exception:
+        return {}
+
+
+def _okunmayan_evrak_satiri(kok):
+    """Zincir durumunun EVRAK satırı; söylenecek şey yoksa None (gürültü disiplini)."""
+    s = _kunye_bas_sayilari(kok)
+    okunmayan, bos, arac = s.get("bilinmeyen", 0), s.get("ocr_bos_evrak", 0), s.get("ocr_arac_hatasi", 0)
+    if not (okunmayan or bos or arac):
+        return None
+    satir = ("  evrak: %s · OKUNMAYAN: %d (içeriği analize girmedi; liste: _oa/DURUM.md)"
+             % (s.get("toplam_evrak", "?"), okunmayan))
+    if bos:
+        satir += " · OCR-BOŞ (görsel inceleme gerek): %d" % bos
+    return satir
+
+
 def _ocr_bos_uyarisi(kok):
     """P0-9 (v0.5.5) OCR-NÖBETÇİSİ — `_oa/metin/00-kunye.json`'daki 'ocr_durum'
     damgalı ('OCR-BOŞ → GÖRSEL İNCELEME GEREK') kayıtları DURUM.md'ye görünür
@@ -4242,15 +4382,8 @@ def _ocr_bos_uyarisi(kok):
     ürettiği künyeyi okur (DURUM.md salt-okur, ikinci bir denetim mantığı İCAT
     ETMEZ). Dosya yok/okunamaz/beklenmedik şemalıysa SESSİZCE boş liste döner
     (advisory bir renderer alanıdır, asla çökmez)."""
-    yol = os.path.join(kok, "_oa", "metin", "00-kunye.json")
-    if not os.path.isfile(yol):
-        return []
-    try:
-        with open(yol, encoding="utf-8", errors="replace") as f:
-            kunye = json.load(f)
-    except Exception:
-        return []
-    if not isinstance(kunye, dict):
+    kunye = _kunye_sozlugu(kok)
+    if kunye is None:
         return []
     uyarilar = []
     for k in kunye.get("kayitlar", []) or []:
@@ -4269,15 +4402,8 @@ def _belge_guvenlik_uyarisi(kok):
     denetlenemez) DURUM.md'ye görünür kılar. `_ocr_bos_uyarisi` ile AYNI desen:
     yalnız oa_ingest'in KENDİ künyesini okur, ikinci bir denetim İCAT ETMEZ;
     dosya yok/okunamaz/beklenmedik şemalıysa SESSİZCE boş liste döner."""
-    yol = os.path.join(kok, "_oa", "metin", "00-kunye.json")
-    if not os.path.isfile(yol):
-        return []
-    try:
-        with open(yol, encoding="utf-8", errors="replace") as f:
-            kunye = json.load(f)
-    except Exception:
-        return []
-    if not isinstance(kunye, dict):
+    kunye = _kunye_sozlugu(kok)
+    if kunye is None:
         return []
     uyarilar = []
     for k in kunye.get("kayitlar", []) or []:
@@ -4298,15 +4424,8 @@ def _ocr_teyit_uyarisi(kok):
     taşır: şüpheli kritik alan (`dogrulama_gerekli`: harfli tebliğ tarihi, tutmayan TCKN/IBAN…),
     karma PDF / harici OCR katmanı (`sayfa_kaynaklari`), düşük güvenli sayfa (`ocr_guven`).
     `_ocr_bos_uyarisi` deseni: yalnız künyeyi okur, denetim İCAT ETMEZ, asla fırlatmaz."""
-    yol = os.path.join(kok, "_oa", "metin", "00-kunye.json")
-    if not os.path.isfile(yol):
-        return []
-    try:
-        with open(yol, encoding="utf-8", errors="replace") as f:
-            kunye = json.load(f)
-    except Exception:
-        return []
-    if not isinstance(kunye, dict):
+    kunye = _kunye_sozlugu(kok)
+    if kunye is None:
         return []
     uyarilar = []
     for k in kunye.get("kayitlar", []) or []:
@@ -4649,6 +4768,16 @@ def _durum_md_yaz(kok, onceden_hesaplanan=None):
             satirlar.append("## 🔴 OCR-BOŞ Uyarısı (P0-9 OCR-NÖBETÇİSİ)")
             for u in ocr_bos:
                 satirlar.append(f"- 🔴 {u}")
+            satirlar.append("")
+        okunmayan = _okunmayan_evrak_uyarisi(kok)
+        if okunmayan:
+            satirlar.append("## ⛔ Okunmayan Evrak (içeriği analize GİRMEDİ)")
+            satirlar.append("> Bu evraklar metne çevrilemedi (desteklenmeyen tür, açılamayan dosya ya da "
+                            "yapılamayan OCR). 'Bakılmadı' ile 'temiz' aynı şey değildir: asıl nüshadan "
+                            "elle incelenmeden vakıa, delil ve süre değerlendirmesi EKSİKTİR; avukata "
+                            "adıyla bildir.")
+            for u in okunmayan:
+                satirlar.append(f"- ⛔ {u}")
             satirlar.append("")
         ocr_teyit = _ocr_teyit_uyarisi(kok)
         if ocr_teyit:
@@ -5075,6 +5204,48 @@ def _hook_nabiz_prompt_uyarisi(kok, esik_sn=NABIZ_PROMPT_ESIK_SN):
         return None
 
 
+SON_DENETIM_ILK = 3              # sonraki tura adıyla taşınan uyarı satırı (kalanı sayıyla)
+
+
+def _son_denetim_ozeti(cikti):
+    """`--denetle` çıktısındaki UYARI satırlarından ({"sayi", "ilk"}) özeti. Uyarı yoksa
+    sayi 0. Teslim engeli (statü YOK) satırları ALINMAZ: onlar hattın olağan ilerleyişidir
+    ve zincir durumu zaten sıradaki adımı söyler — her tur tekrarı okunmayan uyarıya döner."""
+    uyarilar = [s.strip()[1:].strip() for s in str(cikti or "").splitlines()
+                if s.strip().startswith("⚠")
+                # nabız uyarısı "kullanıcı-turu kancası ölü" der; o kancanın kendisinden taşınamaz
+                and not s.strip()[1:].strip().startswith("HOOK NABZI")]
+    return {"sayi": len(uyarilar), "ilk": [u[:240] for u in uyarilar[:SON_DENETIM_ILK]]}
+
+
+def _son_denetim_hatirlatmasi(kok):
+    """UserPromptSubmit kanalına SON DENETİM bloğu; uyarı yoksa None. ASLA fırlatmaz.
+
+    NEDEN VAR (2026-11-25 ölçümü): oturum sonu (Stop/SessionEnd) ve yazım sonrası (PostToolUse)
+    kancalarının denetim raporu düz metindir. Bu bilgisayardaki 115 oturum dökümünde 146
+    ateşleme `hook_success` eki olarak kayıtlıydı, HİÇBİRİ model isteğinde yoktu: bulgu
+    üretiliyor ama modele ulaşmıyordu. Modele ulaştığı kanıtlı kanal bu kancanın
+    `additionalContext`idir (zincir durumu: 550 kayıt). Uyarı iz dosyasından okunup buradan
+    taşınır; iz dosyası her denetim koşusunda tazelenir, uyarı giderilince blok kalkar."""
+    try:
+        iz_yolu = _hook_son_iz_yolu(os.path.join(kok, "_oa", "defter"))
+        with open(iz_yolu, encoding="utf-8") as f:
+            ozet = (json.load(f) or {}).get("son_denetim")
+        if not isinstance(ozet, dict) or not ozet.get("sayi"):
+            return None
+        ilk = [str(u) for u in (ozet.get("ilk") or [])]
+        satirlar = ["SON DENETİM UYARILARI (%d — oturum sonu / yazım sonrası denetimi; bu rapor "
+                    "modele yalnız bu satırlarla ulaşır):" % int(ozet["sayi"])]
+        satirlar += ["  ⚠ " + u for u in ilk]
+        kalan = int(ozet["sayi"]) - len(ilk)
+        satirlar.append(("  (+%d uyarı daha) " % kalan if kalan > 0 else "  ")
+                        + "ayrıntı ve teslim engelleri: _oa/DURUM.md · tam döküm: "
+                        "`pipeline_kayit.py --denetle --kok .`")
+        return "\n".join(satirlar)
+    except Exception:
+        return None
+
+
 def _hook_cikti_degisti_mi(defter, cikti):
     """P0-7 DÜZELTME (Paket-B, sinav-turu BLOKER giderimi) — eski kısa devre
     yalnız `pipeline-olaylar.jsonl`'in boyut/mtime'ına bakıyordu; oysa
@@ -5113,6 +5284,7 @@ def _hook_cikti_degisti_mi(defter, cikti):
     try:
         os.makedirs(defter, exist_ok=True)
         veri["hash"] = guncel_hash
+        veri["son_denetim"] = _son_denetim_ozeti(cikti)   # sonraki turda modele taşınır
         tmp = f"{iz_yolu}.tmp.{os.getpid()}"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(veri, f, ensure_ascii=False)
@@ -5204,7 +5376,7 @@ def _dava_koku_yukari_ara(baslangic_yol, maks_derinlik=30):
     onceki, derinlik = None, 0
     while yol and yol != onceki and derinlik < maks_derinlik:
         try:
-            if _dosya_klasoru_mu(yol):
+            if _dosya_klasoru_mu(yol, uyap_uzantisi=False):
                 return yol
         except Exception:
             pass
@@ -6039,7 +6211,7 @@ def _hook_olay_yaz(kok, olay_adi, not_metni, oturum=None):
 #
 # GÜRÜLTÜ DİSİPLİNİ: hat açıksa (defter var) ÇIKTI YOKTUR. Her turda tekrar
 # eden bir uyarı, okunmayan bir uyarıya dönüşür (uyum maliyeti = uyum).
-def _dosya_klasoru_mu(kok):
+def _dosya_klasoru_mu(kok, uyap_uzantisi=True):
     """Bu klasör bir DAVA DOSYASI klasörü mü? Ucuz sezgi: UYAP evrak deseni
     (`NNN_...`/`NNNN_...` adlandırması), `_oa` kökü YA DA — C1 KLON İMZASI
     (v0.5.8.5, saha ölümü: UserPromptSubmit klon kökünde hiç ateşlemedi) —
@@ -6059,13 +6231,26 @@ def _dosya_klasoru_mu(kok):
         if (os.path.isfile(os.path.join(kok, "INDEX.md"))
                 and os.path.isfile(os.path.join(kok, "dava-analiz.md"))):
             return True
-        sayac = 0
+        sayac = uyap = 0
         for girdi in os.scandir(kok):
+            if not girdi.is_file():
+                continue
             # C1 — desen ^\d{3}[_-] → ^\d{3,4}[_-]: 4 haneli (yıl) önekli
             # evrak adları da UYAP indirmesi sayılır (ör. `2024_...`).
-            if girdi.is_file() and re.match(r"^\d{3,4}[_-]", girdi.name):
+            if re.match(r"^\d{3,4}[_-]", girdi.name):
                 sayac += 1
                 if sayac >= 3:      # üç numaralı evrak = UYAP indirmesi
+                    return True
+            # 2026-11-25 (kurgusal sınama: UDF ve EYP taşıyan, "01-…" diye adlandırılmış
+            # klasörde yedi kanca da sustu): `.udf` ve `.eyp` yalnız UYAP'ta üretilir. Kökte
+            # İKİ tanesi dava klasörü imzasıdır; TEK dosya yetmez (masaüstündeki tek bir UDF
+            # devir metnini tetiklemesin — yanlış-pozitif disiplini). Ek dosya sistemi işi yok:
+            # aynı tarama döngüsü. `uyap_uzantisi=False` (yukarı doğru kök araması): UDF yığını
+            # taşıyan genel bir klasör (İndirilenler, geçici dizin) altındaki her dosyanın "dava
+            # kökü" sayılmasın — bu imza yalnız oturumun açıldığı klasör için geçerlidir.
+            if uyap_uzantisi and girdi.name.lower().endswith((".udf", ".eyp")):
+                uyap += 1
+                if uyap >= 2:
                     return True
         return False
     except Exception:
@@ -6121,13 +6306,18 @@ def _zincir_durumu_ozeti(kok):
             makbuz = "YEŞİL"
         else:
             makbuz = "KIRMIZI (exit≠0)"
-        return "\n".join([
+        zincir = [
             "ZİNCİR DURUMU (v0.5.9 — pipeline-durum.json'dan mekanik özet):",
             f"  son UYGULANDI: {son or 'henüz yok'} · sıradaki: {siradaki}",
             f"  bekleyen avukat kararı: {bekleyen}"
             + (f" · bekleyen MÜVEKKİL kararı: {mk_bekleyen}" if mk_bekleyen else "")
             + f" · mühürsüz teslim ürünü: {muhursuz_sayi} · teslim makbuzu: {makbuz}",
-        ])
+        ]
+        # 2026-11-25: okunmayan evrak HER TUR görünür (yalnız varsa; künyenin başı okunur).
+        evrak = _okunmayan_evrak_satiri(kok)
+        if evrak:
+            zincir.append(evrak)
+        return "\n".join(zincir)
     except Exception:
         return None
 
@@ -6181,6 +6371,10 @@ def hook_prompt(kok=None):
             zincir = _zincir_durumu_ozeti(k)
             if zincir:
                 parcalar.append(zincir)
+            # 2026-11-25: son denetimin uyarıları (düz metin raporu modele ulaşmıyordu).
+            son_denetim = _son_denetim_hatirlatmasi(k)
+            if son_denetim:
+                parcalar.append(son_denetim)
             # B-22 (v0.5.18): gizli katman/talimat dili işareti varsa HER turda
             # (temizken None → sessiz; künyenin yalnız başı okunur, ucuz).
             guvenlik = _belge_guvenlik_hatirlatmasi(k)

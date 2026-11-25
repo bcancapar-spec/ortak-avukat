@@ -222,6 +222,9 @@ def test_docx_onbellek_arsiv_ici_docx_kaydi_da_gecersiz_kilinir(ing, tmp_path):
         "004-ekler.zip": _eski_girdi(ing, zip_, [_kayit("pdf-metin(PyMuPDF)", "004a-ekler.md"),
                                                   _kayit("duz-metin", "004b-ekler.md")]),
     }
+    # 2026-11-25: düz metin kaydı taşıyan girdi kendi biçim işaretini ister (kodlama onarımı).
+    # Bu test DOCX işaretini sınar; düz metin işareti güncel verilir.
+    onbellek["004-ekler.zip"]["duz_cikarim"] = ing.DUZ_CIKARIM_SURUMU
     items = {it["gorece"]: it for it in ing._tara(str(kok), hedef, onbellek, False)}
     assert items["004-ekler.zip"]["hit"] is True, "DOCX taşımayan arşiv HIT kalmalı"
     assert items["003-paket.eyp"]["hit"] is False, "içinde DOCX kaydı olan eski arşiv girdisi MISS olmalı"

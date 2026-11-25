@@ -45,6 +45,72 @@ Tarihli karneler, ölçümler ve dürüst kayıp listeleri: [docs/arsiv/](docs/a
 
 ---
 
+## Sürümsüz — ALIM TAMLIĞI · SAYIM KİMLİKLE · OKUNMAYAN EVRAK GÖRÜNÜR · DENETİM UYARISI MODELE (2026-11-25, dal `guncelleme/0.6.0-promptlar`)
+
+**Sürüm numarası değişmedi (0.6.0); commit, push, birleştirme ve yayın kararı avukatındır.** Avukat
+talimatı (2026-11-25): kanca yapısının sağlığı, manifestin eksiksiz çıkarılması ve modele eksiksiz
+aktarılması araştırılsın; deterministik yapı korunsun ve güçlendirilsin; bulunan kusurlar önce
+kırmızı testle onarılsın.
+
+Yöntem: her türden 39 kurgusal dosyalık bir klasörde her evraka bir iz konup `_oa/metin` çıktısında
+arandı (sayıldı mı, içeriği metne ulaştı mı, Türkçe harfi sağlam mı); kancalar masaüstü uygulamasının
+çağırdığı biçimde üç klasör durumunda ateşlendi; bu bilgisayardaki 115 oturum dökümünde kanca
+kayıtları içerik okunmadan sayıldı. Gerçek evrak kullanılmadı.
+
+- **m.1 — evrak atlama yasağı («bakılmadı» ile «temiz» aynı şey değildir):**
+  - Arşiv içindeki desteklenmeyen dosya (ZIP içinde `.doc`, `.wav`, `.heic`) ne kayıt ne uyarı
+    alıyordu; artık kök düzeyiyle aynı sınıfta görünür kayıt alır. Tek ve adıyla istisna UYAP
+    e-imza kaydı `sign.sgn`.
+  - UTF-8 olmayan düz metin (Windows-1254 `.txt`/`.csv`/`.html`, UTF-16, RTF) bozuk çıkıyor ve
+    temiz metin damgası alıyordu; artık kodlama deterministik çözülür, her varsayım teyit damgası
+    ve künyede açık not alır.
+  - Kısa taranmış sayfada (50 anlamlı karakterin altı) doğru okunan ilk deneme atılıp 180°
+    çevrilmiş denemenin çöpü yazılıyor, inceleme görseli de ters saklanıyordu; artık evrakın düz
+    hâli saklanır.
+  - Okunmayan evrak yalnız alımın tek seferlik konsol çıktısında görünüyordu; artık durum
+    özetinde ayrı bölümdür, her tur akan zincir durumunda sayısı yazar, okuma listesinde
+    `OKUNMADI` etiketi ve kaynak adıyla, dizinde kaynak adı ve uzantısıyla görünür.
+- **Model kurar, betik denetler — sayım ve tazelik:**
+  - Sayım mutabakatı sayı eşitsizliğinden dosya kimliğine çevrildi: alımdan sonra giren beş evrak
+    «TUTUYOR», tek bir `desktop.ini` «EKSİK EVRAK VAR» veriyordu. İki motorun tür ve atlama
+    tabloları testle birebir tutulur.
+  - Alım-önce kapısı künyenin varlığına değil diskle örtüşmesine bakar; künyede olmayan evrakla
+    adım yazılamaz. Mühürlü ürün ailesi ve evrak türünde olmayan çalışma dosyası kapıyı kilitlemez.
+  - Künye, evrak değişmeden yeniden üretildiğinde bayt bayt aynı kalır (kayıt alanları sıralı);
+    önceki hâlde tazelik denetimi sağlam ürüne «BAYAT» diyordu ve yapısal eşitlik testi bunu
+    görmüyordu.
+- **Kanca ağı:**
+  - Oturum sonu ve yazım sonrası kancalarının denetim raporu düz metindir; 146 kayıtlı ateşlemenin
+    hiçbiri model isteğinde yoktu. Uyarılar artık sonraki turda, modele ulaştığı kanıtlı kanaldan
+    (`additionalContext`) taşınır; uyarı giderilince blok kalkar.
+  - Kökte iki `.udf`/`.eyp` taşıyan klasör dava klasörü sayılır (UDF ve EYP taşıyan ama başka
+    adlandırılmış klasörde yedi kanca da susuyordu). İmza yukarı doğru kök aramasında kullanılmaz.
+
+Doğrulama (2026-11-25): tam süit Python 3.14'te 4662 geçti, 2 atlandı, 0 kırmızı (toplanan 4665;
+48 yeni test, tamamı önce kırmızı ya da mevcut davranışın kilidi olarak koşturuldu); zamanlama
+testi seri koşuda geçti; kanca sıcak yolunda ağır modül yok; ruff ve aile yapı denetimi temiz. Kanca
+süresi aynı makinede art arda ölçüldü (önce → sonra, ortanca): kullanıcı turu 78 → 73 ms, oturum
+sonu 106 → 108 ms, yazım sonrası 118 → 99 ms; fark ölçüm gürültüsü içindedir, yavaşlama yoktur.
+Kurgusal klasör onarılmış motorla yeniden işlendi: kayıt 41 → 44, okunmayan 12 → 15 (arşiv içi üç
+girdi görünür oldu), kodlaması farklı beş metnin izi tam, künye ikinci koşuda aynı bayt.
+
+Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
+`tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
+`tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).
+
+Bilinen tek seferlik etkiler: mevcut dosyalarda künyenin bayt özeti bir kez değişir (eski ürünlerin
+kaynak bloğu bir kez «BAYAT» görünür); onarımdan önce OCR-BOŞ damgası almış sayfalar `--yeniden`
+olmadan yeniden okunmaz.
+
+Bu turda YAPILMAYANLAR (kayıt dürüstlük içindir): ölçekte tamlık kanıtı (3000 evrakta dizin 328 KB;
+modelin tamamını okuduğunu denetleyen betik yok); Windows'ta kanca çıkış kodunun yutulması (ölçüldü:
+bash üzerinden çağrıda da cmd kolu çalışıyor; davranış kararı bekliyor); `hook_doktor.py` nesil
+kapısının içerik karşılaştırması; `tam_tur.py` bayat künye taramasının Excel ve desteklenmeyen
+türleri görmemesi (ayrı uzantı listesi); uzunluğu eşiği aşan çöp OCR çıktısının kalite kapısından
+geçebilmesi; yeni davranışların canlı oturumda gözlenmesi; gerçek evrakta sınama.
+
+---
+
 ## Sürümsüz — SÜRE DEFTERİ · DAİRE EKİ · ALINTI SADAKATİ · BÜRO YAZIM ŞEKLİ · KANCA AĞI · CEZA SÜRELERİ · DÜNYA TARAMASI DEVŞİRMESİ (2026-11-24, dal `guncelleme/0.6.0-promptlar`)
 
 **Sürüm numarası değişmedi (0.6.0); commit, push, birleştirme ve yayın kararı avukatındır.** Üç

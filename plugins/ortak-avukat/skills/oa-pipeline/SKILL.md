@@ -140,10 +140,10 @@ Bu aile masaüstü ajanlarında (Cowork, Codex, Claude Code — hangisi olursa o
                  gördüğü her evrakı — büyük olsun olmasın — tam okuyabilir;
                  Gate B yalnız bunu ÖLÇER ve tekrarı görünür kılar, hiçbir
                  okuma isteğini reddetmez.
-                 Sayım denetimi: indirilen
-                 evrak adedi ile manifest adedi KARŞILAŞTIRILIR (`manifest_olustur.py
+                 Sayım denetimi: diskteki
+                 evrak ile ingest künyesi DOSYA ADIYLA karşılaştırılır (`manifest_olustur.py
                  --mutabakat _oa/metin/00-kunye.json`); eşleşmezse analiz BAŞLAYAMAZ
-                 (eksik adıyla raporlanır). Görüntü/TIFF/taranmış PDF'ler "OCR GEREKLİ"
+                 (eksik ve fazla adıyla raporlanır; künye bayatken adım 1+ yazılamaz). Görüntü/TIFF/taranmış PDF'ler "OCR GEREKLİ"
                  işaretlenir — metin sanılıp atlanamaz; OCR yapılamayan evrak
                  "okunamadı" diye AÇIKÇA bildirilir, sessizce geçilmez.
 1. ALIM        → oa-interview + oa-illiyet (graf doğar) + oa-sure (süre flag'i,

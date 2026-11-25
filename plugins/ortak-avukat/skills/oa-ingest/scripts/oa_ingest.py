@@ -287,6 +287,9 @@ from concurrent.futures.process import BrokenProcessPool
 GORUNTU = {".tif", ".tiff", ".png", ".jpg", ".jpeg", ".bmp", ".gif"}
 PDF, UDF, DOCX = {".pdf"}, {".udf"}, {".docx"}
 ARSIV = {".zip", ".eyp"}                     # EYP = UYAP paketi (zip tabanlı)
+# `sign.sgn` UYAP e-imza kaydıdır, evrak değildir: arşiv içi "desteklenmeyen tür" kaydına
+# girmeyen TEK ve ADIYLA istisna. Başka her desteklenmeyen girdi görünür kayıt alır.
+ARSIV_TEKNIK_AD = frozenset({"sign.sgn"})
 DUZ = {".txt", ".md", ".rtf", ".html", ".htm", ".csv", ".xml"}
 # v0.5.18 ceza saha testi (anayasa m.1): Excel evrakı hiç
 # okunmuyordu. Okuyucu kütüphaneleri (openpyxl, xlrd) yalnız ihtiyaç anında yüklenir.
@@ -311,6 +314,9 @@ CIKARIM_SURUMU = "1.9"            # önbellek işareti: yönlendirme/güven kura
 # girdilere yazılır; eksik/eski işaret = v0.5.17 ve öncesi çıkarıcı (örtük "1") → MISS.
 # PDF/UDF/OCR/düz metin girdileri işareti taşımaz, denetlenmez, HIT kalır.
 DOCX_CIKARIM_SURUMU = "3"
+# 2026-11-25: düz metin çıkarıcısının kodlama sözleşmesi değişti (bkz. duz_isle). Bu işareti
+# taşımayan düz metin kaydı önbellek isabeti sayılmaz ve BİR KEZ yeniden okunur.
+DUZ_CIKARIM_SURUMU = "2"
 GORSEL_KAPSAMA_ESIGI = 0.30       # kısa metinli sayfada raster görsel kapsaması bunu aşarsa → taranmış sayfa (OCR)
 VEKTOR_YOL_ESIGI = 200            # kısa metinli sayfada bu kadar çizim yolu → yazı vektöre dönüştürülmüş (OCR)
 OCR_SAYFA_ZAMAN_ASIMI_SN = 600    # TEK Tesseract çağrısı için; aşılırsa yalnız o sayfa görsel incelemeye düşer
@@ -368,6 +374,11 @@ _ARIZA_ONBELLEKSIZ = {"hata", "atlandı", "OCR-ARAC-HATA"}   # v1.8: araç hatas
 # araç ÇALIŞMADI. Bkz. docstring v1.8.
 # ═════════════════════════════════════════════════════════════════════════
 OCR_ARAC_HATA_YONTEM = "OCR-ARAC-HATA"
+# İçeriği modele giden metne HİÇ ulaşmamış kayıtların yöntem sınıfı ("bakılmadı" ≠ "temiz").
+# Durum özeti (pipeline_kayit.py) ve okuma listesi (okuma_kapisi.py) aynı listeyi taşır;
+# üçü testle birebir tutulur (tests/test_okunmayan_evrak_ve_son_denetim.py).
+OKUNMAYAN_YONTEMLER = frozenset({"bilinmeyen", "arşiv-boş", "hata", "atlandı", "zaman-asimi",
+                                 "OCR-ARAC-HATA"})
 OCR_ARAC_HATA_DURUM = "arac-hatasi"          # künye `ocr_durum` değeri (OCR-BOŞ'tan AYRI sınıf)
 OCR_ARAC_HATA_DAMGA = "OCR YAPILAMADI — dil paketi/araç hatası (ortam hatası, evrak özelliği DEĞİL)"
 OCR_ARAC_HATA_IMZALARI = (
@@ -477,10 +488,20 @@ def _ocr_tek_sayfa(i, sayfa_render, yedek=None):
     Dönüş: (metin, png, guven, yeterli_mi, zaman_asimi_mi). Araç hatasında
     OcrAracHatasi FIRLATIR (çağıran döngüyü keser — v1.8)."""
     son_metin, son_png, son_guven, ilk_png = "", None, None, None
+    # NEDEN VAR (2026-11-25 kurgusal sınama): kalite kapısını HİÇBİR deneme geçemezse eskiden
+    # SON denemenin (180° çevrilmiş) metni ve görseli saklanıyordu. 50 anlamlı karakterin
+    # altındaki sayfada (kaşe, şerh, kısa mesaj görüntüsü) düz hâlden doğru okunan metin atılıp
+    # yerine ters okumanın çöpü yazılıyor, inceleme görseli de ters duruyordu. Kabul edilmeyen
+    # sayfada evrakın DÜZ hâli saklanır: çevrilmemiş denemelerin en çok anlamlı karakter
+    # vereni (eşitlikte ilki) ve ilk denemenin görseli. Çevrilmiş deneme yalnız kapıyı GEÇERSE
+    # kullanılır.
+    en_iyi = None   # (anlamlı karakter, metin, güven) — yalnız rotate=0 denemeler
     for deneme_i, ayar in enumerate(OCR_RETRY_ADIMLARI):
         try:
             sonuc = sayfa_render(i, ayar, deneme_i)
         except OcrSayfaZamanAsimi as e:     # zaman aşımı: bu sayfada başka deneme YOK
+            if en_iyi is not None:
+                return en_iyi[1], e.png or son_png, en_iyi[2], False, True
             return son_metin, e.png or son_png, son_guven, False, True
         son_metin, son_png = sonuc[0], sonuc[1]
         son_guven = sonuc[2] if len(sonuc) > 2 else None
@@ -488,10 +509,14 @@ def _ocr_tek_sayfa(i, sayfa_render, yedek=None):
             ilk_png = son_png
         if _ocr_kalite_yeterli_mi(son_metin, 1):
             return son_metin, son_png, son_guven, True, False
+        if not ayar.get("rotate") and (en_iyi is None or anlamli(son_metin) > en_iyi[0]):
+            en_iyi = (anlamli(son_metin), son_metin, son_guven)
     if yedek is not None:
         r = yedek(i, ilk_png)
         if r:
             return r[0], son_png, r[1], True, False
+    if en_iyi is not None:
+        return en_iyi[1], ilk_png, en_iyi[2], False, False
     return son_metin, son_png, son_guven, False, False
 
 
@@ -1673,6 +1698,180 @@ def tablo_isle(yol):
     return ("\n\n".join(bloklar) + "\n", yontem, False, None, not_, [])
 
 
+# ── DÜZ METİN: KODLAMA ÇÖZÜMÜ (2026-11-25) ─────────────────────────────────────────────
+# NEDEN VAR: düz metin `utf-8 + errors="replace"` ile okunuyordu. UTF-8 olmayan dosyada
+# (Not Defteri'nin ANSI kaydı, Windows-1254 CSV/HTML dökümü, UTF-16) Türkçe harfler U+FFFD
+# oluyor, metin yine de "temiz düz metin" damgası alıyordu; RTF ise biçim kodlarıyla ham
+# gidiyordu. Kural deterministiktir: imza (BOM) varsa o; yoksa geçerli UTF-8; yoksa belgede
+# bildirilen kodlama; o da yoksa Windows-1254 (Türkçe). UTF-8 dışındaki her VARSAYIM teyit
+# damgası ve künyede açık not alır — model tahmini temiz metin sanmaz.
+_KODLAMA_BILDIRIMI = re.compile(rb"""(?:charset|encoding)\s*=\s*["']?\s*([A-Za-z0-9_\-]+)""", re.I)
+_RTF_ATLANAN = frozenset((
+    "fonttbl", "colortbl", "stylesheet", "info", "pict", "object", "header", "footer", "headerl",
+    "headerr", "headerf", "footerl", "footerr", "footerf", "themedata", "datastore", "latentstyles",
+    "generator", "listtable", "listoverridetable", "rsidtbl", "xmlnstbl", "fldinst", "filetbl"))
+_RTF_SIMGE = {"emdash": "\u2014", "endash": "\u2013", "lquote": "\u2018", "rquote": "\u2019",
+              "ldblquote": "\u201c", "rdblquote": "\u201d", "bullet": "\u2022"}
+
+
+def _satir_sonu_duzle(metin):
+    """Metin kipindeki okumayla aynı sözleşme: CRLF ve CR tek LF olur (özet ve sayım değişmesin)."""
+    return metin.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _kodlama_coz(ham, uz=""):
+    """Ham bayt → (metin, not). `not` None ise kodlama kesindir (teyit gerekmez)."""
+    if ham.startswith(b"\xef\xbb\xbf"):
+        try:
+            return ham[3:].decode("utf-8"), None
+        except UnicodeDecodeError:
+            ham = ham[3:]
+    if ham.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
+        try:
+            return ham.decode("utf-32"), None
+        except UnicodeDecodeError:
+            pass
+    if ham.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            return ham.decode("utf-16"), None
+        except UnicodeDecodeError:
+            pass
+    ornek = ham[:4096]
+    if len(ornek) >= 4 and ornek.count(0) * 5 >= len(ornek):   # baytların beşte biri NUL
+        ad = "utf-16-le" if ornek[1::2].count(0) >= ornek[0::2].count(0) else "utf-16-be"
+        try:
+            return ham.decode(ad), ("KODLAMA: imzasız UTF-16 (%s) varsayılarak okundu — "
+                                    "orijinalden teyit et" % ad)
+        except UnicodeDecodeError:
+            pass
+    try:
+        return ham.decode("utf-8"), None
+    except UnicodeDecodeError:
+        pass
+    if uz in (".html", ".htm", ".xml"):
+        bildirim = _KODLAMA_BILDIRIMI.search(ham[:2048])
+        if bildirim:
+            ad = bildirim.group(1).decode("ascii", "replace").lower()
+            try:
+                return ham.decode(ad), ("KODLAMA: belgede bildirilen %s ile okundu — "
+                                        "orijinalden teyit et" % ad)
+            except (LookupError, UnicodeDecodeError):
+                pass
+    return ham.decode("cp1254", "replace"), ("KODLAMA: UTF-8 değil — Windows-1254 (Türkçe) "
+                                             "varsayılarak okundu; orijinalden teyit et")
+
+
+def _rtf_metne(ham):
+    """RTF → düz metin (asgari, deterministik). Biçim kodları ayıklanır; `\\'hh` baytları
+    belgenin kod sayfasıyla (`\\ansicpg`, yoksa 1254), `\\uN` Unicode olarak çözülür; yazı tipi,
+    renk, stil, resim ve bilinmeyen hedef (`{\\*…}`) grupları metne girmez. RTF değilse None."""
+    s = ham.decode("latin-1")
+    if not s.lstrip().startswith("{\\rtf"):
+        return None
+    kod = "cp1254"
+    sayfa = re.search(r"\\ansicpg(\d+)", s[:2048])
+    if sayfa:
+        try:
+            b"".decode("cp" + sayfa.group(1))
+            kod = "cp" + sayfa.group(1)
+        except LookupError:
+            pass
+    cikti, yigin, tampon = [], [], bytearray()
+    atla, uc, yedek_atla = False, 1, 0
+
+    def bosalt():
+        if tampon:
+            cikti.append(bytes(tampon).decode(kod, "replace"))
+            tampon.clear()
+
+    i, n = 0, len(s)
+    while i < n:
+        c = s[i]
+        if c == "{":
+            bosalt()
+            yigin.append((atla, uc))
+            i += 1
+        elif c == "}":
+            bosalt()
+            atla, uc = yigin.pop() if yigin else (False, 1)
+            i += 1
+        elif c == "\\":
+            d = s[i + 1] if i + 1 < n else ""
+            if d == "'":
+                if yedek_atla > 0:
+                    yedek_atla -= 1
+                elif not atla:
+                    try:
+                        tampon.append(int(s[i + 2:i + 4], 16))
+                    except ValueError:
+                        pass
+                i += 4
+            elif d.isalpha():
+                j = i + 1
+                while j < n and s[j].isalpha() and s[j].isascii():
+                    j += 1
+                k = j
+                if k < n and (s[k] == "-" or s[k].isdigit()):
+                    k += 1
+                    while k < n and s[k].isdigit():
+                        k += 1
+                sozcuk, deger = s[i + 1:j], s[j:k]
+                i = k + 1 if k < n and s[k] == " " else k   # ayırıcı boşluk metin değildir
+                bosalt()
+                if sozcuk in _RTF_ATLANAN:
+                    atla = True
+                elif sozcuk == "uc" and deger.lstrip("-").isdigit():
+                    uc = max(int(deger), 0)
+                elif atla:
+                    pass
+                elif sozcuk in ("par", "line", "sect", "page", "row"):
+                    cikti.append("\n")
+                elif sozcuk in ("tab", "cell"):
+                    cikti.append("\t")
+                elif sozcuk == "u" and deger.lstrip("-").isdigit():
+                    nokta = int(deger)
+                    cikti.append(chr(nokta + 65536 if nokta < 0 else nokta))
+                    yedek_atla = uc
+                elif sozcuk in _RTF_SIMGE:
+                    cikti.append(_RTF_SIMGE[sozcuk])
+            elif d == "*":
+                atla = True          # {\*\hedef …}: okuyucunun tanımadığı hedef atlanır
+                i += 2
+            else:
+                if d in "\\{}" and d and not atla:
+                    bosalt()
+                    cikti.append(d)
+                elif d == "~" and not atla:
+                    bosalt()
+                    cikti.append(" ")
+                i += 2
+        elif c in "\r\n":
+            i += 1                   # RTF'te ham satır sonu metin değildir
+        else:
+            if yedek_atla > 0:
+                yedek_atla -= 1      # \uN'den sonraki yedek karakter
+            elif not atla:
+                bosalt()
+                cikti.append(c)
+            i += 1
+    bosalt()
+    return "".join(cikti)
+
+
+def duz_isle(yol, uz):
+    """Düz metin ailesi → 6'lı çıkarım demeti. Bkz. yukarıdaki NEDEN VAR notu."""
+    with open(yol, "rb") as f:
+        ham = f.read()
+    if uz == ".rtf":
+        metin = _rtf_metne(ham)
+        if metin is not None:
+            return (_satir_sonu_duzle(metin), "duz-metin", True, None,
+                    "RTF biçiminden metne dönüştürüldü (biçim kodları ayıklandı) — "
+                    "orijinalden teyit et", [])
+    metin, not_ = _kodlama_coz(ham, uz)
+    return _satir_sonu_duzle(metin), "duz-metin", bool(not_), None, not_, []
+
+
 def _yedi(d):
     """Çıkarıcı dönüşünü 7 elemana normalize eder (A paketi, v0.5.15).
 
@@ -1715,9 +1914,7 @@ def evrak_isle(yol, uz, opts, tmp_kok, ek=None):
                 return r
             if uz in DOCX:     return _yedi(docx_isle(yol))
             if uz in GORUNTU:  return _yedi(goruntu_isle(yol, opts, t, ek))
-            if uz in DUZ:
-                return _yedi((open(yol, encoding="utf-8", errors="replace").read(),
-                              "duz-metin", False, None, None, []))
+            if uz in DUZ:      return _yedi(duz_isle(yol, uz))
             if uz in TABLO:    return _yedi(tablo_isle(yol))
         except subprocess.TimeoutExpired:
             return _yedi(("", "zaman-asimi", True, None, "OCR 600 sn aştı", []))
@@ -1830,6 +2027,24 @@ def _cikar_arsiv(yol, opts):
                                      "yontem": "hata", "teyit": True, "sayfa": None, "hata": neden,
                                      "gorsel": [], "udf_kunye": None, "guvenlik": None, "ocr_ek": None,
                                      "sure_ms": 0.0})
+            # NEDEN VAR (2026-11-25, anayasa m.1): arşiv içindeki DESTEKLENMEYEN türdeki girdi
+            # (ZIP içinde .doc, .wav, .heic…) ne kayıt ne uyarı alıyordu; aynı tür klasörde dursa
+            # "bilinmeyen" diye görünürdü. "Bakamadım" ile "temiz" aynı şey değildir: her biri
+            # kök düzeyiyle AYNI sınıfta kayıt olur. Tek istisna ARSIV_TEKNIK_AD.
+            desteksiz = []
+            for zi in girdiler:
+                ie = os.path.splitext(zi.filename)[1].lower()
+                if ie in IC_BILINEN or ie in ARSIV:
+                    continue
+                icad = _arsiv_ad_guvenli(zi.filename)
+                if os.path.basename(icad).lower() in ARSIV_TEKNIK_AD:
+                    continue
+                desteksiz.append({"icad": icad, "ie": ie, "metin": "", "yontem": "bilinmeyen",
+                                  "teyit": True, "sayfa": None,
+                                  "hata": "arşiv içi desteklenmeyen uzantı (%s) — içerik OKUNMADI; "
+                                          "elle kontrol" % (ie or "uzantısız"),
+                                  "gorsel": [], "udf_kunye": None, "guvenlik": None, "ocr_ek": None,
+                                  "sure_ms": 0.0})
             icler = []
             for dp, _, fs in os.walk(t):
                 for f in fs:
@@ -1859,8 +2074,9 @@ def _cikar_arsiv(yol, opts):
                               "teyit": teyit, "sayfa": sf, "hata": hata, "gorsel": gorsel,
                               "udf_kunye": udf_kunye, "guvenlik": guvenlik, "ocr_ek": ek or None,
                               "sure_ms": (time.perf_counter() - t0) * 1000.0})
-            if parolali:   # aynı deterministik sıraya (arşiv-göreli yol) yerleşir
-                cikti = sorted(cikti + parolali, key=lambda k: (k["icad"].lower(), k["icad"]))
+            if parolali or desteksiz:   # aynı deterministik sıraya (arşiv-göreli yol) yerleşir
+                cikti = sorted(cikti + parolali + desteksiz,
+                               key=lambda k: (k["icad"].lower(), k["icad"]))
             return {"bos": False, "icler": cikti, "hata": None}
     except Exception as e:
         return {"bos": False, "icler": None, "hata": f"EYP/ZIP açılamadı: {e}"}
@@ -2090,6 +2306,16 @@ def _ocr_arac_hatasi_mi(k):
     return k.get("ocr_durum") == OCR_ARAC_HATA_DURUM
 
 
+def _alan_sirali(d):
+    """Sözlük anahtarlarını (iç içe dahil) sıralar: taze kayıt ile önbellekten gelen kayıt
+    aynı baytı versin (önbellek `sort_keys=True` ile yazılır)."""
+    if isinstance(d, dict):
+        return {a: _alan_sirali(d[a]) for a in sorted(d)}
+    if isinstance(d, list):
+        return [_alan_sirali(x) for x in d]
+    return d
+
+
 def _atomik_yaz(yol, veri):
     """tmp'ye yaz + os.replace: yarım/kesik dosya İMKANSIZ (çökmede eski tam sürüm kalır).
     os.replace aynı dizinde atomiktir; sonraki oa- adımları asla truncate künye görmez."""
@@ -2198,6 +2424,14 @@ def _tara(klasor, hedef_abs, onbellek, yeniden, ocr_motor="tesseract"):
                     _kk = onb.get("kayitlar") or []
                     it["hit"] = False; it["cached"] = None
                     it["eski_md"] = [k.get("md") for k in _kk if k and k.get("md")]
+                # 2026-11-25: düz metin kodlama sözleşmesi (DOCX işaretiyle aynı desen) ve
+                # arşiv içi desteklenmeyen girdi kaydı — eski önbellek kusuru gizleyemez.
+                if it["hit"]:
+                    _kk = [onb["kayit"]] if onb.get("kayit") else (onb.get("kayitlar") or [])
+                    if ((_duz_kaydi_var(_kk) and onb.get("duz_cikarim") != DUZ_CIKARIM_SURUMU)
+                            or (it["sinif"] == "arsiv" and _arsivde_kayitsiz_girdi(yol, onb))):
+                        it["hit"] = False; it["cached"] = None
+                        it["eski_md"] = [k.get("md") for k in _kk if k and k.get("md")]
         items.append(it)
     return items
 
@@ -2215,6 +2449,38 @@ def _arsivde_okunmamis_tablo(yol, onb):
             return any(os.path.splitext(n)[1].lower() in TABLO for n in zf.namelist())
     except Exception:
         return False
+
+
+def _duz_kaydi_var(kayitlar):
+    """Önbellek girdisinin kayıtları arasında düz metin çıkarımı var mı?"""
+    return any(k.get("yontem") == "duz-metin" for k in kayitlar if k)
+
+
+def _arsivde_kayitsiz_girdi(yol, onb):
+    """Arşivde desteklenmeyen türde bir girdi var ama önbellek kaydında karşılığı yoksa True:
+    2026-11-25 onarımından ÖNCE işlenmiş arşiv, o girdiyi hiç kaydetmemiştir; imza aynı diye
+    isabet sayılırsa girdi sonsuza dek görünmez kalır. `arşiv-boş` kaydı bütün girdileri
+    zaten temsil eder. Arşiv okunamazsa False: önceki çıkarım korunur, karar değişmez."""
+    kayitlar = [k for k in (onb.get("kayitlar") or []) if k]
+    if any(k.get("yontem") == "arşiv-boş" for k in kayitlar):
+        return False
+    kayitli = {str(k.get("kaynak") or "").split("::", 1)[-1] for k in kayitlar}
+    try:
+        with zipfile.ZipFile(yol) as zf:
+            for zi in zf.infolist():
+                if zi.is_dir():
+                    continue
+                ie = os.path.splitext(zi.filename)[1].lower()
+                if ie in IC_BILINEN or ie in ARSIV:
+                    continue
+                icad = _arsiv_ad_guvenli(zi.filename)
+                if os.path.basename(icad).lower() in ARSIV_TEKNIK_AD:
+                    continue
+                if icad not in kayitli:
+                    return True
+    except Exception:
+        return False
+    return False
 
 
 def _guvenlik_hafif_gecer(it, onb, hedef_abs):
@@ -2674,6 +2940,8 @@ def main():
                 giris = {"imza": it["imza"], "kayit": k, "cikarim": CIKARIM_SURUMU}
                 if _docx_kaydi_var([k]):                                   # v0.5.18 (Görev 6)
                     giris["docx_cikarim"] = DOCX_CIKARIM_SURUMU
+                if _duz_kaydi_var([k]):                                    # 2026-11-25
+                    giris["duz_cikarim"] = DUZ_CIKARIM_SURUMU
                 if k.get("ocr_motor") and not k["ocr_motor"].get("yedek"):   # v1.9 (O-4)
                     giris["ocr_motor"] = opts.get("ocr_motor")
                 if _guvenlik_tamam(p.get("guvenlik")):   # kısmi/denetlenemez → işaretsiz, yeniden denenir
@@ -2693,8 +2961,19 @@ def main():
                               "EYP/ZIP içinde desteklenen evrak yok — elle kontrol")
             kunye.append(rec); arsiv_kayitlari.append(rec); temsil.add(it["index"])
         icler = p.get("icler") or []
-        for j, ic in enumerate(icler):
-            son = "" if len(icler) == 1 else (chr(97 + j) if j < 26 else str(j))
+        # Arşiv içi desteklenmeyen girdi kök düzeyiyle AYNI biçimde kaydolur (md üretilmez).
+        # Ek-harf yalnız okunan girdilere verilir: okunan evrakın numarası ve md adı, arşivde
+        # desteklenmeyen girdi bulunup bulunmamasına göre DEĞİŞMEZ.
+        okunan = [ic for ic in icler if ic["yontem"] != "bilinmeyen"]
+        j = -1
+        for ic in icler:
+            if ic["yontem"] == "bilinmeyen":
+                k = _hata_kaydi(no or "000", f"{temiz} (EYP içi: {ic['icad']})", tarih,
+                                f"{gorece}::{ic['icad']}", "bilinmeyen", ic["hata"])
+                kunye.append(k); arsiv_kayitlari.append(k); temsil.add(it["index"])
+                continue
+            j += 1
+            son = "" if len(okunan) == 1 else (chr(97 + j) if j < 26 else str(j))
             ic_no = f"{no or '000'}{son}"
             k = kaydet_evrak(ic["metin"], ic["yontem"], ic["teyit"], ic["sayfa"], ic["hata"],
                              f"{gorece}::{ic['icad']}", ic_no,
@@ -2710,6 +2989,8 @@ def main():
             giris = {"imza": it["imza"], "kayitlar": arsiv_kayitlari, "cikarim": CIKARIM_SURUMU}
             if _docx_kaydi_var(arsiv_kayitlari):                           # v0.5.18 (Görev 6)
                 giris["docx_cikarim"] = DOCX_CIKARIM_SURUMU
+            if _duz_kaydi_var(arsiv_kayitlari):                            # 2026-11-25
+                giris["duz_cikarim"] = DUZ_CIKARIM_SURUMU
             _motorlu = [k for k in arsiv_kayitlari if k.get("ocr_motor")]
             if _motorlu and not any(k["ocr_motor"].get("yedek") for k in _motorlu):   # v1.9 (O-4)
                 giris["ocr_motor"] = opts.get("ocr_motor")
@@ -2740,7 +3021,7 @@ def main():
     # çıkarım DEĞİL, ocr_teyit_gerek sayacını (asıl 'yapıldı ama teyit gerekir' kovası) şişirip
     # yanlış izlenim vermesin.
     # v1.8: OCR-ARAC-HATA da buraya — OCR hiç YAPILMADI (ortam hatası), teyit kovası değil.
-    _ADMIN = {"bilinmeyen", "arşiv-boş", "hata", "atlandı", "zaman-asimi", OCR_ARAC_HATA_YONTEM}
+    _ADMIN = set(OKUNMAYAN_YONTEMLER)
     ocr_sayisi = sum(1 for k in kunye if k.get("teyit_gerek") and k.get("yontem") not in _ADMIN)
     bilinmeyen = sum(1 for k in kunye if k.get("yontem") in _ADMIN)
     # Gate A özeti: kaç evrak eşiği aştı (>buyuk_esik anlamlı karakter).
@@ -2800,6 +3081,10 @@ def main():
             ocr_bos_hucre = ""
         if k.get("ayni_icerik"):        # E5 sha-dedup: ikinci metin üretilmedi, ilkine işaret
             dosya_hucre = f"aynı içerik → `{k['ayni_icerik']}`"
+        elif k.get("yontem") in OKUNMAYAN_YONTEMLER:
+            # Okunmayan evrakın dizin satırı KAYNAĞIN adını ve uzantısını taşır: "Evrak" sütunu
+            # temizlenmiş addır; onsuz model hangi dosyanın okunmadığını künyeyi açmadan bilemez.
+            dosya_hucre = f"OKUNMADI ← `{k.get('kaynak','')}`"
         else:
             dosya_hucre = f"`{k.get('md','')}`"
         guv_hucre = (" · " + _belge_guvenlik().ozet_etiketi(k["belge_guvenlik"])
@@ -2869,7 +3154,10 @@ def main():
         kunye_obj["belge_guvenlik"] = {"surum": _belge_guvenlik().SURUM,
                                        "bulgu": guv_sayac["BULGU"], "uyari": guv_sayac["UYARI"],
                                        "denetlenemez": guv_sayac["DENETLENEMEZ"]}
-    kunye_obj["kayitlar"] = kunye
+    # NEDEN VAR (2026-11-25): önbellek `sort_keys` ile yazılır; oradan gelen kaydın alan sırası
+    # taze kayıttan farklıdır. Künye, evrak değişmeden ikinci koşuda bayt bayt aynı kalmıyor,
+    # ham bayt özetine bağlı tazelik denetimi sağlam ürüne BAYAT diyordu. Alanlar sıralı yazılır.
+    kunye_obj["kayitlar"] = [_alan_sirali(k) for k in kunye]
     kunye_str = json.dumps(kunye_obj, ensure_ascii=False, indent=2)
     _atomik_yaz(os.path.join(hedef, "00-kunye.json"), kunye_str)   # EN SON = commit işareti
 
