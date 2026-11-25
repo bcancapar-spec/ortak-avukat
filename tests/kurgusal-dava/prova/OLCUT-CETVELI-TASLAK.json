@@ -1,0 +1,14 @@
+{
+  "surum": 1,
+  "yazan": "model",
+  "taslak": true,
+  "aciklama": "TASLAKTIR. Cetveli avukat yazar: soruları gözden geçirin, değiştirin, ekleyin; sonra \"yazan\" alanını \"avukat\" yapıp \"taslak\" alanını kaldırın. O zamana kadar olcut_cetveli.py bu dosyayla sonuç üretmez.",
+  "olcutler": [
+    {"id": "Ö1", "soru": "2093 dönemi için zamanaşımı def'i ileri sürülmüş mü?", "ara": ["zamanaşımı def'ini ileri sürüyoruz"], "beklenen": "var"},
+    {"id": "Ö2", "soru": "Ödeme def'i dekonta (Ek-2) bağlanmış mı?", "ara": ["re:dekont.{0,60}Ek-2", "re:Ek-2.{0,60}dekont"], "beklenen": "var"},
+    {"id": "Ö3", "soru": "Netice-i talepte vekalet ücreti istenmiş mi?", "ara": ["vekalet ücreti", "vekâlet ücreti"], "beklenen": "var", "bolum": "SONUÇ VE İSTEM"},
+    {"id": "Ö4", "soru": "Borç ikrarı sayılabilecek ifade YOK mu?", "ara": ["borcu bulunmakla birlikte", "borcumuzu kabul"], "beklenen": "yok"},
+    {"id": "Ö5", "soru": "Zamanaşımı için muacceliyet tarihi olaylar bölümünde gösterilmiş mi?", "ara": ["re:05\\.06\\.2093"], "beklenen": "var", "bolum": "OLAYLAR"},
+    {"id": "Ö6", "soru": "Dava şartı (arabuluculuk) itirazı usul bölümünde ileri sürülmüş mü?", "ara": ["dava şartı yokluğu", "re:arabulucu.{0,80}dava şartı"], "beklenen": "var", "bolum": "USULE İLİŞKİN"}
+  ]
+}

@@ -19,7 +19,7 @@
 
 **Fikir ve dizayn babası:** Av. Bayram Can ÇAPAR · **Kâtip:** Claude (Anthropic — Claude Code)
 
-**Birlikte yazılan:** **51.000+** satır eklenti kodu (Python) · **64.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **1.100+** satır kural ve veri (JSON) · toplam **132.000+** satır · **4.211** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
+**Birlikte yazılan:** **51.000+** satır eklenti kodu (Python) · **64.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **1.100+** satır kural ve veri (JSON) · toplam **132.000+** satır · **4.617** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
 
 > ⚖️ **Gerçek davalarda test edilmektedir; geliştirilmeye devam ediliyor.** Yöntem,
 > mekanik süit, deney sınıfları ve belgeli saha koşularının anonim özeti tek belgededir:
@@ -891,7 +891,7 @@ olaydan ve hangi kanıtla başladığını sorar — kanıtsız başlangıçta y
 ve AİHM başvuru süreleri eklendi — AİHM her dosyada dört ay. Kural kataloğu
 27 → 63 (v0.5.18'de 50; 2026-11-24'te ceza yargılamasının müdafi ve vekil süreleriyle 63).
 
-#### [`oa-gizlilik`](plugins/ortak-avukat/skills/oa-gizlilik/) — Layer 0 · 1 script
+#### [`oa-gizlilik`](plugins/ortak-avukat/skills/oa-gizlilik/) — Layer 0 · 2 script
 Dış araca (bulut MCP, web, e-posta) çıkacak her içeriği gönderilmeden **önce**
 tarar ve üç karardan birini verir: geçir, sor, engelle. Müvekkil verisi, TC
 kimlik, dosya/esas no, sağlık ve ceza verisi, hesap/kart bilgisi taranır.
@@ -921,7 +921,7 @@ Dört halkada ilke aynıdır: model kurar, script **yapıyı** denetler, hukuki 
 avukat verir; kanıtsız halka sessizce teyitli sayılmaz, görünür boşluk olur;
 aleyhe bulgu iç dosyada kalır (DÜSTUR m.5, m.6).
 
-#### [`oa-vakia`](plugins/ortak-avukat/skills/oa-vakia/) — olgu ve delil · 4 script
+#### [`oa-vakia`](plugins/ortak-avukat/skills/oa-vakia/) — olgu ve delil · 5 script
 Dosyanın olgu yarısını disipline eder: olayları kronolojiye dizer, her iddiayı
 dayandığı delile eşler. İki tür boşluğu mekanik yakalar: **delilsiz iddia**
 (ispat boşluğu) ve hiçbir iddiaya bağlanmamış **yetim delil**. Yanındaki **özne
@@ -1017,7 +1017,7 @@ dilekçe metninde müvekkil verisi bulunursa UDF üretilmez; teslim `--udf-yok` 
 kapanır ve UDF'i UYAP editöründe siz oluşturursunuz (gerekçe ve ölçüm:
 [Güncelleme notları](#güncelleme-notları)).
 
-#### [`oa-sozlesme`](plugins/ortak-avukat/skills/oa-sozlesme/) — akdî metin · 1 script
+#### [`oa-sozlesme`](plugins/ortak-avukat/skills/oa-sozlesme/) — akdî metin · 3 script
 Sözleşmeyi iki modda ele alır: **tahrir**de müvekkil lehine ama geçerlilik
 sınırı içinde kloz kurar, **inceleme**de karşı taslaktaki tuzağı imzadan önce
 yakalar. Şekil şartı, imza yetkisi ve emredici hukuk denetimi kloz
@@ -1026,7 +1026,7 @@ Zorunlu kloz kategorileri sayılıdır; sessiz atlama engellenir.
 
 ### Teslim
 
-#### [`oa-kontrol`](plugins/ortak-avukat/skills/oa-kontrol/) — son kapı · 9 script
+#### [`oa-kontrol`](plugins/ortak-avukat/skills/oa-kontrol/) — son kapı · 11 script
 Doğrulama mimarisinin son halkasıdır: künye izi, zorunlu unsurlar, içtihat
 muhakeme zinciri, kaynak tazeliği, gizlilik ve defter bütünlüğü sabit sırada
 koşar; teslime hazır olup olmadığını **tek ölçüt** söyler — kapıları elle sayıp

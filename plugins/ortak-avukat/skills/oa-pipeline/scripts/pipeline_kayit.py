@@ -560,7 +560,9 @@ def _dizin_beyaz_liste_hesapla():
     asla çöker/boş dönmez (fail-closed DEĞİL bu bekçi için — advisory bekçinin
     kendisi hiç çalışmamak yerine eksik ama güvenli bir kümeyle çalışmaya devam
     eder)."""
-    beyaz = {"metin", "metin-onbakis", "analiz"}
+    # 'gizlilik' (2026-11-24): oa-gizlilik/maske_harita.py maske haritasını burada tutar; gölge hat
+    # bekçisi onu "sözleşme dışı dizin" diye raporlamasın (harita silinirse maskeli metin açılamaz).
+    beyaz = {"metin", "metin-onbakis", "analiz", "gizlilik"}
     hafiza = _oa_hafiza_modulu_beyaz_liste()
     if hafiza is not None and hasattr(hafiza, "DIZINLER"):
         beyaz |= set(hafiza.DIZINLER)

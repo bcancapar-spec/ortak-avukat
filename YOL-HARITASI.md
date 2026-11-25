@@ -64,7 +64,10 @@
   müşteki vekili ayağı (CMK m.237 / m.260, resmî metinden teyitli); `tools/pc_hizlandir.ps1` Windows PowerShell 5.1'de
   ayrıştırılır hâle geldi; süre nöbeti açılış kancasına bağlandı ve PreCompact kancası (`hook-sikistirma`)
   eklendi (kanca ağı 7 olay); (b) kaleminin ceza ayağı — süre kataloğu 50 → 63, müdafi ve vekil
-  süreleri resmî metinden teyitli, adli tatilde temkinli. Ayrıntı: CHANGELOG «Sürümsüz — … (2026-11-24)». **Açık:** (a) kaleminin kalan iki ayağı ve
+  süreleri resmî metinden teyitli, adli tatilde temkinli; dünya taramasından beş desen Türk hukukuna
+  uyarlandı (alıntıyı kod kurar, kurgusal dava provası ve ölçüt cetveli, taraf verisi maskeleme,
+  kronoloji çizelgesi, sözleşmede metin denetimi ve Word izli değişiklik —
+  [docs/DEVSIRME-2026-11-24.md](docs/DEVSIRME-2026-11-24.md)). Ayrıntı: CHANGELOG «Sürümsüz — … (2026-11-24)». **Açık:** (a) kaleminin kalan iki ayağı ve
   (b)–(f); alıntı sadakatinin teslim zincirine bağlanması; süre defterine dosya kilidi; boş girdide «✓» basan iki
   matris motorunun kararı.
 

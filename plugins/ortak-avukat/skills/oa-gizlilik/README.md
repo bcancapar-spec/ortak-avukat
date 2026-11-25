@@ -7,6 +7,7 @@ Ortak Avukat sisteminin GİZLİLİK / MESLEK SIRRI / UYAP KORUMA parçası ve Pr
 ## Deterministik scriptler
 
 - `scripts/gizlilik_tara.py`
+- `scripts/maske_harita.py` (ikinci katman: taraf verisini yer tutucuya çevirir, haritayı yerelde tutar, cevabı yerelde geri açar; süzgecin yerine geçmez)
 
 > Scriptler modelin muhakemesini **denetler** (eksiksizlik/tutarlılık); model kurar, script sağlamasını yapar.
 

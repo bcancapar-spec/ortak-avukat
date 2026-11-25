@@ -108,6 +108,7 @@ def test_beyaz_liste_tek_kaynaktan_gelir():
     assert "metin" in mod.DIZIN_BEYAZ_LISTE
     assert "metin-onbakis" in mod.DIZIN_BEYAZ_LISTE
     assert "analiz" in mod.DIZIN_BEYAZ_LISTE
+    assert "gizlilik" in mod.DIZIN_BEYAZ_LISTE     # maske haritasının dizini (2026-11-24)
     for ad in ("defter", "devir", "cikti", "teyit", "oturum", "arsiv-yerel"):
         assert ad in mod.DIZIN_BEYAZ_LISTE
 

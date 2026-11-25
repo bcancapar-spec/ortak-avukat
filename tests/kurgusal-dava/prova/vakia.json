@@ -1,0 +1,18 @@
+{
+  "taraflar": [
+    {"ad": "Kurgusal Kiracı", "tur": "gercek_kisi"},
+    {"ad": "Kurgusal Kiraya Veren", "tur": "gercek_kisi"}
+  ],
+  "iddialar": [
+    {"id": "I1", "metin": "2098 yılı Haziran dönemi kira bedeli ödenmiştir", "tur": "vakia"},
+    {"id": "I2", "metin": "2093 yılı Haziran dönemi kirası 05.06.2093 tarihinde muaccel olmuş, takip 10.01.2099 tarihinde başlatılmıştır", "tur": "vakia"}
+  ],
+  "olaylar": [
+    {"id": "O4", "tarih": "2099-01-10", "olgu": "Kiraya veren ilamsız icra takibi başlattı", "ozne": "Kurgusal Kiraya Veren", "belge": "001 ödeme emri", "destekler": ["I2"], "ispat_durumu": "belgeli"},
+    {"id": "O1", "tarih": "2093-01-01", "olgu": "Taraflar kira sözleşmesini imzaladı", "ozne": "Kurgusal Kiracı", "belge": "Ek-1 kira sözleşmesi", "destekler": ["I1", "I2"], "ispat_durumu": "belgeli"},
+    {"id": "O2", "tarih": "2093-06-05", "olgu": "2093 yılı Haziran dönemi kira bedeli muaccel oldu", "ozne": "Kurgusal Kiracı", "belge": "Ek-1 kira sözleşmesi m.3.2", "destekler": ["I2"], "ispat_durumu": "belgeli"},
+    {"id": "O3", "tarih": "2098-06-05", "olgu": "Kiracı 2098 yılı Haziran dönemi kirasını banka havalesiyle ödedi", "ozne": "Kurgusal Kiracı", "belge": "Ek-2 banka dekontu", "destekler": ["I1"], "ispat_durumu": "belgeli"},
+    {"id": "O5", "tarih": "2099-01-24", "olgu": "Kiracı ödeme emrine itiraz etti", "ozne": "Kurgusal Kiracı", "belge": "003 itiraz dilekçesi", "destekler": [], "ispat_durumu": "belgeli"},
+    {"id": "O6", "tarih": "2099-03-02", "olgu": "Dava dilekçesi kiracıya tebliğ edildi", "ozne": "Kurgusal Kiracı", "belge": "004 dava dilekçesi", "destekler": [], "ispat_durumu": "belgeli"}
+  ]
+}

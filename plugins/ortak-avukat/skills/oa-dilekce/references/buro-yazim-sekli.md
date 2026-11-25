@@ -82,6 +82,9 @@ Ek kurallar:
 - **Alıntı sadakati:** tırnak içindeki her söz, dava kökündeki kaynak dökümünde BİREBİR
   geçmelidir. Künyesi doğru, sözü yanlış bir alıntı uydurma künyeden daha tehlikelidir. Mekanik
   göz: `oa-kontrol/scripts/alinti_sadakat.py --taslak <taslak> --kok <dava kökü>`.
+- **Alıntıyı kod kurar:** alıntının metni elle yazılmaz; kaynak ve pasajın baş / son sözcükleri
+  gösterilir, metni `oa-kontrol/scripts/alinti_kur.py` kaynaktan alır. Şapka ve noktalama
+  kaynaktaki gibi kalır (şapkasız yazım kuralı birebir alıntıyı kapsamaz).
 
 ## 4. Ekler ve teslim klasörü
 
@@ -89,6 +92,9 @@ Ek kurallar:
 - Kendi başına anlaşılmayan ek (uzun ilan, toplu kayıt çıktısı, çok sayfalı tablo) işaretlenir
   ve başına bir **açıklama sayfası** konur: ekin ne olduğu, hangi satırın hangi olguyu
   gösterdiği.
+- Uzun olay örgüsünde **kronoloji çizelgesi** ek olarak sunulabilir: tarih sırasıyla, her satırı
+  bir delile bağlı (`oa-vakia/scripts/kronoloji_cizelge.py`). Dayanağı olmayan olay çizelgeye
+  girmez; çizelge dış çıktıdır ve yalnız bizim iddialarımızı destekleyen olayları taşır.
 - Dilekçede anılan kararların tam metinleri ayrı ek olarak sunulur; mahkemenin aramasına
   bırakılmaz. İçtihat kaynakçası ise teslim nüshasına girmez (B-20).
 - Teslim klasörü sıra numaralı dosyalardan oluşur: `01_<belge türü>_<istem>.udf`,
@@ -199,7 +205,9 @@ değersizdir.
 
 - Şapkalı harf, çıplak künye, havada kalan alıntı, sayı tutarlılığı, netice-i talep:
   `dilekce_denetim.py` ([Ş], [F], [Y], [J], [P]).
-- Alıntı sadakati: `oa-kontrol/scripts/alinti_sadakat.py`.
+- Alıntı sadakati: `oa-kontrol/scripts/alinti_sadakat.py`; alıntının kaynaktan kurulması:
+  `oa-kontrol/scripts/alinti_kur.py`.
+- Kronoloji çizelgesi ve ilişki cetveli: `oa-vakia/scripts/kronoloji_cizelge.py`.
 - Künye, daire ve merci: `oa-kontrol/scripts/kunye_teyit.py`.
 - Süre ve süre defteri: `oa-sure/scripts/hesapla_sure.py`, `oa-sure/scripts/sure_nobetci.py`.
 

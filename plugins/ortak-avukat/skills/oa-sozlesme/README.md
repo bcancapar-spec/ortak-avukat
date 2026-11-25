@@ -7,6 +7,8 @@ Ortak Avukat sisteminin SÖZLEŞME parçası. Her tür sözleşmenin HAZIRLANMAS
 ## Deterministik scriptler
 
 - `scripts/sozlesme_denetim.py`
+- `scripts/sozlesme_metin_denetim.py` (sözleşme METNİNDE tanımlı terim tutarlılığı ve iç atıf bütünlüğü; .md / .txt / .docx / .udf okur)
+- `scripts/izli_degisiklik.py` (revizeyi karşı taraf taslağıyla karşılaştırıp Word izli değişikliği olarak yeni bir .docx'e yazar)
 
 > Scriptler modelin muhakemesini **denetler** (eksiksizlik/tutarlılık); model kurar, script sağlamasını yapar.
 

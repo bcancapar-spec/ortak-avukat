@@ -45,10 +45,11 @@ Tarihli karneler, ölçümler ve dürüst kayıp listeleri: [docs/arsiv/](docs/a
 
 ---
 
-## Sürümsüz — SÜRE DEFTERİ VERİ KAYBI · DAİRE EKİ · ALINTI SADAKATİ · BÜRO YAZIM ŞEKLİ (2026-11-24, dal `guncelleme/0.6.0-promptlar`)
+## Sürümsüz — SÜRE DEFTERİ · DAİRE EKİ · ALINTI SADAKATİ · BÜRO YAZIM ŞEKLİ · KANCA AĞI · CEZA SÜRELERİ · DÜNYA TARAMASI DEVŞİRMESİ (2026-11-24, dal `guncelleme/0.6.0-promptlar`)
 
-**Sürüm numarası değişmedi (0.6.0); commit, push, birleştirme ve yayın kararı avukatındır.** Avukat
-talimatı: temel fikirler korunarak geliştirilsin; kod zincirinde hata kalmasın; Türk hukuku ve
+**Sürüm numarası değişmedi (0.6.0); commit, push, birleştirme ve yayın kararı avukatındır.** Üç
+yerel commit (`3342911`, `239b1f1` ve bu kaydı taşıyan üçüncüsü; üçüncünün işi 2026-11-24'te
+yapıldı, 2026-11-25'te işlendi); push edilmedi. Avukat talimatı: temel fikirler korunarak geliştirilsin; kod zincirinde hata kalmasın; Türk hukuku ve
 avukatlık sanatı koda yansısın; çözüm kanıtıyla sunulsun. Her onarım önce kırmızı testle. Kayıtlar
 anayasa sırasıyla.
 
@@ -96,11 +97,49 @@ anayasa sırasıyla.
   adlarına bağlandı; büro yazım şekline "duruş" paragrafı eklendi (taraf vekili gözü).
   YOL-HARITASI «Sıradaki» (b) kaleminin ceza ayağıdır. Test: `tests/test_sure_ceza_vekil_kurallari.py`.
 
+- **m.0 — dünya taramasından devşirilen beş desen (üçüncü commit):** kavramsal
+  devşirme; hiçbir depodan kod, metin ya da bağımlılık alınmadı. Kayıt ve karşı görüşler:
+  [docs/DEVSIRME-2026-11-24.md](docs/DEVSIRME-2026-11-24.md).
+  - **Alıntıyı kod kurar** (`oa-kontrol/scripts/alinti_kur.py`): model alıntı metnini yazmaz,
+    pasaj kaynaktan birebir alınır; işaretli taslak toplu yerleştirilir.
+  - **Kurgusal dava dosyası ve ölçüt cetveli** (`tests/kurgusal-dava/`,
+    `oa-kontrol/scripts/olcut_cetveli.py`): uydurma dosyada motor zinciri uçtan uca koşar;
+    cetveli avukat yazar, motor puan üretmez ve gerçek dosyada çalışmaz (iki sınır beyana
+    dayalıdır; depodaki cetvel taslaktır ve sonuç üretmez).
+  - **Taraf verisi maskeleme** (`oa-gizlilik/scripts/maske_harita.py`): Türk yargı yazımındaki
+    ad, unvan, adres ve kimlik izleri yer tutucuya çevrilir, cevap yerelde geri açılır;
+    mevcut süzgecin yerine geçmez.
+  - **Kronoloji çizelgesi ve ilişki cetveli** (`oa-vakia/scripts/kronoloji_cizelge.py`): her
+    satırı delile bağlı dilekçe eki; dış çıktı süzgeçli.
+  - **Sözleşmede metin denetimi ve Word izli değişiklik**
+    (`oa-sozlesme/scripts/sozlesme_metin_denetim.py`, `izli_degisiklik.py`): tanımlı terim ve iç
+    atıf bütünlüğü; revize izli değişiklik olarak çıkar, iç not taşıyan revize üretilmez.
+  - **Bağımsız karşı görüş turu (m.0):** motorları yazmamış salt okunur bir denetçi beş
+    bloklayıcı, altı önemli ve dört küçük bulgu bildirdi (çoğu deneyle kanıtlı): izli
+    değişiklikte iç not sızıntısı, maskelemede etiketli kişinin kaçması, kronolojide zayıf
+    delille ve iç notla dış çıktı, alıntıda iki kararın birleşmesi, alıntı çıktısının kaynak
+    dökümünü ezebilmesi. Bloklayıcıların tamamı ve önemli bulguların çoğu kırmızı testle
+    onarıldı; kurgusal dosyadaki hukuki hatalar resmî metinden teyitle düzeltildi (HMK m.4,
+    m.316; 6325 sayılı Kanun m.18/B; TBK m.23). Testler: `tests/test_karsi_gorus_motorlar.py`,
+    `tests/test_karsi_gorus_sozlesme.py`.
+
+Doğrulama (üçüncü commit, 2026-11-25): tam süit Python 3.14 ve 3.12'de 4614 geçti, 2 atlandı, 0 kırmızı (önceki günkü koşularda `udf-cli` oturumu kullanılamadığı için 10 UDF testi atlanmış, 4604 geçmişti);
+zamanlama testi seri koşuda geçti; kanca sıcak yolunda ağır modül yok (yüklenen modül sayısı
+değişmedi); aile yapı denetimi temiz. İzli değişiklik belgesi bu makinedeki Word 16.0 ile açılıp
+değişiklik sayısı ve yazarı okundu (elle sınama; süite bağlı değil). Kırmızı koşu disiplininde
+eksik: sözleşme denetimi, ölçüt cetveli ve izli değişiklikte testler motordan önce yazıldı ama
+motordan önce ayrıca koşturulmadı; maskelemede sonradan eklenen testlerin bir kısmının ayrı
+kırmızı koşusu yok. Karşı görüş onarımlarının tamamı kırmızı koşuyla yapıldı.
+
 Bu turda YAPILMAYANLAR (kayıt dürüstlük içindir): alıntı sadakatinin teslim zincirine bağlanması;
 süre defterine dosya kilidi; avukat onayının kancayla kanıta bağlanması; boş girdide «✓» basan
 iki matris motorunun (usul, antitez) kararı; YOL-HARITASI «Sıradaki» (a) kaleminin kalan iki
-ayağı (oa-mudafii, oa-pipeline) (b) kaleminin HMK / İİK / AYM-AİHM / yeniden yargılama ayakları, yeni on üç kuralın adli tatil
-rejimi için içtihat teyidi ve (c)–(f) kalemleri.
+ayağı (oa-mudafii, oa-pipeline); (b) kaleminin HMK / İİK / AYM-AİHM / yeniden yargılama
+ayakları; yeni on üç kuralın adli tatil rejimi için içtihat teyidi; (c)–(f) kalemleri; taramadaki
+altıncı fikir olan yerel keşif katmanı (`oa-kaynak` — tasarım ve kurulum kararı avukatın). Devşirilen desenlerde açık kalanlar: ölçüt
+cetvelinin avukatça yazılması (depodaki cetvel taslaktır); ikinci bir kurgusal dosya (ceza,
+idare); yeni motorların teslim zincirine bağlanması; izli değişiklikte karşı taraf belgesinin
+biçiminin korunması; müvekkile özgü pozisyon cetveli (alınmadı).
 
 ## Sürümsüz — BAĞIMSIZ KOD VE VİTRİN DENETİMİ (2026-10-15, dal `denetim/fable-2026-10-15`)
 

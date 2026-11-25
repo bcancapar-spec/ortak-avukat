@@ -643,6 +643,11 @@ def denetle(taslak_yolu, kok=".", kaynaklar=(), en_az_kelime=VARSAYILAN_EN_AZ_KE
         return _denetlenemez(sonuc, "dava kökü dizin değil: %s" % kok)
 
     hamlar, sorunlar = alintilari_cikar(_taslak_maskele(metin), satir_paragraftir=udf)
+    # alinti_kur.py işaretleri ({{ALINTI …}}) alıntıya çevrilmeden kalmışsa taslak yarımdır:
+    # işaret dış metne çıkmasın diye bulgu sayılır (çıkış 1).
+    for no, satir in enumerate(metin.split("\n"), 1):
+        if _ALINTI_ISARETI_RE.search(satir):
+            sorunlar.append({"satir": no, "tur": "yerlestirilmemis", "metin": _on_izleme(satir)})
     sonuc["sorunlar"] = sorunlar
     s["tirnak"], s["kapanmamis_tirnak"] = len(hamlar), len(sorunlar)
     adaylar = []
@@ -715,8 +720,12 @@ _ATLANAN_ETIKET = {
     "taslak-kopyasi": "[SAYILMADI] taslağın birebir kopyası",
     "calisma-evraki": "[SAYILMADI] _oa çalışma evrakı (model çıktısı olabilir)",
 }
+_ALINTI_ISARETI_RE = re.compile(r"\{\{\s*[Aa][Ll][İIıi][Nn][Tt][İIıi]\b")   # alinti_kur.py işaretiyle aynı ön ek
+
 _SORUN_ETIKET = {"kapanmamis": "KAPANMAMIŞ TIRNAK (paragraf sonunda kapanmıyor)",
-                 "acilissiz": "AÇILIŞI OLMAYAN KAPANIŞ TIRNAĞI"}
+                 "acilissiz": "AÇILIŞI OLMAYAN KAPANIŞ TIRNAĞI",
+                 "yerlestirilmemis": "YERLEŞTİRİLMEMİŞ ALINTI İŞARETİ (alinti_kur.py --yerlestir "
+                                     "koşulmamış; işaretli taslak teslim edilemez)"}
 
 
 def rapor(sonuc):

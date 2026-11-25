@@ -4,7 +4,7 @@
 
 **Fikir ve dizayn babası:** Av. Bayram Can ÇAPAR · **Kâtip:** Claude (Anthropic — Claude Code)
 
-**Birlikte yazılan:** **51.000+** satır eklenti kodu (Python) · **64.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **1.100+** satır kural ve veri (JSON) · toplam **132.000+** satır · **4.211** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
+**Birlikte yazılan:** **51.000+** satır eklenti kodu (Python) · **64.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **1.100+** satır kural ve veri (JSON) · toplam **132.000+** satır · **4.617** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
 
 > **© 2026 Av. Bayram Can Çapar — Tüm hakları saklıdır (5846 sayılı FSEK).** Fikri mülkiyet ile mali/manevi haklar münhasıran hak sahibine aittir; izinsiz çoğaltma/dağıtma/türev yasaktır. Bkz. depo kökündeki [LICENSE](../../LICENSE) ve [NOTICE](../../NOTICE).
 
@@ -248,18 +248,18 @@ her parçada ne yapıldığı [docs/SURUM-0.6.0-YETENEKLER.md](../../docs/SURUM-
 | [`oa-interview`](skills/oa-interview/) | İlk inceleme / mülakat + meslek kuralları kontrol listeleri | 1. ALIM | — |
 | [`oa-alan`](skills/oa-alan/) | Norm + ihtisas dairesi konumlama | 2. KONUMLAMA | — |
 | [`oa-ictihat`](skills/oa-ictihat/) | İçtihat/mevzuat teyidi (güvenli kapanış) | 3. ARAŞTIRMA | 1 script |
-| [`oa-vakia`](skills/oa-vakia/) | Kronoloji + iddia↔delil matrisi + özne eşleştirici | 4. OLGU/DELİL | 4 script |
+| [`oa-vakia`](skills/oa-vakia/) | Kronoloji + iddia↔delil matrisi + özne eşleştirici | 4. OLGU/DELİL | 5 script |
 | [`oa-kiyas`](skills/oa-kiyas/) | Açık kıyas + içtihat muhakemesi | 5. KIYAS | 1 script |
 | [`oa-antitez`](skills/oa-antitez/) | Dokuz cephe + gizli cephanelik + zabıt denetimi | 6. ANTİTEZ | 2 script |
 | [`oa-strateji`](skills/oa-strateji/) | Yol seçimi + maliyet-fayda + oran teyidi | 7. STRATEJİ | 1 script |
 | [`oa-dilekce`](skills/oa-dilekce/) | Dilekçe yazımı (icra ailesi dahil) + UDF üretimi | 8. YAZIM | 4 script |
-| [`oa-sozlesme`](skills/oa-sozlesme/) | Sözleşme tahrir / redline | 8. YAZIM | 1 script |
-| [`oa-kontrol`](skills/oa-kontrol/) | Teslim kapıları + makbuz (atıf kapısı, Layer 0 katı engel) | 9. KONTROL | 9 script |
+| [`oa-sozlesme`](skills/oa-sozlesme/) | Sözleşme tahrir / redline | 8. YAZIM | 3 script |
+| [`oa-kontrol`](skills/oa-kontrol/) | Teslim kapıları + makbuz (atıf kapısı, Layer 0 katı engel) | 9. KONTROL | 11 script |
 | [`oa-usta`](skills/oa-usta/) | Ders damıtma + aile yapı denetimi | 10. KAPANIŞ | 1 script |
 | [`oa-usul`](skills/oa-usul/) | Usul denetimi (kesişen katman) + AYM/AİHM yolu | saran katman | 1 script |
 | [`oa-sure`](skills/oa-sure/) | Süre / zamanaşımı nöbetçisi (başlangıç kapısı) | saran katman | 2 script |
 | [`oa-illiyet`](skills/oa-illiyet/) | Nedensellik / ilişki grafı | saran katman | 1 script |
-| [`oa-gizlilik`](skills/oa-gizlilik/) | Layer 0 gizlilik süzgeci | saran katman | 1 script |
+| [`oa-gizlilik`](skills/oa-gizlilik/) | Layer 0 gizlilik süzgeci | saran katman | 2 script |
 | [`oa-mudafii`](skills/oa-mudafii/) | Ceza müdafiliği (savunma) | ceza dalı | — |
 | [`oa-musteki-vekili`](skills/oa-musteki-vekili/) | Müşteki/mağdur vekilliği (iddia) | ceza dalı | — |
 
