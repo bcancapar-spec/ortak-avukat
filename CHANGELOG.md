@@ -94,6 +94,28 @@ sonu 106 → 108 ms, yazım sonrası 118 → 99 ms; fark ölçüm gürültüsü 
 Kurgusal klasör onarılmış motorla yeniden işlendi: kayıt 41 → 44, okunmayan 12 → 15 (arşiv içi üç
 girdi görünür oldu), kodlaması farklı beş metnin izi tam, künye ikinci koşuda aynı bayt.
 
+Ek (2026-11-26 ve 2026-11-27 — canlıya alma doğrulamasında görüldü, önce kırmızı): «makbuzsuz UDF
+üretimi» uyarısı, künyede kayıtlı VE hat açılmadan önce klasörde duran GELEN UDF evrakı için
+verilmez. Makbuz yokken kökteki her UDF aday sayılıyor, gelen bir duruşma zaptı için «teslim
+zincirini koş» deniyordu; uyarı artık sonraki turda modele taşındığından yanlış alarm gelen evrakı
+ürün sandırırdı. Gerçek oturum kayıtlarındaki 146 denetim raporunda en sık geçen uyarı sınıfları
+(makbuzsuz dilekçe adayı 98, CANLI-SENKRON 78, sözleşme dışı kök dosya 69, ELDEN 58) o güne dek modele
+hiç ulaşmamıştı.
+
+İlk onarım yalnız künye kaydına bakıyordu ve commit edilmeden daraltıldı. Ölçüm (kurgusal klasör):
+hat açıkken elle üretilip kökte bırakılan makbuzsuz UDF, alım yeniden koşulunca künyeye evrak diye
+giriyor ve uyarı sessizce düşüyordu; künye bayat kapısı kökteki mühürsüz dosya için alımı yenilemeyi
+de önerdiğinden yol açıktı. Artık hat açılışından sonra köke giren UDF künyede olsa da aday kalır;
+beraberlik, okunamayan açılış damgası ve bilinmeyen açılış da aday bırakır. Künyede olmayan kök
+UDF'i için uyarı aynen sürer. Bu sınıftaki 34 gerçek uyarının gösterdiği dosyalardan hiçbiri UYAP
+indirme adı biçiminde (`NNN_`) değildi (yalnız ad biçimi sayıldı). Açık kalan: hat açıkken gelen
+UDF evrakı için uyarı sürer (kanıtsız «gelen evrak» denmez; e-imza kaydına bakan ayrım avukat
+kararı bekler); hat yeniden açılırsa önceki turdan kökte kalan UDF açılıştan önce sayılır.
+Süit: 4666 geçti, 1 atlandı, 0 kırmızı (toplanan 4668); zamanlama testi seri koşuda geçti. Kanca
+süresi canlı kopyayla (021b91d) aynı makinede art arda ölçüldü (ortanca; önce / sonra / önce):
+kullanıcı turu 85,8 / 84,4 / 80,7 ms; oturum sonu 122,5 / 117,5 / 153,9 ms; yazım sonrası
+116,4 / 121,3 / 125,0 ms; fark ölçüm gürültüsü içindedir, yavaşlama yoktur.
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).

@@ -14,11 +14,14 @@ NEDEN VAR (2026-11-25 ölçümleri):
 
 Bu dosyadaki evrakın tamamı kurgusaldır.
 """
+import datetime
 import importlib.util
 import json
+import os
 import pathlib
 import subprocess
 import sys
+import time
 import zipfile
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
@@ -139,7 +142,6 @@ def test_uyari_giderilince_son_denetim_blogu_KALKAR(tmp_path):
     assert "SON DENETİM" in _prompt_baglami(tmp_path)
     (tmp_path / "elden-uretilmis.udf").unlink()
     _kos(PIPELINE, "--hook-denetle", "--kok", tmp_path, cwd=tmp_path)
-    import time
     time.sleep(1.2)                                           # aynı saniye kısa devresi
     assert "SON DENETİM" not in _prompt_baglami(tmp_path)
 
@@ -184,3 +186,58 @@ def test_ust_klasordeki_udf_yigini_altindaki_dosyayi_dava_kokune_BAGLAMAZ(tmp_pa
     pk = _modul(PIPELINE, "_pk_klasor4")
     assert pk._dosya_klasoru_mu(str(tmp_path)) is True          # oturum burada açılırsa tanınır
     assert pk._dava_koku_yukari_ara(str(alt / "notlar.txt")) is None
+
+
+def _eskit(yol, saniye=3600):
+    """Değişiklik zamanını geçmişe alır: gelen evrak hat açılmadan önce klasördedir. Uyku yerine
+    zaman damgası kullanılır ki sınama saniye çözünürlüklü açılış damgasıyla yarışmasın."""
+    t = time.time() - saniye
+    os.utime(yol, (t, t))
+
+
+def test_gelen_udf_evraki_makbuzsuz_URETIM_diye_uyarilmaz(tmp_path):
+    """Kökteki GELEN UDF evrakı (künyede kayıtlı, hat açılmadan önce klasörde) sistemin ürettiği
+    bir UDF değildir. Uyarı artık her tur modele taşındığı için yanlış alarm gelen evrakı ürün
+    sandırır ve "teslim zincirini koş" der."""
+    for i in (1, 2, 3):
+        (tmp_path / f"00{i}_evrak.txt").write_text(f"kurgusal evrak {i}", encoding="utf-8")
+    _udf(tmp_path / "004_durusma-zapti.udf")                # gelen evrak: alımdan ÖNCE klasörde
+    _eskit(tmp_path / "004_durusma-zapti.udf")
+    assert _kos(INGEST, tmp_path, "--ocr", "kapali", "--isci", "1").returncode == 0
+    assert _kos(PIPELINE, "--kok", tmp_path, "--baslat", "kurgusal-gelen-udf").returncode == 0
+    cp = _kos(PIPELINE, "--hook-denetle", "--kok", tmp_path, cwd=tmp_path)
+    assert "makbuzsuz UDF" not in cp.stdout, cp.stdout
+    assert "SON DENETİM" not in _prompt_baglami(tmp_path)
+
+
+def test_hat_acikken_koke_giren_udf_yeniden_alimla_AKLANMAZ(tmp_path):
+    """Ölçüldü (2026-11-27): yalnız künye kaydına bakan süzgeç, hat açıkken elle üretilip kökte
+    bırakılan UDF'i alım yeniden koşulunca "gelen evrak" sayıyor, uyarı sessizce düşüyordu. Künye
+    bayat kapısı kökteki mühürsüz dosya için alımı yenilemeyi de önerdiğinden yol açıktı. Hat
+    açılışından sonra köke giren UDF künyeye girse de aday kalır."""
+    _dosya(tmp_path, okunmayan=False)
+    _udf(tmp_path / "elden-uretilmis.udf")                  # hat açıldıktan SONRA, makbuzsuz
+    assert _kos(INGEST, tmp_path, "--ocr", "kapali", "--isci", "1").returncode == 0   # alım yeniden
+    kunye = json.loads((tmp_path / "_oa" / "metin" / "00-kunye.json").read_text(encoding="utf-8"))
+    assert any(str(k.get("kaynak", "")).endswith("elden-uretilmis.udf") for k in kunye["kayitlar"]), \
+        "sınamanın ön koşulu: yeniden alım dosyayı künyeye evrak diye yazmalı"
+    cp = _kos(PIPELINE, "--hook-denetle", "--kok", tmp_path, cwd=tmp_path)
+    assert "makbuzsuz UDF" in cp.stdout, cp.stdout
+    assert "makbuzsuz UDF" in _prompt_baglami(tmp_path)
+
+
+def test_acilis_damgasi_berabere_ya_da_okunamazsa_udf_ADAY_KALIR(tmp_path):
+    """Fail-closed: açılış damgası saniye çözünürlüklüdür. Beraberlikte, okunamayan damgada ve
+    açılış hiç bilinmiyorken süzgeç "gelen evrak" demez; yalnız kesin önce gelen evrak sayılır."""
+    _udf(tmp_path / "004_zabit.udf")
+    assert _kos(INGEST, tmp_path, "--ocr", "kapali", "--isci", "1").returncode == 0
+    t = int(time.time()) - 600
+    os.utime(tmp_path / "004_zabit.udf", (t, t))
+    berabere = datetime.datetime.fromtimestamp(t).isoformat(timespec="seconds")
+    sonra = datetime.datetime.fromtimestamp(t + 1).isoformat(timespec="seconds")
+    pk = _modul(PIPELINE, "_pk_berabere")
+    kok = str(tmp_path)
+    assert pk._udf_makbuzsuz_uyarisi(kok, hat_acilis=berabere), "beraberlik: aday kalmalı"
+    assert pk._udf_makbuzsuz_uyarisi(kok, hat_acilis="bozuk-damga"), "okunamayan damga: aday kalmalı"
+    assert pk._udf_makbuzsuz_uyarisi(kok), "açılış bilinmiyor: aday kalmalı"
+    assert pk._udf_makbuzsuz_uyarisi(kok, hat_acilis=sonra) is None, "kesin önce: gelen evrak"

@@ -2951,7 +2951,7 @@ def _dilekce_sekilli_makbuzsuz_uyarisi(kok):
             "teslim_paketi.py koş)")
 
 
-def _udf_makbuzsuz_uyarisi(kok):
+def _udf_makbuzsuz_uyarisi(kok, hat_acilis=None):
     """P0-5 DÜZELTME(a) sinav-turu — plan metninin 'udf_yaz üretimi = TESLİM
     olayı' cümlesinin somutlanması: çalışma kökünde VEYA `_oa/cikti`'da,
     geçerli (exit_kodu==0) TESLİM MAKBUZU'nun KENDİ ürettiği `.udf` dosyası
@@ -2995,6 +2995,39 @@ def _udf_makbuzsuz_uyarisi(kok):
             if makbuz_zaman is not None and datetime.datetime.fromtimestamp(mt) <= makbuz_zaman:
                 continue
             bulunan.append(yol)
+    acilis = None
+    if bulunan and hat_acilis:
+        try:
+            acilis = datetime.datetime.fromisoformat(hat_acilis)
+        except (TypeError, ValueError):
+            acilis = None
+    if acilis is not None:
+        # NEDEN VAR (2026-11-26; daraltma 2026-11-27): künyede kayıtlı VE hat açılmadan ÖNCE
+        # klasörde duran kök UDF'i GELEN EVRAKTIR, üretim değil. Makbuz yokken kökteki her UDF
+        # aday sayılıyor, gelen duruşma zaptı için "teslim zincirini koş" uyarısı çıkıyordu;
+        # uyarı artık sonraki turda modele taşındığından (bkz. _son_denetim_hatirlatmasi)
+        # yanlış alarm gelen evrakı ürün sandırır.
+        # Yalnız künye kaydı YETMEZ (ölçüldü): hat açıkken elle üretilip kökte bırakılan UDF,
+        # alım yeniden koşulunca künyeye evrak diye girer ve uyarı SESSİZCE düşerdi. Hat
+        # açılışından sonra köke giren UDF bu yüzden künyede olsa da aday kalır. Açılış
+        # damgası saniye çözünürlüklüdür: beraberlik, okunamayan damga ve bilinmeyen açılış
+        # aday bırakır (fail-closed; aynı ders: _zaman_once_mi). Aday yokken künye okunmaz.
+        kunye = _kunye_sozlugu(kok or ".") or {}
+        gelen = set()
+        for k in kunye.get("kayitlar") or []:
+            if isinstance(k, dict) and k.get("kaynak"):
+                taban = str(k["kaynak"]).split("::", 1)[0]
+                gelen.add(os.path.normcase(os.path.abspath(os.path.join(kok or ".", taban))))
+
+        def _gelen_evrak(y):
+            if os.path.normcase(os.path.abspath(y)) not in gelen:
+                return False
+            try:
+                return datetime.datetime.fromtimestamp(os.path.getmtime(y)) < acilis
+            except (OSError, TypeError, ValueError):
+                return False
+
+        bulunan = [y for y in bulunan if not _gelen_evrak(y)]
     if not bulunan:
         return None
     en_yeni = max(bulunan, key=lambda y: os.path.getmtime(y))
@@ -3105,7 +3138,7 @@ def _denetle_hesapla(kok, olaylar_yol, durum_yol, gate_g_atla=False, makbuz_kont
     if dilekce_uyari and dilekce_uyari not in (makbuz_sorun or "") and dilekce_uyari not in (makbuz_uyari or ""):
         uyarilar.append(dilekce_uyari)
     # P0-5 DÜZELTME(a) sinav-turu — "udf_yaz üretimi = TESLİM olayı" (advisory).
-    udf_uyari = _udf_makbuzsuz_uyarisi(kok)
+    udf_uyari = _udf_makbuzsuz_uyarisi(kok, hat_acilis=d.get("olusturma"))
     if udf_uyari:
         uyarilar.append(udf_uyari)
     # Gate G — KALICILIK KAPISI: tam_tur.py bu kökte kullanılmışsa, pipeline
