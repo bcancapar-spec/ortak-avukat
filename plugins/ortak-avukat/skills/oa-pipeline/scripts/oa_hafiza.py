@@ -836,7 +836,7 @@ def _sorgu_tamamen_title_case_mi(sorgu):
 
 
 def _sorguda_kisi_baglami_var_mi(sorgu):
-    return any(_tr_kucuk(k) in _KISI_BAGLAM_KELIMELERI for k in _KELIME_RE.findall(sorgu))
+    return any(_duz(k) in _KISI_BAGLAM_DUZ for k in _KELIME_RE.findall(sorgu))
 
 
 def _tr_kucuk(s):
@@ -844,6 +844,68 @@ def _tr_kucuk(s):
     noktalı 'i̇' harfine çevirdiğinden basit ASCII eşlemeyle önce İ→i, I→ı
     çevrilir (kurumsal kelime kümesiyle KARŞILAŞTIRMA doğru çalışsın diye)."""
     return s.replace("İ", "i").replace("I", "ı").lower()
+
+
+# ── 2026-12-01 (ilk canlı test) — HUKUKİ METİNDE YANLIŞ ALARM DARALTMALARI ────
+# NEDEN VAR: 14 teyit çağrısının 5'i yalnız hukuki metin taşıdığı hâlde
+# reddedildi (karar kimliği → telefon ×3; «TBK 23 TBK 100» → plaka; «Turk
+# Borclar» → ad-soyad). Model bilinçli geçiş bayrağını alışkanlık yaptı: 14
+# adresin 10'u onaylı geçişle yazıldı, [G7] üç kararın üçünde uyarı bastı.
+# Yanlış alarm üreten kapı gerçek alarmı da geçirtir; bu yüzden her daraltma
+# DAR bağlam ister ve ters yönü testle kilitlidir
+# (tests/test_layer0_hukuki_metin.py).
+_DUZ_TABLO = str.maketrans("çğıöşüâîû", "cgiosuaiu")
+
+
+def _duz(s):
+    """Türkçe-duyarlı küçült + ASCII'ye indir. Sözlük karşılaştırması iki yazımı da
+    tanısın diye: model sorguyu çoğu kez Türkçe karaktersiz yazar («Turk Borclar»)."""
+    return _tr_kucuk(s).translate(_DUZ_TABLO)
+
+
+# Sözlüklerin düz (ASCII) eşleri. Kurumsal küme GENİŞLER («Turk Borclar» geçer);
+# kişi-bağlam kümesi de GENİŞLER — ters yönde SIKILAŞMA: «Muvekkil Ahmet Yilmaz …»
+# eskiden başlık sayılıp kaçıyordu, artık yakalanır.
+_KURUMSAL_DUZ = frozenset(_duz(k) for k in _KURUMSAL_KELIMELER)
+_KISI_BAGLAM_DUZ = frozenset(_duz(k) for k in _KISI_BAGLAM_KELIMELERI)
+# Plaka biçimli dizinin HUKUKİ bağlamda olduğunu gösteren öncül sözcükler:
+# kurumsal küme (kanun/daire kısaltması, merci adı) + madde sözcükleri.
+_HUKUKI_ONCUL_DUZ = _KURUMSAL_DUZ | {"madde", "maddesi", "md", "m", "fikra", "bent"}
+_ONCEKI_KELIME_RE = re.compile(r"([A-Za-zÇĞİÖŞÜçğıöşü]+)[\s.,;:()]*$")
+
+
+def _plaka_hukuki_baglamda_mi(metin, m):
+    """`_PLAKA_RE` eşleşmesi kanun maddesi / daire atfı mı? İKİ koşul birlikte: harf
+    grubu bir kanun ya da daire kısaltmasıdır («TBK», «HD») VE hemen önceki sözcük
+    hukuki öncüldür («TBK 23 TBK 100», «madde 23 TBK 100», «Yargıtay 17 HD 2019/…»).
+    Bağlamsız «34 TBK 100» ve «… 34 ABC 123» plaka sayılmaya devam eder."""
+    harfler = re.sub(r"[\d\s]", "", m.group(0))
+    if _duz(harfler) not in _KURUMSAL_DUZ:
+        return False
+    onceki = _ONCEKI_KELIME_RE.search(metin[:m.start()])
+    return bool(onceki) and _duz(onceki.group(1)) in _HUKUKI_ONCUL_DUZ
+
+
+# Karar kimliği etiketi: resmî içtihat portalı kararı `documentId` ile anar.
+_KARAR_KIMLIGI_ETIKET_RE = re.compile(r"\bdoc(?:ument)?[\s_]?id\s*[:=#]?\s*$", re.I)
+
+
+def _karar_kimligi_bicimi_mi(ham):
+    """Bitişik 10 hane ve cep biçimi DEĞİL (5 ile başlamıyor). Ayraçlı yazım, 0/+90
+    önekli dizi ve 5XX… dizisi her bağlamda telefon sayılmaya devam eder."""
+    return len(ham) == 10 and ham.isdigit() and ham[0] != "5"
+
+
+def _telefon_karar_kimligi_mi(metin, m):
+    """`_TELEFON_RE` eşleşmesi etiketli karar kimliği mi («documentId 1234567890»)?"""
+    return (_karar_kimligi_bicimi_mi(m.group(0))
+            and bool(_KARAR_KIMLIGI_ETIKET_RE.search(metin[:m.start()])))
+
+
+# Adres yüzeyi: resmî içtihat portalının karar adresi — `/ictihat/<kimlik>`.
+# Alan adı beyaz listededir (kunye_ortak.RESMI_KAYNAKLAR; testle kilitli).
+_KARAR_ADRESI_ALAN = "mevzuat.adalet.gov.tr"
+_KARAR_ADRESI_YOL_RE = re.compile(r"/ictihat/(\d{10})/?")
 
 
 def _tckn_saglama_gecer_mi(s):
@@ -874,7 +936,16 @@ def _kaynak_url_layer0_tara(url):
         return "çözümlenemeyen adres"
     if p.username or p.password:
         return "kullanıcı bilgisi (adresin kullanıcı adı / parola alanı)"
-    acik = _up.unquote_plus(" ".join(x for x in (p.netloc, p.path, p.query, p.fragment) if x))
+    yol = p.path
+    # 2026-12-01: resmî içtihat portalının karar adresindeki 10 haneli KARAR KİMLİĞİ telefon
+    # değildir (canlıda her karar adresi «telefon» sayıldı). Muafiyet DAR: tam o alan adı,
+    # yolun TAMAMI `/ictihat/<kimlik>`, ham (yüzde kodlamasız) rakam, cep biçimi değil.
+    # Sorgu dizesi ve parça aşağıda aynen taranır.
+    if (p.hostname or "").lower() == _KARAR_ADRESI_ALAN:
+        km = _KARAR_ADRESI_YOL_RE.fullmatch(p.path)
+        if km and _karar_kimligi_bicimi_mi(km.group(1)):
+            yol = "/ictihat/"
+    acik = _up.unquote_plus(" ".join(x for x in (p.netloc, yol, p.query, p.fragment) if x))
     return (_layer0_sorgu_tara(acik, tckn_saglamali=True)
             or _layer0_sorgu_tara(re.sub(r"[/=&]", " ", acik), tckn_saglamali=True))
 
@@ -899,9 +970,9 @@ def _layer0_sorgu_tara(sorgu, tckn_saglamali=False):
         return "IBAN deseni"
     if _EPOSTA_RE.search(sorgu):
         return "e-posta adresi deseni"
-    if _TELEFON_RE.search(sorgu):
+    if any(not _telefon_karar_kimligi_mi(sorgu, m) for m in _TELEFON_RE.finditer(sorgu)):
         return "telefon numarası deseni"
-    if _PLAKA_RE.search(sorgu):
+    if any(not _plaka_hukuki_baglamda_mi(sorgu, m) for m in _PLAKA_RE.finditer(sorgu)):
         return "araç plakası deseni"
     if _ilk_derece_mahkeme_var_mi(sorgu) and _YN_RE.search(sorgu):
         return ("ilk derece/yerel mahkeme adı + esas-karar no eş-geçen kalıbı "
@@ -927,7 +998,7 @@ def _layer0_sorgu_tara(sorgu, tckn_saglamali=False):
     # KAÇIRIRDI (yanlış-negatif) — fail-closed felsefesiyle uyumsuzdu.
     for m in _AD_SOYAD_RE.finditer(sorgu):
         kelimeler = m.group(0).split()
-        if any(_tr_kucuk(k) in _KURUMSAL_KELIMELER for k in kelimeler):
+        if any(_duz(k) in _KURUMSAL_DUZ for k in kelimeler):
             continue
         if _tamamen_baslik and not _baglam_var and _toplam_kelime > 2:
             continue

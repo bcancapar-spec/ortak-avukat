@@ -134,13 +134,24 @@ def test_hat_acilmamis_dava_klasorunde_devir_baglama_ENJEKTE_edilir(tmp_path):
     assert "ENGEL DEĞİLDİR" in metin, "amaç çizgisi: bloklamaz, görünür kılar"
 
 
-def test_hat_ACIKSA_sessiz_kalir(tmp_path):
+def test_hat_ACIKSA_devir_metni_basilmaz(tmp_path):
     """Gürültü disiplini: her turda tekrar eden uyarı, okunmayan uyarıya
-    dönüşür (uyum maliyeti = uyum). Defter varsa hiçbir şey basılmaz."""
-    _dava_klasoru_kur(tmp_path, defterli=True)
+    dönüşür (uyum maliyeti = uyum). Hat açıksa devir metni basılmaz.
+
+    2026-12-01 — BİLİNÇLİ SÖZLEŞME DEĞİŞİKLİĞİ (eski ad: test_hat_ACIKSA_sessiz_kalir).
+    Fikstür "hat açık"ı BOŞ `_oa/defter` dizini yaratarak kuruyordu; kanca da dizinin
+    varlığını hat açık sayıyordu. İlk canlı testte tam bu yüzden sustu: `oa_hafiza init`
+    dizini yaratır, `--baslat` çağrılmadan dilekçe taslağına kadar gidildi. "Hat açık"
+    artık KAYITTIR (`--baslat`); boş dizinin yeni sözleşmesi
+    tests/test_hat_kaydi_acilmamis.py'dedir. v0.5.9'dan beri açık hatta zincir özeti
+    akar; kilitlenen şey devir metninin ve defter uyarısının BASILMAMASIDIR."""
+    _dava_klasoru_kur(tmp_path)
+    kod, _out, err = _kos(["--baslat", "sentetik dosya", "--kok", str(tmp_path)], tmp_path)
+    assert kod == 0, err
     kod, out, _e = _kos(["--hook-prompt", "--kok", str(tmp_path)], tmp_path)
     assert kod == 0
-    assert out.strip() == "", f"hat açıkken konuşmamalıydı: {out!r}"
+    assert "DEVİR YÜKÜMLÜLÜĞÜ" not in out, f"hat açıkken devir metni basıldı: {out!r}"
+    assert "OLAY DEFTERİ AÇILMAMIŞ" not in out
 
 
 def test_dava_klasoru_degilse_sessiz_kalir(tmp_path):

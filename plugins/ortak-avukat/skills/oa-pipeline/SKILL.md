@@ -106,7 +106,11 @@ Bu aile masaüstü ajanlarında (Cowork, Codex, Claude Code — hangisi olursa o
 
 ```
 0. MANİFEST    → EVRAK BÜTÜNLÜK DENETİMİ (analizden ÖNCE, atlanamaz). Sıra (M3-0 —
-                 DOĞUM-ANI KALICILIK): `oa_hafiza.py init` → `tam_tur.py --baslat`
+                 DOĞUM-ANI KALICILIK): `oa_hafiza.py init` → `pipeline_kayit.py
+                 --baslat "<dosya adı>"` (OLAY DEFTERİ — `init` ve `tam_tur` hattı
+                 AÇMAZ; bu çağrı yapılmadan kapılar ve DURUM.md devrede değildir,
+                 kullanıcı-turu kancası her tur "OLAY DEFTERİ AÇILMAMIŞ" der) →
+                 `tam_tur.py --baslat`
                  (dosya-analiz.md İSKELETİ atomik+idempotent doğar — 0.adım
                  atlanamaz, "DAİMA MEVCUT" garantisinin başlangıcı) → `manifest_
                  olustur.py` → `oa_ingest.py` → `tam_tur.py --senkron` (MANİFEST
@@ -345,8 +349,11 @@ düşer (betik adını kanıtta anmak ya da kendi yazdığın .md motorun koştu
 kanıtlamaz); (2) adım-8/oa-dilekce UYGULANDI dört damga yokken RET; (3) teslim
 zincirinin (c2) kapısı statüye değil diske bakar — BILGI-EKSIK/GEREKSIZ onu açmaz.
 Tek komut (RET ve ELDEN mesajı da aynısını gösterir):
-`python <bu dizin>/scripts/motor_koprusu.py --kok <dava kökü>`. Köprü dört motoru
-ve çapraz denetimi koşturur; damgayı motor yazar, köprü damga koymaz. Girdi yoksa
+`python <bu dizin>/scripts/motor_koprusu.py --kok <dava kökü> [--taraf <taraf>]`. Köprü dört motoru
+ve çapraz denetimi koşturur; damgayı motor yazar, köprü damga koymaz. `--taraf`
+(davaci, davali, sanik, musteki…) graf motoruna geçer ve tavsiye yönünü belirler
+(iddia kanadı KURAR, savunma kanadı ÇÜRÜTÜR); hukuk dosyasında ilk koşuda ver —
+verilmezse köprü önceki denetim çıktısındaki tarafı korur, ceza dosyasında defterden okur. Girdi yoksa
 vakıa ve antitez için motorun kendi şablonunu `_oa/cikti/04-vakia.json` ve
 `_oa/cikti/06-antitez-matris.json` adıyla UTF-8 yazar — evraka dayanarak doldur,
 köprüyü yeniden koş (doldurulmamış şablon doğrulatılmaz). Graf

@@ -507,12 +507,21 @@ def test_a4_defter_yokken_devir_blogu_aynen(tmp_path):
     assert "ZİNCİR DURUMU" not in metin
 
 
-def test_a4_bos_defter_dizini_sessiz_kalir(tmp_path):
-    """Durum dosyası derlenmemiş boş kabuk defter dizini → mevcut sessizlik
-    sözleşmesi AYNEN (test_hat_ACIKSA_sessiz_kalir'ın v0.5.9 kilidi)."""
+def test_a4_bos_defter_dizini_hat_kaydinin_acilmadigini_soyler(tmp_path):
+    """Durum dosyası derlenmemiş boş kabuk defter dizini → zincir özeti YOK; ama kanca
+    SUSMAZ: hat kaydının açılmadığını söyler.
+
+    2026-12-01 — BİLİNÇLİ SÖZLEŞME DEĞİŞİKLİĞİ (eski ad:
+    test_a4_bos_defter_dizini_sessiz_kalir; eski beklenti: çıktı boş). İlk canlı testte bu
+    sessizlik ölçülmüş bir kusurdu: `oa_hafiza init` boş kabuk dizini yaratır, model
+    `--baslat` çağırmadan dilekçe taslağına kadar gitti ve hiçbir kanal bunu söylemedi.
+    Ayrıntılı sözleşme: tests/test_hat_kaydi_acilmamis.py."""
     _dava_klasoru_kur(tmp_path, defterli=True)
     kod, out, _e = _kos(["--hook-prompt", "--kok", str(tmp_path)], tmp_path)
-    assert kod == 0 and out.strip() == ""
+    assert kod == 0
+    metin = json.loads(out)["hookSpecificOutput"]["additionalContext"]
+    assert "OLAY DEFTERİ AÇILMAMIŞ" in metin and "--baslat" in metin
+    assert "ZİNCİR DURUMU" not in metin and "DEVİR YÜKÜMLÜLÜĞÜ" not in metin
 
 
 def test_a4_rutin_zincir_enjeksiyonu_defteri_sisirmez(tmp_path):

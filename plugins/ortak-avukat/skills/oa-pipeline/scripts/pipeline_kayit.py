@@ -2123,16 +2123,55 @@ def derle(olaylar_yol, durum_yol=None):
     return d
 
 
+# ── KİLİTLİ HEDEFE ATOMİK YAZIM (2026-12-01 — ilk canlı test) ────────────────
+# NEDEN VAR: Windows'ta hedef dosya başka süreçte açıkken (bulut senkron
+# istemcisi, virüs tarayıcısı, eşzamanlı kanca) `os.replace` PermissionError
+# verir. Canlı testte `_oa/defter` altında üç `.tmp.<pid>` artığı birikti:
+# kanca yazıcıları hatayı yutup geçici dosyayı bırakıyor (güncelleme sessizce
+# düşüyor), `_durum_yaz` ise olay satırı deftere yazıldıktan SONRA çöküyordu.
+# Dört motor aynı kilit için K-4 desenini taşıyordu; bu dosya taşımıyordu.
+# Sözleşme motorlarla AYNI: 3 kısa yeniden deneme (3 × 80 ms = 240 ms),
+# sonra istisna AYNEN; geçici dosya her hata yolunda silinir.
+# Bu dosyada `os.replace` YALNIZ `_atomik_degistir` içinden çağrılır
+# (yapısal kilit: tests/test_kilitli_yazim.py).
+def _atomik_degistir(tmp, hedef):
+    for deneme in range(4):
+        try:
+            os.replace(tmp, hedef)
+            return
+        except PermissionError:
+            if deneme == 3:
+                raise
+            time.sleep(0.08)
+
+
+def _atomik_metin_yaz(yol, metin):
+    """`yol`a metni atomik yazar (aynı dizinde `.tmp.<pid>` + `_atomik_degistir`).
+    Her hata yolunda geçici dosyayı siler ve istisnayı AYNEN fırlatır — yutup
+    yutmamak çağıranın sözleşmesidir (kanca gövdeleri yutar, `_durum_yaz` yutmaz).
+    Metin kipi ve utf-8: baytlar eski `json.dump(..., f)` yazımıyla birebir aynıdır."""
+    tmp = f"{yol}.tmp.{os.getpid()}"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(metin)
+        _atomik_degistir(tmp, yol)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def _durum_yaz(durum_yol, d):
     """Türev görünümü ATOMİK yaz (tmp + os.replace). jsonl'den yeniden
-    üretilebilir olduğundan bu dosyanın racy olması veri kaybı yaratmaz."""
+    üretilebilir olduğundan bu dosyanın racy olması veri kaybı yaratmaz.
+    Kalıcı kilitte PermissionError AYNEN fırlar (görünümün yazılamadığı
+    gizlenmez); olay satırı o anda deftere yazılmıştır, kayıp yoktur."""
     ust = os.path.dirname(durum_yol)
     if ust:
         os.makedirs(ust, exist_ok=True)
-    tmp = f"{durum_yol}.tmp.{os.getpid()}"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, durum_yol)
+    _atomik_metin_yaz(durum_yol, json.dumps(d, ensure_ascii=False, indent=2))
 
 
 # --- kanıt disiplini (değişmedi) ---------------------------------------------
@@ -2970,7 +3009,17 @@ def _udf_makbuzsuz_uyarisi(kok, hat_acilis=None):
             makbuz_zaman = None
         if m.get("udf_yolu"):
             makbuz_udf_abs = os.path.abspath(m["udf_yolu"])
-    aday_dizinler = [kok or ".", os.path.join(kok or ".", "_oa", "cikti")]
+    # 2026-12-01 (canlı test): makbuz bu taslak için UDF'SİZ kesilmişse (`--udf-yok`),
+    # `_oa/cikti`deki AYNI kök-adlı .udf makbuzun kapsamında DEĞİLDİR — yaşı ne olursa
+    # olsun. Eski kural "makbuzdan eski her .udf kapsamdadır" varsayıyordu: UDF zincir
+    # dışı üretilip SONRA `--udf-yok` ile yeşil makbuz kesilince uyarı sustu.
+    udfsiz_kok_adi = None
+    if (m is not None and m.get("exit_kodu") == 0 and not m.get("udf_yolu")
+            and m.get("taslak_yol")):
+        udfsiz_kok_adi = os.path.basename(str(m["taslak_yol"])).split(".")[0]
+    cikti_dizin = os.path.join(kok or ".", "_oa", "cikti")
+    zincir_disi = []
+    aday_dizinler = [kok or ".", cikti_dizin]
     bulunan = []
     for dizin in aday_dizinler:
         if not os.path.isdir(dizin):
@@ -2987,6 +3036,9 @@ def _udf_makbuzsuz_uyarisi(kok, hat_acilis=None):
                 continue
             yol_abs = os.path.abspath(yol)
             if makbuz_udf_abs and yol_abs == makbuz_udf_abs:
+                continue
+            if udfsiz_kok_adi and dizin == cikti_dizin and ad.split(".")[0] == udfsiz_kok_adi:
+                zincir_disi.append(yol)
                 continue
             try:
                 mt = os.path.getmtime(yol)
@@ -3028,6 +3080,11 @@ def _udf_makbuzsuz_uyarisi(kok, hat_acilis=None):
                 return False
 
         bulunan = [y for y in bulunan if not _gelen_evrak(y)]
+    if zincir_disi:
+        return (f"zincir dışı UDF: {zincir_disi[0]} — geçerli TESLİM MAKBUZU bu taslak için "
+                "UDF'siz (--udf-yok) kesilmiş; bu .udf teslim paketinin UDF kapılarından "
+                "(Layer 0, geçerlilik, resmî okuyucu) geçmedi (teslim_paketi.py'yi UDF ile "
+                "yeniden koş ya da UDF'i UYAP editöründe üret)")
     if not bulunan:
         return None
     en_yeni = max(bulunan, key=lambda y: os.path.getmtime(y))
@@ -3828,7 +3885,7 @@ def _capraz_onbellek_yaz(kok, anahtar, kopuk, belirsiz):
     try:
         with open(tmp, "wb") as f:
             f.write(baslik + b"\n" + govde)
-        os.replace(tmp, yol)
+        _atomik_degistir(tmp, yol)
     except BaseException:
         try:
             os.remove(tmp)
@@ -4053,11 +4110,8 @@ def _defter_nobetci_uyarisi(kok, olaylar_yol):
                 f"DEFTER KÜÇÜLDÜ: {onceki['satir']} → {satir} satır — append-only "
                 f"defterde satır kaybı (kırpılma/üzerine yazma incelenmeli; "
                 f"önceki sha {onceki.get('sha')}, şimdiki {sha}).")
-        tmp = f"{durum_yol}.tmp.{os.getpid()}"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"satir": satir, "sha": sha, "zaman": simdi()}, f,
-                      ensure_ascii=False)
-        os.replace(tmp, durum_yol)
+        _atomik_metin_yaz(durum_yol, json.dumps(
+            {"satir": satir, "sha": sha, "zaman": simdi()}, ensure_ascii=False))
         return uyarilar
     except Exception:
         return []
@@ -4083,9 +4137,14 @@ def _sozlesme_disi_dizinler(kok):
 # `dosya.md`, `README.md` orada duruyordu ve hiçbir sinyal üretmiyordu).
 # Advisory — bloklamaz: amaç çizgisi gereği görünürlük yeter, muhakemeyi
 # durduran bir kapı EKLENMEZ.
+# 2026-12-01 (canlı test): `provenance.jsonl` — `muhur_yaz.py`'nin mühür defteri.
+# Listede yokken eklenti KENDİ dosyasını "sözleşme dışı" diye uyarıyordu ve bu
+# satır modele taşınan iki denetim uyarısından biri oluyordu. Betiklerin `_oa/`
+# köküne yazdığı her ad burada olmalıdır (yapısal kilit:
+# tests/test_arac_sozlesme_uyumu.py).
 KOK_DOSYA_BEYAZ_LISTE = {
     "dosya.md", "README.md", "DURUM.md", "sureler.json",
-    ".oturum-kilidi", ".gitignore",
+    ".oturum-kilidi", ".gitignore", "provenance.jsonl",
 }
 
 
@@ -4962,10 +5021,7 @@ def _durum_md_yaz(kok, onceden_hesaplanan=None):
         ust = os.path.dirname(hedef)
         if ust:
             os.makedirs(ust, exist_ok=True)
-        tmp = f"{hedef}.tmp.{os.getpid()}"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(icerik)
-        os.replace(tmp, hedef)
+        _atomik_metin_yaz(hedef, icerik)
     except Exception as e:
         try:
             print(f"UYARI: _oa/DURUM.md türetilemedi ({e}) — ana işlem etkilenmedi.",
@@ -5061,10 +5117,7 @@ def _hook_nabiz_damgala(kok, olay_adi, oturum=None):
         veri[olay_adi] = simdi()
         if oturum:
             veri["son_oturum"] = str(oturum)[:64]
-        tmp = f"{iz_yolu}.tmp.{os.getpid()}"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(veri, f, ensure_ascii=False)
-        os.replace(tmp, iz_yolu)
+        _atomik_metin_yaz(iz_yolu, json.dumps(veri, ensure_ascii=False))
     except Exception:
         pass
 
@@ -5131,10 +5184,7 @@ def _hook_dedup_kisa_devre(kok, olay_adi, ayirt=None):
                     return 0
             dedup = dict(sorted(dedup.items(), key=_ms)[-_DEDUP_EN_COK_KAYIT:])
         veri["_dedup"] = dedup
-        tmp = f"{iz_yolu}.tmp.{os.getpid()}"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(veri, f, ensure_ascii=False)
-        os.replace(tmp, iz_yolu)
+        _atomik_metin_yaz(iz_yolu, json.dumps(veri, ensure_ascii=False))
         return False
     except Exception:
         return False
@@ -5251,12 +5301,21 @@ SON_DENETIM_ILK = 3              # sonraki tura adıyla taşınan uyarı satır�
 def _son_denetim_ozeti(cikti):
     """`--denetle` çıktısındaki UYARI satırlarından ({"sayi", "ilk"}) özeti. Uyarı yoksa
     sayi 0. Teslim engeli (statü YOK) satırları ALINMAZ: onlar hattın olağan ilerleyişidir
-    ve zincir durumu zaten sıradaki adımı söyler — her tur tekrarı okunmayan uyarıya döner."""
-    uyarilar = [s.strip()[1:].strip() for s in str(cikti or "").splitlines()
-                if s.strip().startswith("⚠")
+    ve zincir durumu zaten sıradaki adımı söyler — her tur tekrarı okunmayan uyarıya döner.
+
+    2026-12-01 (canlı test): TESLİM MAKBUZU bütünlüğü ✗ satırı olağan ilerleyiş DEĞİLDİR —
+    «teslim edildi» kaydından sonra makbuzun artık ürünü kapsamadığını söyler (taslak
+    değişti, daha yeni dilekçe var…). Canlıda bu satır yalnız DURUM.md'de kaldı. Artık
+    taşınır ve İLK sırada durur (ilk üç satır sınırında düşmesin)."""
+    satirlar = [s.strip() for s in str(cikti or "").splitlines()]
+    makbuz = [s[1:].strip() for s in satirlar
+              if s.startswith("✗") and s[1:].strip().startswith("TESLİM MAKBUZU")]
+    uyarilar = [s[1:].strip() for s in satirlar
+                if s.startswith("⚠")
                 # nabız uyarısı "kullanıcı-turu kancası ölü" der; o kancanın kendisinden taşınamaz
-                and not s.strip()[1:].strip().startswith("HOOK NABZI")]
-    return {"sayi": len(uyarilar), "ilk": [u[:240] for u in uyarilar[:SON_DENETIM_ILK]]}
+                and not s[1:].strip().startswith("HOOK NABZI")]
+    hepsi = makbuz + uyarilar
+    return {"sayi": len(hepsi), "ilk": [u[:240] for u in hepsi[:SON_DENETIM_ILK]]}
 
 
 def _son_denetim_hatirlatmasi(kok):
@@ -5326,10 +5385,7 @@ def _hook_cikti_degisti_mi(defter, cikti):
         os.makedirs(defter, exist_ok=True)
         veri["hash"] = guncel_hash
         veri["son_denetim"] = _son_denetim_ozeti(cikti)   # sonraki turda modele taşınır
-        tmp = f"{iz_yolu}.tmp.{os.getpid()}"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(veri, f, ensure_ascii=False)
-        os.replace(tmp, iz_yolu)
+        _atomik_metin_yaz(iz_yolu, json.dumps(veri, ensure_ascii=False))
     except Exception:
         pass  # iz yazılamasa da hook ana işlevini sürdürür (fail-open, bloklamaz)
     return degisti
@@ -5701,6 +5757,65 @@ def _hat_atlandi_uyarisi(kok):
             "  Hattı açmak için: `python pipeline_kayit.py --baslat \"<dosya adı>\"`\n"
             "  (Bu bir ENGEL DEĞİLDİR — yalnız görünürlüktür. Kestirme meşru\n"
             "   olabilir; sessiz kalması olamaz.)")
+    except Exception:
+        return None
+
+
+# ── OLAY DEFTERİ AÇILMAMIŞ NÖBETÇİSİ (2026-12-01 — ilk canlı test) ──────────
+# NEDEN VAR: `oa_hafiza.py init` dizin sözleşmesi gereği `_oa/defter`i yaratır;
+# kullanıcı-turu kancası o DİZİNİN varlığını "hat açık" sayıp susuyordu. Canlı
+# testte model `--baslat` çağırmadan vakıa matrisini, illiyet grafını, kıyası,
+# antitezi ve dilekçe taslağını yazdı: adım kapıları, graf kapısı, halüsinasyon
+# kapısı ve DURUM.md devrede değildi ve hiçbir kanal bunu modele söylemedi
+# (yazım sonrası kancanın «defter bulunamadı» satırı modele ulaşmaz; tur sonu
+# kancası sessizdir). `_hat_atlandi_uyarisi` yalnız dizin HİÇ yokken konuşur.
+#
+# "Hat kaydı açık" ölçütü DİZİN değil KAYITTIR: türetilmiş durum görünümü var,
+# ya da olay defteri `baslat` satırıyla başlıyor (`--baslat` defteri baştan
+# yazar; o satır her zaman ilktir). İkinci kol bilerek vardır: görünüm silinmiş
+# ama defter sağlamken `--baslat` önermek mevcut olay defterini SIFIRLATIRDI.
+# Sıcak yol: hat açıkken maliyet tek `isfile`.
+def _hat_kaydi_acik_mi(kok):
+    """ASLA fırlatmaz; şüphede False (uyarı susmaz)."""
+    try:
+        defter = os.path.join(kok, "_oa", "defter")
+        if os.path.isfile(os.path.join(defter, DURUM_ADI)):
+            return True
+        with open(os.path.join(defter, OLAYLAR_ADI), "rb") as f:
+            return b'"tip": "baslat"' in f.read(2048)
+    except Exception:
+        return False
+
+
+def _hat_kaydi_acilmamis_uyarisi(kok):
+    """`_oa/defter` dizini VAR ama hat kaydı açılmamışsa modele gidecek metin, aksi
+    hâlde None. `_oa/cikti`de çalışma evrakı varsa sayısı ve ilk üç adıyla söyler.
+    ASLA fırlatmaz, ASLA bloklamaz."""
+    try:
+        if _hat_kaydi_acik_mi(kok):
+            return None
+        cikti = os.path.join(kok, "_oa", "cikti")
+        try:
+            adlar = sorted(a for a in os.listdir(cikti)
+                           if os.path.isfile(os.path.join(cikti, a)))
+        except OSError:
+            adlar = []
+        komut = ('`python <oa-pipeline>/scripts/pipeline_kayit.py --kok . --baslat "<dosya adı>"`'
+                 " (ceza dosyasında `--ceza mudafii|musteki`)")
+        if not adlar:
+            return ("OLAY DEFTERİ AÇILMAMIŞ — `_oa/defter` dizini var (oa_hafiza init) ama hat "
+                    "kaydı yok. Hukuki iş yapılacaksa önce " + komut + "; tek ve izole bir "
+                    "soruysa hattı açma (bu bir engel değildir).")
+        ornek = ", ".join(adlar[:3]) + (f", +{len(adlar) - 3}" if len(adlar) > 3 else "")
+        return (
+            "⚠ OLAY DEFTERİ AÇILMAMIŞ — `_oa/defter` dizini var (oa_hafiza init) ama "
+            "`pipeline_kayit.py --baslat` çağrılmamış; `_oa/cikti`de "
+            f"{len(adlar)} çalışma evrakı VAR ({ornek}).\n"
+            "  Adım kapıları, graf kapısı, halüsinasyon kapısı, teslim makbuzu denetimi ve "
+            "DURUM.md DEVREDE DEĞİL; yazım sonrası ve tur sonu denetimi de koşmuyor — çıktı "
+            "doğru olsa bile DENETLENMEMİŞTİR.\n"
+            "  Şimdi: " + komut + "; sonra yapılan her adımı `--isle --adim N --parca <parça> "
+            "--durum … --kanit …` ile kanıtıyla işle. Bu bir ENGEL DEĞİLDİR — görünürlüktür.")
     except Exception:
         return None
 
@@ -6299,6 +6414,24 @@ def _dosya_klasoru_mu(kok, uyap_uzantisi=True):
 
 
 # ── A4 (v0.5.9) — ZİNCİR DURUMU (UserPromptSubmit → kesintisiz akış özeti) ─
+def _makbuz_kapsam_etiketi(m):
+    """exit_kodu==0 makbuzun zincir özetindeki etiketi.
+
+    NEDEN VAR (2026-12-01, canlı test): özet yalnız `exit_kodu`na bakıp «YEŞİL» diyordu.
+    Yeşil makbuzdan SONRA taslak düzenlendi; DURUM.md «✗ … SONRADAN DEĞİŞTİRİLMİŞ (sha
+    uyumsuz)» yazarken modele giden özet «teslim makbuzu: YEŞİL» dedi — teslim
+    klasöründeki UDF o sırada taslaktan eskiydi. «Yeşil» yalnız makbuz taslağın BUGÜNKÜ
+    baytlarını kapsıyorsa söylenir (`_makbuz_onkosul_saglam_mi`nin ilk koşuluyla aynı).
+    Sıcak yol: yalnız makbuzun kendi taslağı okunur (tek küçük metin dosyası)."""
+    taslak, sha_kayitli = m.get("taslak_yol"), m.get("taslak_sha256")
+    if taslak and sha_kayitli:
+        if not os.path.isfile(taslak):
+            return "GEÇERSİZ — taslak diskte yok (teslim_paketi.py'yi yeniden koş)"
+        if _sha256_dosya(taslak) != sha_kayitli:
+            return "GEÇERSİZ — taslak makbuzdan sonra değişti (teslim_paketi.py'yi yeniden koş)"
+    return "YEŞİL"
+
+
 def _zincir_durumu_ozeti(kok):
     """Defter VARKEN her tura 2-3 satırlık MEKANİK zincir özeti: son
     UYGULANDI halka + sıradaki adım + bekleyen avukat kararı sayısı +
@@ -6344,7 +6477,7 @@ def _zincir_durumu_ozeti(kok):
         if m is None:
             makbuz = "YOK"
         elif m.get("exit_kodu") == 0:
-            makbuz = "YEŞİL"
+            makbuz = _makbuz_kapsam_etiketi(m)
         else:
             makbuz = "KIRMIZI (exit≠0)"
         zincir = [
@@ -6407,6 +6540,11 @@ def hook_prompt(kok=None):
             #     teslim-sınıfı ürün varken defterin açık olması yetmez —
             #     mühür zinciri her turda hatırlatılır.
             parcalar = []
+            # 2026-12-01: dizin var ama hat KAYDI yok — canlı testte hiçbir kanal
+            # bunu modele söylemedi (bkz. OLAY DEFTERİ AÇILMAMIŞ NÖBETÇİSİ).
+            acilmamis = _hat_kaydi_acilmamis_uyarisi(k)
+            if acilmamis:
+                parcalar.append(acilmamis)
             # A4 (v0.5.9) — ZİNCİR DURUMU her turda İLK sırada akar (kısa,
             # gürültüsüz; durum dosyası yoksa None → mevcut sessizlik korunur).
             zincir = _zincir_durumu_ozeti(k)
@@ -7169,10 +7307,7 @@ def _inline_sayac_yaz(kok, sayac):
         yol = _inline_sayac_yolu(kok)
         if not os.path.isdir(os.path.dirname(yol)):
             return
-        tmp = f"{yol}.tmp.{os.getpid()}"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(sayac, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, yol)
+        _atomik_metin_yaz(yol, json.dumps(sayac, ensure_ascii=False, indent=1))
     except Exception:
         pass
 
@@ -7440,6 +7575,9 @@ def _muhur_kirik_urun_listesi(kok):
     try:
         dizinler = [(kok, False), (os.path.join(kok, "40-UYAP"), True),
                     (os.path.join(kok, "40-uyap"), True)]
+        # 2026-12-01 (canlı test): Windows'ta `40-UYAP` ve `40-uyap` AYNI dizindir; tek
+        # dosya iki kez sayılıp «MÜHÜR-KIRIK ÜRÜN (2)» basıldı. Dosya gerçek yoluyla tekilleşir.
+        gorulen = set()
         for dizin, bizim in dizinler:
             try:
                 girdiler = sorted(os.scandir(dizin), key=lambda g: g.name.lower())
@@ -7449,6 +7587,10 @@ def _muhur_kirik_urun_listesi(kok):
                 try:
                     if not g.is_file() or not g.name.lower().endswith(".udf"):
                         continue
+                    kimlik = os.path.normcase(os.path.realpath(g.path))
+                    if kimlik in gorulen:
+                        continue
+                    gorulen.add(kimlik)
                     provlu = os.path.isfile(g.path + ".prov.json")
                     if not provlu and not bizim:
                         continue          # kökte mühürsüz → kaynak evrak olabilir

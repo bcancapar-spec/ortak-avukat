@@ -78,6 +78,12 @@ MOTORLAR = (
 )
 CAPRAZ = ("oa-pipeline", "capraz_denetim.py", "capraz-denetim.json", "capraz_denetim")
 
+# Graf motorunun kabul ettiği taraflar — grafik_denetim.TARAFLAR ile BİREBİR
+# (kilit: tests/test_kopru_taraf_yonu.py). Köprü motoru içe aktarmaz; liste
+# yalnız `--taraf` değerini erken doğrulamak ve korunan değeri süzmek içindir.
+GRAF_TARAFLARI = ("sanik", "mudafii", "davali", "borclu",
+                  "katilan", "musteki", "davaci", "alacakli")
+
 
 def motor_betigi(skill, betik):
     """Motorun yolu: önce eklenti düzeni (`skills/<skill>/scripts/`), yoksa bu
@@ -224,7 +230,28 @@ def _damga_tazelendi_mi(yol, damga, once_mtime):
         return False
 
 
-def _motor_kos(motor, kok, cikti_dizin):
+def _graf_tarafi(kok, cikti_yolu, acik=None):
+    """Graf motoruna geçirilecek taraf → (taraf|None, kaynak: "acik"|"onceki"|None).
+
+    NEDEN VAR (2026-12-01, canlı test — hukuk davası): köprü motora `--taraf`
+    geçirmiyordu; elle `--taraf davaci` ile yazılmış damgalı çıktının üstüne
+    `taraf`/`yon` alanı `null` olan bir çıktı yazdı ve G9 tavsiye yönü sessizce
+    kayboldu. Öncelik: açık `--taraf` › defterdeki ceza dalı (motor `--kok` ile
+    kendisi okur; köprü karışmaz) › önceki damgalı çıktıdaki taraf. Hiçbiri yoksa
+    taraf UYDURULMAZ."""
+    if acik:
+        return acik, "acik"
+    durum = _json_oku(os.path.join(kok, "_oa", "defter", "pipeline-durum.json"))
+    if isinstance(durum, dict) and durum.get("ceza_dali"):
+        return None, None
+    onceki = _json_oku(cikti_yolu)
+    if (isinstance(onceki, dict) and onceki.get("arac") == "grafik_denetim"
+            and onceki.get("taraf") in GRAF_TARAFLARI):
+        return onceki["taraf"], "onceki"
+    return None, None
+
+
+def _motor_kos(motor, kok, cikti_dizin, taraf=None):
     """Tek motor. Döner: (koştu mu, satır, kullanılan girdi yolu)."""
     _parca, skill, betik_adi, girdi_adi, anahtarlar, cikti_adi, damga, mod, sema = motor
     betik = motor_betigi(skill, betik_adi)
@@ -265,10 +292,19 @@ def _motor_kos(motor, kok, cikti_dizin):
         komut = [sys.executable, betik, "--dogrula", girdi, "--json", cikti]
     else:
         komut = [sys.executable, betik, girdi, "--json", cikti]
-        if damga == "grafik_denetim":
-            komut += ["--kok", kok]
+    taraf_notu = None
+    if damga == "grafik_denetim":
+        komut += ["--kok", kok]
+        graf_tarafi, kaynak = _graf_tarafi(kok, cikti, taraf)
+        if graf_tarafi:
+            komut += ["--taraf", graf_tarafi]
+            if kaynak == "onceki":
+                taraf_notu = ("   taraf: %s (önceki denetim çıktısından korundu — değiştirmek "
+                              "için köprüyü --taraf ile koş)" % graf_tarafi)
     print()
     print("── %s  (%s)" % (damga, os.path.relpath(girdi, kok)))
+    if taraf_notu:
+        print(taraf_notu)
     kod, out, err = _kos(komut, kok)
     _rapor_bas(out)
     if kod is None:
@@ -288,6 +324,10 @@ def main(argv=None):
         description="Dört halüsinasyon motorunu (illiyet/vakıa/kıyas/antitez) ve çapraz "
                     "denetimi tek komutla koşturur; damgayı motorlar yazar.")
     ap.add_argument("--kok", default=".", help="dava kökü (_oa/ burada)")
+    ap.add_argument("--taraf", choices=GRAF_TARAFLARI, default=None,
+                    help="müvekkilin tarafı — graf motoruna geçer (tavsiye yönü: iddia kanadı "
+                         "KURAR, savunma kanadı ÇÜRÜTÜR). Verilmezse ceza dosyasında defterden "
+                         "okunur; o da yoksa önceki denetim çıktısındaki taraf korunur")
     a = ap.parse_args(argv)
     kok = os.path.abspath(a.kok)
     cikti_dizin = os.path.join(kok, "_oa", "cikti")
@@ -302,7 +342,7 @@ def main(argv=None):
 
     sonuclar, girdiler = [], {}
     for motor in MOTORLAR:
-        kostu, satir, girdi = _motor_kos(motor, kok, cikti_dizin)
+        kostu, satir, girdi = _motor_kos(motor, kok, cikti_dizin, taraf=a.taraf)
         sonuclar.append((kostu, satir))
         if kostu and girdi:
             girdiler[motor[6]] = girdi

@@ -114,18 +114,31 @@ DOKUMAN_ID_KOMSU = re.compile(
     r"(documentid|dok[uü]man\s*(?:no|id)|evrak\s*(?:no|numaras[ıi])|"
     r"belge\s*(?:no|numaras[ıi])|do[gğ]rulama\s*kodu|barkod)", re.I)
 _DOKUMAN_PENCERE = 40
+# 2026-12-01 (ilk canlı test): dilekçede künyenin yanına yazılan resmî içtihat
+# portalı adresi (`https://mevzuat.adalet.gov.tr/ictihat/<kimlik>`) etiket
+# taşımaz; 10 haneli karar kimliği «telefon» sayılıp her dilekçede ASK
+# üretiyordu. Muafiyet DAR: dizi tam o adresin hemen ardında, bitişik 10 hane
+# ve cep biçimi değil (5 ile başlamıyor). Başka alan adı, ayraçlı yazım ve
+# 5XX… dizisi yakalanmaya devam eder (tests/test_layer0_hukuki_metin.py).
+KARAR_ADRESI_ONU = re.compile(r"https?://(?:www\.)?mevzuat\.adalet\.gov\.tr/ictihat/$", re.I)
 
 
 class _DokumanIdAyrikTelefonDeseni:
     """re.Pattern gibi .search sunar: telefon-biçimli her dizi, ± pencere
-    içinde belge/doküman-id etiketi TAŞIMIYORSA eşleşme sayılır (fail-closed
-    yön: etiketi olmayan her telefon-biçimli dizi yine yakalanır)."""
+    içinde belge/doküman-id etiketi TAŞIMIYORSA ve resmî içtihat portalının
+    karar adresindeki kimlik DEĞİLSE eşleşme sayılır (fail-closed yön: etiketi
+    olmayan her telefon-biçimli dizi yine yakalanır)."""
 
     def search(self, metin):
         for m in TELEFON.finditer(metin):
             cevre = metin[max(0, m.start() - _DOKUMAN_PENCERE): m.end() + _DOKUMAN_PENCERE]
-            if not DOKUMAN_ID_KOMSU.search(cevre):
-                return m
+            if DOKUMAN_ID_KOMSU.search(cevre):
+                continue
+            ham = m.group(0)
+            if (len(ham) == 10 and ham.isdigit() and ham[0] != "5"
+                    and KARAR_ADRESI_ONU.search(metin[max(0, m.start() - 60): m.start()])):
+                continue
+            return m
         return None
 
 

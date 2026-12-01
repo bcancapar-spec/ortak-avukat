@@ -72,7 +72,15 @@ def sha8(yol):
 
 
 def _guvenli_yol(kok, goreli):
-    """Kaynak yolu dava kökü İÇİNDE kalmalı (yol-kaçış koruması)."""
+    """Kaynak yolu dava kökü İÇİNDE kalmalı (yol-kaçış koruması).
+
+    2026-12-01 (canlı test): beyan `_oa`-görelidir; ama sahada kök-göreli yazılmış
+    bloklar (`_oa/cikti/x.json@sha8`) duruyor ve hepsi «bulunamadı» sayılıyordu.
+    Baştaki tek `_oa/` öneki aynı dosyayı gösterir, o yüzden atılır; kaçış denetimi
+    çözülen GERÇEK yol üzerinde aynen koşar (`_oa/../x` yine kök dışıdır)."""
+    goreli = goreli.replace("\\", "/")
+    if goreli.startswith("_oa/"):
+        goreli = goreli[len("_oa/"):]
     tam = os.path.realpath(os.path.join(kok, "_oa", goreli))
     oa = os.path.realpath(os.path.join(kok, "_oa"))
     if not (tam == oa or tam.startswith(oa + os.sep)):

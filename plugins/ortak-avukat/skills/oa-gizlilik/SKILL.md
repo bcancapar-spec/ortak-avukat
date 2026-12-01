@@ -141,7 +141,11 @@ Tam günlük `references/degisiklik-gunlugu.md`'dedir (bağlam ekonomisi için a
   doküman-id etiketi (documentId, evrak no, belge no, doğrulama kodu, barkod)
   taşıyan 10 haneli diziler telefon uyarısından AYRIŞIR — UYAP evrak
   kimlikleri telefonla aynı hane genişliğindedir. Etiketi olmayan her
-  telefon-biçimli dizi yine yakalanır (fail-closed yön).
+  telefon-biçimli dizi yine yakalanır (fail-closed yön). Resmî içtihat
+  portalının karar adresindeki kimlik de (`https://mevzuat.adalet.gov.tr/
+  ictihat/<10 hane>`) telefon sayılmaz — dilekçede künyenin yanına yazılan
+  adres her seferinde `ask` üretiyordu (2026-12-01, canlı test); başka alan
+  adı, ayraçlı yazım ve 5 ile başlayan dizi yine yakalanır.
 
 ### DENY-OVERRIDE protokolü — model tek başına aşamaz
 

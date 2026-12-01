@@ -55,11 +55,30 @@ def sha8(yol):
     return h.hexdigest()[:8]
 
 
+def _oa_goreli(yol):
+    """`_oa/` altındaki girdinin `_oa`-göreli yolu ('/' ayraçlı); altında değilse None.
+
+    NEDEN VAR (2026-12-01, canlı test): tazelik_denetim beyanı `<kök>/_oa/` altına
+    göreli çözer. Girdi dava kökünden `_oa/cikti/x.json` (ya da mutlak yol) olarak
+    verilince blok o önekle yazılıyor, sha doğru hesaplandığı hâlde denetçi dosyayı
+    `<kök>/_oa/_oa/…` altında arayıp «EKSİK-KAYNAK» diyordu (canlıda ~20 satır).
+    Üretici artık en yakın `_oa` üst dizinine göre yazar; biçim farkı beyana sızmaz."""
+    parcalar = os.path.abspath(yol).replace("\\", "/").split("/")
+    ust = parcalar[:-1]
+    if "_oa" not in ust:
+        return None
+    i = len(ust) - 1 - ust[::-1].index("_oa")
+    return "/".join(parcalar[i + 1:])
+
+
 def _oge_uret(yol):
     """Tek girdi yolu → ('yol@sha8' | 'yol@BULUNAMADI', uyarı|None).
-    Yol ayracı '/'ye çevrilir; boşluklu yol KAYNAK_OGE_RE'nin \\S+ desenine
-    takılacağından GÖRÜNÜR uyarı düşülür (sessiz uyumsuzluk yok)."""
+    Yol ayracı '/'ye çevrilir; `_oa/` altındaki mevcut girdi `_oa`-göreli yazılır
+    (`_oa_goreli`); boşluklu yol KAYNAK_OGE_RE'nin \\S+ desenine takılacağından
+    GÖRÜNÜR uyarı düşülür (sessiz uyumsuzluk yok)."""
     goreli = yol.replace(os.sep, "/").replace("\\", "/")
+    if os.path.isfile(yol):
+        goreli = _oa_goreli(yol) or goreli
     uyari = None
     if re.search(r"\s", goreli):
         uyari = ("UYARI: '%s' boşluk içeriyor — tazelik_denetim.KAYNAK_OGE_RE "

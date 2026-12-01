@@ -159,12 +159,23 @@ def test_hook_prompt_defter_ve_muhursuz_urun_teslim_disiplini_blogu(tmp_path):
     assert "DEVİR YÜKÜMLÜLÜĞÜ" not in metin  # hat açık — devir metni tekrarlanmaz
 
 
-def test_hook_prompt_defter_ve_temiz_durumda_sessiz(tmp_path):
-    """Mevcut sözleşme KORUNUR: defter var + temiz durum → SESSİZ
-    (test_devir_zorlayici.test_hat_ACIKSA_sessiz_kalir'ın simetriği)."""
-    _dava_klasoru_kur(tmp_path, defterli=True)
+def test_hook_prompt_hat_acik_ve_temiz_durumda_uyari_basmaz(tmp_path):
+    """Hat açık + temiz durum → hiçbir UYARI parçası akmaz
+    (test_devir_zorlayici.test_hat_ACIKSA_devir_metni_basilmaz'ın simetriği).
+
+    2026-12-01 — BİLİNÇLİ SÖZLEŞME DEĞİŞİKLİĞİ (eski ad:
+    test_hook_prompt_defter_ve_temiz_durumda_sessiz). Fikstür "defter var"ı boş dizinle
+    kuruyordu; boş dizin artık "hat kaydı açılmamış" demektir (canlı test bulgusu —
+    tests/test_hat_kaydi_acilmamis.py). Hat `--baslat` ile gerçekten açılınca rutin zincir
+    özeti akar (v0.5.9); kilit, temiz durumda UYARI basılmamasıdır."""
+    _dava_klasoru_kur(tmp_path)
+    kod, _out, err = _kos(["--baslat", "sentetik dosya", "--kok", str(tmp_path)], tmp_path)
+    assert kod == 0, err
     kod, out, _e = _kos(["--hook-prompt", "--kok", str(tmp_path)], tmp_path)
-    assert kod == 0 and out.strip() == ""
+    assert kod == 0
+    for parca in ("DEVİR YÜKÜMLÜLÜĞÜ", "OLAY DEFTERİ AÇILMAMIŞ", "BAYAT", "AĞ-İMPORT",
+                  "TESLİM-DİSİPLİNİ", "MÜHÜR-KIRIK", "SON DENETİM"):
+        assert parca not in out, f"temiz açık hatta '{parca}' basıldı: {out!r}"
 
 
 # ── (3) AĞ-İMPORT SAHA TARAMASI (_oa/araclar) ──────────────────────────────

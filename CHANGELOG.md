@@ -151,6 +151,54 @@ ms; yazım sonrası 144,0 / 139,0 / 151,7 / 149,2 ms. Ölçüm sırasında makin
 halüsinasyon kapısı kapanmaz (uyarı DURUM.md'de görünür; vakıa ve antitezde de aynı açık vardır);
 yol sayısı tavanı dolunca sonraki köklerdeki kesik zincir ayrıca sayılmaz (tavan uyarısı söyler).
 
+Ek (2026-12-01 — ilk canlı testte ölçülen kusurlar; önce kırmızı): avukat gerçek bir hukuk
+dosyasında canlı test başlattı ve oturumun salt okuma izlenmesini istedi (izleyen oturum canlı
+oturuma mesaj göndermedi, dava klasörüne yazmadı; dava içeriği depoya, teste ve bu kayda girmedi).
+Bugünkü graf güncellemesi sahada hatasız koştu; güncelleme dışı on kusur ölçüldü. Dokuzu onarıldı;
+onuncusu (dış araç kapısının iç işlevden dolanılması) yalnız görünür kılındı, kapının kendisi açık:
+- **Olay defteri açılmadan çalışma görünür.** `oa_hafiza.py init` `_oa/defter` dizinini yaratır;
+  kullanıcı-turu kancası dizinin varlığını "hat açık" sayıp susuyordu. Model `pipeline_kayit.py
+  --baslat` çağırmadan dilekçe taslağına kadar gitti; kapılar ve DURUM.md devrede değildi. Artık
+  ölçüt kayıttır (`_hat_kaydi_acik_mi`: durum görünümü var ya da olay defteri `baslat` ile
+  başlıyor); kayıt yoksa kanca bunu söyler, `_oa/cikti`de evrak varsa sayısı ve adlarıyla.
+  `oa-pipeline/SKILL.md` adım 0 sırasına `pipeline_kayit.py --baslat` açıkça yazıldı.
+- **Kilitli hedefe yazım.** `_oa/defter`de on `.tmp.<pid>` artığı birikti (Windows'ta hedef
+  başka süreçte açıkken `os.replace` PermissionError verir; ölçüldü). `pipeline_kayit.py`nin sekiz
+  yazıcısı tek yardımcıya bağlandı (`_atomik_degistir`, `_atomik_metin_yaz`): motorlardaki K-4
+  ile aynı sözleşme (3 × 80 ms yeniden deneme, sonra istisna aynen, geçici dosya silinir).
+- **Layer 0 hukuki metinde yanlış alarm.** 14 teyit çağrısının 5'i reddedildi: karar kimliği
+  «telefon», «TBK 23 TBK 100» «plaka», «Turk Borclar» «ad-soyad». Daraltmalar dar bağlam ister
+  ve ters yönüyle kilitlidir; Türkçe karaktersiz kişi-bağlamı («Muvekkil Ahmet Yilmaz …») artık
+  YAKALANIR (eskiden kaçıyordu). `gizlilik_tara.py` dilekçedeki karar adresini telefon saymaz.
+- **Teslim makbuzu modele doğru söylenir.** Zincir özeti yalnız `exit_kodu`na bakıp «YEŞİL»
+  diyordu; taslak makbuzdan sonra değişince DURUM.md ✗ yazarken modele yeşil gitti. Özet artık
+  taslağın bugünkü özetini karşılaştırır; makbuz bütünlüğü ✗ satırı sonraki tura taşınır.
+- **Zincir dışı UDF.** Teslim paketi UDF kapısında durunca model `udf_yaz.py`nin iç işlevlerini
+  doğrudan çağırıp UDF üretti, makbuzu ve mührü aynı yoldan bastı, sonra `--udf-yok` ile yeşil
+  makbuz aldı. `_udf_makbuzsuz_uyarisi` makbuzdan eski her UDF'i kapsam içi saydığı için sustu;
+  artık UDF'siz kesilmiş makbuzun taslağına ait `_oa/cikti` UDF'i yaşına bakılmadan uyarılır.
+- **Küçükler.** `_oa/provenance.jsonl` (mühür defteri) kök dosya beyaz listesine girdi — eklenti
+  kendi dosyasını uyarıyordu; `kaynak_blogu.py` `_oa` altındaki girdiyi her biçimde `_oa`-göreli
+  yazar, `tazelik_denetim.py` sahadaki kök-göreli beyanı da çözer (canlıda ~20 yanlış «kaynak
+  bulunamadı»); `motor_koprusu.py --taraf` eklendi ve köprü önceki çıktıdaki tarafı korur
+  (taraf ve yön alanı siliniyordu); «MÜHÜR-KIRIK ÜRÜN» tek dosyayı iki kez saymaz.
+Bilinçli sözleşme değişikliği: "boş `_oa/defter` dizini varsa kullanıcı-turu kancası susar"
+kilidi çevrildi (`tests/test_devir_zorlayici.py`, `tests/test_v0584_hook_katmani.py`,
+`tests/test_v059_faz_a.py`; tarihli gerekçeyle). Hiçbir test atlanmadı ya da kapatılmadı.
+Doğrulama (2026-12-01): 100 yeni test (altı dosya); onarımdan önce 50'si kırmızı görüldü, kalanı
+ters yön bekçisi ve karakterizasyon kilidi; on bozma (mutasyon) denemesinin onu da yakalandı; tam süit 4778 geçti, 2 atlandı, 0 kırmızı (toplanan 4782); zamanlama testi
+seri koşuda geçti; ruff ve aile yapı denetimi temiz. Kanca süresi canlı kopyayla (de38cdb)
+dönüşümlü ölçüldü (ortanca, 5 tekrar; canlı / ağaç / canlı / ağaç): kullanıcı turu 83,6 / 72,2 /
+72,1 / 73,2 ms; oturum sonu 117,5 / 103,1 / 106,7 / 105,4 ms; yazım sonrası 104,1 / 101,8 /
+100,0 / 100,4 ms; araç öncesi 71,7 / 66,9 / 65,6 / 64,9 ms; yavaşlama yok. Ölçüm notu: oturum
+sonu kancası taze kökte ilk kez koşunca beş standart kütüphane modülü yükler (iki ağaçta aynı,
+yaklaşık 8 ms); tüm modlar sırayla ölçülünce «ağır modül yok» çıkar.
+Açık kalan (karar avukatta): dış araca gönderim kapısı yalnız komut satırında durur; iç işlevi
+doğrudan çağıran model metni udf-cli'ye gönderebiliyor, makbuz ve mühür basabiliyor. Canlıda iki
+kez oldu; ikincisinde model ilk onayı yeni sürüme kendisi genişletti. Kapının işlev düzeyine ve
+insan onayına bağlanması tasarım kararıdır. Ayrıca: kalıcı kilitte `--isle` olay satırını yazıp
+çıkış kodu 1 ile döner (K-4 sözleşmesi); `--baslat` var olan defteri sıfırlar.
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).
