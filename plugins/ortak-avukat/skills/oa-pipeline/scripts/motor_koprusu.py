@@ -24,7 +24,8 @@ Sınır (anayasa — model kurar, script denetler): köprü motorları yalnız �
     UTF-16 üretir ve motor o dosyayı okuyamaz (JSON okunamadı, exit 1).
     Şablonu olmayan motorda (graf, kıyas) şema belgesini gösterir.
   * Motorun kendi `--iskelet` şablonuyla AYNI kalmış (doldurulmamış) girdiyi
-    doğrulatmaz — boş şablonun denetimi "motor koştu" sayılmaz.
+    doğrulatmaz — boş şablonun denetimi "motor koştu" sayılmaz. Şablonu olmayan
+    grafta karşılığı: düğümü ya da kenarı olmayan graf motora verilmez.
   * Motorun bulgusu (ispat boşluğu, açık cephe, kritik kıyas boşluğu) köprünün
     çıkışını DEĞİŞTİRMEZ: rapor aynen basılır, hüküm avukatındır.
   * Hook yolunda DEĞİLDİR (performans değişmezleri etkilenmez); alt süreç
@@ -149,6 +150,24 @@ def _sablon_mu(betik, girdi_yolu, kok):
     return sablon is not None and sablon == _json_oku(girdi_yolu)
 
 
+def _graf_boslugu(girdi_yolu):
+    """Grafın denetlenecek içeriği yoksa kısa sebep («0 düğüm» | «0 kenar»), varsa None.
+    NEDEN VAR (2026-12-01, ölçüm): hiç düğümü olmayan graf «✓ grafik_denetim (exit 0)»
+    alıyor, damgalı çıktı yazılıyor ve halüsinasyon kapısı «illiyet motoru koştu» sayıyordu.
+    Vakıa ve antitezde doldurulmamış şablon motora verilmez; grafın şablonu olmadığı için
+    aynı kuralın graftaki karşılığı budur. Okunamayan ya da sözlük olmayan girdi None döner:
+    onu motorun kendisi yargılar (DENETİM ÇÖKTÜ / şema hatası — fail-closed orada)."""
+    veri = _json_oku(girdi_yolu)
+    if not isinstance(veri, dict):
+        return None
+    dugumler, kenarlar = veri.get("dugumler", []), veri.get("kenarlar", [])
+    if isinstance(dugumler, list) and not dugumler:
+        return "0 düğüm"
+    if isinstance(kenarlar, list) and not kenarlar:
+        return "0 kenar"
+    return None
+
+
 def _sablon_yaz(betik, hedef, kok):
     """Şablonu `hedef`e UTF-8 ve atomik yazar — YALNIZ hedefte hiçbir dosya yoksa.
     Döner: True (yazıldı) | False."""
@@ -231,6 +250,12 @@ def _motor_kos(motor, kok, cikti_dizin):
     if mod == "dogrula" and _sablon_mu(betik, girdi, kok):
         return False, ("%s: girdi motorun şablonuyla AYNI — iskelet doldurulmamış (%s); "
                        "boş şablonun denetimi 'motor koştu' sayılmaz" % (damga, girdi)), girdi
+    if damga == "grafik_denetim":
+        bosluk = _graf_boslugu(girdi)
+        if bosluk:
+            return False, ("%s: graf boş (%s) — %s; boş grafın denetimi 'motor koştu' sayılmaz. "
+                           "Grafı evraka dayanarak kur ve köprüyü yeniden koş (şema: %s)"
+                           % (damga, bosluk, girdi, _sema_belgesi(sema))), girdi
     cikti = os.path.join(cikti_dizin, cikti_adi)
     try:
         once = os.stat(cikti).st_mtime_ns

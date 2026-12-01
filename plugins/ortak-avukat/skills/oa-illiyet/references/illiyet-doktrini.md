@@ -152,7 +152,7 @@ yapı hatası). Yeni değer önce buraya, sonra koda yazılır.
 | alan | kanonik değerler | not |
 |---|---|---|
 | `tip` | `gercek_kisi` · `tuzel_kisi` · `kamu` · `nesne` · `delil` · `olay` · `hak` · `karar` · `mahkeme` | `karar`/`mahkeme` (v0.5.16 G12): kanun yolu katı; köprü hesabından muaf |
-| `kategori` | `iliski` · `illiyet` | statik bağ / neden-sonuç |
+| `kategori` | `iliski` · `illiyet` | statik bağ / neden-sonuç; başka değer şema hatasıdır (exit 3) |
 | `illiyet_tipi` | `dogal` · `uygun` · `objektif_isnadiyet` | §1-2 |
 | `guc` | `dispozitif` · `guclu` · `zayif` · `tartismali` | beyansız = 0.4 ≤ tartışmalı |
 | `kesme_flag` | `medeni:mucbir_sebep` · `medeni:magdur_kusuru` · `medeni:ucuncu_kisi_kusuru` · `miras:paylastirma_kasti` · `miras:ivaz` · `ceza:izin_verilen_risk` · `ceza:kendi_tehlikesine_girme` · `ceza:hukuka_uygunluk` · `ceza:magdur_kusuru` | dal önekli (v0.5.16 G10); eski çıplak `mucbir_sebep` / `magdur_kusuru` / `ucuncu_kisi_kusuru` → `[ŞEMA UYARISI]` + `--goc` |
@@ -180,6 +180,9 @@ boşluk denetimi yap (`--json` zorunlu — bekçi okur; `--taraf`/`--kok` ile ta
   korunur, hata basılır, exit 3).
 - İlliyet kenarında `illiyet_tipi` VE `dogrulama` zorunlu (eksik → exit 3); doğrulanmamış
   illiyet null kabul edilir, sessizce teyitli sayılmaz.
+- Her kenarda `kategori` yalnız `iliski` ya da `illiyet` olabilir; başka değer şema
+  hatasıdır (exit 3). Kategori kenarın çevrim, yük ve zincir denetimine girip girmeyeceğini
+  belirler — yanlış yazılan kategori dairesel illiyeti görünmez kılar (2026-12-01 ölçümü).
 - `guc` beyan edilmezse kenar **güç beyansız** sınıfına düşer; zincir analizinde ağırlığı
   `beyan-yok = 0.4 ≤ tartışmalı` (beyan etmemek ödüllendirilmez).
 - `norm` eksikliği advisory `[ŞEMA UYARISI]`dır (saha grafları kırılmaz); norm yalnız

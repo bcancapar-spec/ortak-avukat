@@ -3468,6 +3468,14 @@ def _graf_yapisal_bosluk_uyarisi(kok):
                             "atlanan kapı (grafik_denetim.py'yi onarıp yeniden koş)")
         for h in (m.get("sema_hatalari") or []):
             uyarilar.append(f"{ad}: şema hatası — {h}")
+        # NEDEN VAR (2026-12-01): `[ŞEMA UYARISI]` satırları (bilinmeyen alan, kanonik-dışı
+        # değer, 0 illiyet kenarı) yalnız motorun ekranına basılıyordu; bu hat onları
+        # okumadığı için avukat DURUM.md'de görmüyordu. Biçimsiz alan satır üretmez (bekçi
+        # advisory renderer'dır, ASLA fırlatmaz).
+        ham_uyarilar = m.get("sema_uyarilari")
+        for u in (ham_uyarilar if isinstance(ham_uyarilar, list) else []):
+            if isinstance(u, str) and u:
+                uyarilar.append(f"{ad}: şema uyarısı — {u}")
         for k in (m.get("desteksiz_kenarlar") or []):
             if isinstance(k, dict):
                 uyarilar.append(f"{ad}: desteksiz kenar {k.get('kaynak')}→"

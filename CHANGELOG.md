@@ -116,6 +116,41 @@ süresi canlı kopyayla (021b91d) aynı makinede art arda ölçüldü (ortanca; 
 kullanıcı turu 85,8 / 84,4 / 80,7 ms; oturum sonu 122,5 / 117,5 / 153,9 ms; yazım sonrası
 116,4 / 121,3 / 125,0 ms; fark ölçüm gürültüsü içindedir, yavaşlama yoktur.
 
+Ek (2026-12-01 — illiyet grafında zincir derinliği ve sessiz boşluk; önce kırmızı): Semantica'nın
+v0.6.7 sonrası sürümleri değişiklik günlüğünden okundu (v0.6.8, v0.7.0 ve yayımlanmamış bölüm);
+alınacak kod çıkmadı, ama orada düzeltilen iki hata sınıfı («ilk N sonuçla yetinme», «başarı dedi,
+boş yazdı») bizim graf motoruna karşı tutulunca üç kusur ölçüldü (hepsi kurgusal veriyle):
+
+- Zincir güven analizi her yolu 12 halkada kesiyor ve bunu söylemiyordu. Zayıf bağı sonda olan 15
+  halkalı zincir «12 halka · güven 0,282 · en zayıf halka güçlü ilk bağ» diye raporlanıyordu;
+  doğrusu 15 halka · 0,092 · tartışmalı son bağdır. Arama kökten ilerlediği için kaybolan kısım hep
+  zincirin sonuydu. Sınır artık 200 halkadır; aşılırsa zincir «kesik» işareti taşır ve uyarı hem
+  raporda hem denetim çıktısında görünür. 12 halkayı aşmayan grafın çıktısı bayt bayt aynıdır.
+- Üç kenarlı dairesel grafta `kategori` alanına «illiyet» yerine «nedensellik» yazılınca motor
+  exit 0 veriyor, çevrim görülmüyor ve graf kapısı açılıyordu. Kanonik-dışı kategori artık şema
+  hatasıdır (exit 3). v0.5.9'un «sözlük denetimi yalnız uyarır» sözleşmesi yalnız bu alan için
+  bilinçli değişti: kategori kenarın illiyet hesabına girip girmeyeceğini belirler, tanınmayan
+  değer sert kapıyı (v0.5.16, avukat kararı #1) devre dışı bırakıyordu. Diğer sözlük uyarıları
+  advisory kalır.
+- `[ŞEMA UYARISI]` satırları yalnız ekrana basılıyor, denetim çıktısına girmediği için DURUM.md'ye
+  ulaşmıyordu. Artık çıktıdaki `sema_uyarilari` listesindedir ve DURUM.md'de «şema uyarısı» diye
+  görünür. Hiç düğümü ya da kenarı olmayan graf köprüde «motor koştu» sayılıyordu; köprü artık boş
+  grafı motora vermez (vakıa ve antitezdeki «doldurulmamış şablon» kuralının graftaki karşılığı).
+
+14 yeni test, 13'ü onarımdan önce kırmızı görüldü (biri dolu grafın köprüden geçtiğini kilitleyen
+bekçidir); sınır değeri ve kategori denetimi beş mutasyonla sınandı, beşi de yakalandı. Bilinçli
+güncellenen kilitler: denetim çıktısının anahtar seti (`tests/test_grafik_denetim.py`,
+`tests/test_v0516_A.py`, `tests/test_v059_saf_semasi.py`) ve `test_v059_saf_semasi.py`deki kategori
+testi (exit 0 → exit 3). Süit: 4680 geçti, 1 atlandı, 0 kırmızı (toplanan 4682); zamanlama testi
+seri koşuda geçti; ruff ve aile yapı denetimi temiz; kanca sıcak yolunda ağır modül yok. Kanca
+süresi canlı kopyayla (021b91d) aynı makinede dönüşümlü ölçüldü (ortanca; canlı / ağaç / canlı /
+ağaç): kullanıcı turu 132,1 / 104,2 / 102,4 / 93,8 ms; oturum sonu 138,3 / 121,2 / 142,3 / 138,6
+ms; yazım sonrası 144,0 / 139,0 / 151,7 / 149,2 ms. Ölçüm sırasında makinede arka plan yükü vardı
+(mutlak sayılar önceki kayıtlardan yüksektir); çalışma ağacı hiçbir kancada canlı kopyadan yavaş
+çıkmadı. Açık kalan: motoru köprüsüz, doğrudan boş grafla koşturan damgalı çıktı üretir ve
+halüsinasyon kapısı kapanmaz (uyarı DURUM.md'de görünür; vakıa ve antitezde de aynı açık vardır);
+yol sayısı tavanı dolunca sonraki köklerdeki kesik zincir ayrıca sayılmaz (tavan uyarısı söyler).
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).

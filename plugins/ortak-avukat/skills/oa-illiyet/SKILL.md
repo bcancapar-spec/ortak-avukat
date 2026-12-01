@@ -132,14 +132,17 @@ python scripts/grafik_denetim.py --goc _oa/cikti/01-illiyet-graf.json --dal mede
 | exit 0 | temiz — şema hatası yok, çevrim yok | `cikis_kodu: 0`, `blok_sinifi: []` |
 | exit 1 | kullanım hatası (argüman yok) | — |
 | exit 2 | **DENETİM ÇÖKTÜ** (dosya yok / bozuk JSON / beklenmeyen istisna) — stdout `DENETİM ÇÖKTÜ: <sınıf>: <mesaj>` | `denetim_coktu: true`, `hata`, `cikis_kodu: 2` |
-| exit 3 | **çevrim VEYA şema hatası** var — temizlenmeden pipeline ilerlemez (şema: eksik id/tip/usul_rolu, mükerrer id, illiyet kenarında `illiyet_tipi`/`dogrulama`, `kanun_yolu` kenarında `sonuc`) | `cikis_kodu: 3`, `blok_sinifi: ["sema" \| "cevrim"]` |
+| exit 3 | **çevrim VEYA şema hatası** var — temizlenmeden pipeline ilerlemez (şema: eksik id/tip/usul_rolu, mükerrer id, kanonik-dışı `kategori`, illiyet kenarında `illiyet_tipi`/`dogrulama`, `kanun_yolu` kenarında `sonuc`) | `cikis_kodu: 3`, `blok_sinifi: ["sema" \| "cevrim"]` |
 
 `--goc` alt komutu: 0 tamam · 1 eksik argüman · 2 `GÖÇ ÇÖKTÜ` (çıktı yazılmaz).
 Exit 2/3 durdurur; 0 dışındaki her kod avukata görünür (sessiz yeşil yok).
-`[ŞEMA UYARISI]` satırları (eski çıplak `kesme_flag`, karar-dışı uçlu `kanun_yolu`,
-kanonik-dışı `sonuc`) advisory'dir — exit'i değiştirmez.
+`[ŞEMA UYARISI]` satırları (bilinmeyen alan adı, eski çıplak `kesme_flag`, karar-dışı
+uçlu `kanun_yolu`, kanonik-dışı `tip`/`guc`/`dogrulama`/`sonuc`, 0 illiyet kenarı)
+advisory'dir — exit'i değiştirmez; aynı dizeler JSON `sema_uyarilari` listesine de
+yazılır ve DURUM.md'de «şema uyarısı» diye görünür. Kanonik-dışı `kategori` advisory
+DEĞİLDİR (şema hatası, exit 3): kenarı illiyet hesabının dışına atar.
 `--json` alanları (bekçi sözleşmesi, adlar birebir): `arac="grafik_denetim"`,
-`sema_hatalari`, `cevrimler`, `denetim_coktu`, `cikis_kodu`, `blok_sinifi`,
+`sema_hatalari`, `sema_uyarilari`, `cevrimler`, `denetim_coktu`, `cikis_kodu`, `blok_sinifi`,
 `yetim_dugumler`, `baglanmamis_deliller`, `desteksiz_kenarlar`,
 `guc_beyansiz_kenarlar`, `kopru_dugumler[].etiket`,
 `kesme_adaylari[].{kesme_flag, dal, not}`, `yuk_tasiyan_kenarlar`, `zincirler`,
@@ -168,9 +171,19 @@ arar, `==` ile değil. **İkinci not biçimi (K-3):** bir kaynak okunamazsa
 `PermissionError` verirse 3 kısa yeniden deneme (toplam <300 ms), sonra istisna
 aynen — çökme kaydı dahil.
 
+**2026-12-01 — zincir derinliği ve sessiz boşluk (ölçülen üç kusurun onarımı):**
+§8 eskiden her zinciri 12 halkada kesiyor ve bunu söylemiyordu; kesilen kısım hep
+zincirin sonuydu (tazminatta zararın kapsamı, cezada neticeye en yakın bağ). Sınır
+artık 200 halkadır; aşılırsa zincir `kesik: true` taşır (anahtar yalnız kesik zincirde
+vardır) ve `zincir_uyarisi` `"zincir derinlik sınırı aşıldı — kesik zincirde güven ve
+en zayıf halka tam değil"` metnini içerir. Kanonik-dışı `kategori` şema hatasıdır:
+dairesel bir grafta kategori yanlış yazılınca çevrim görülmüyor, graf kapısı
+açılıyordu. Advisory uyarılar JSON'a (`sema_uyarilari`) ve DURUM.md'ye taşınır.
+
 Script şunları kesin tespit eder ve raporlar:
 - **Şema hatası (exit 3)** — eksik `id`/`tip`/`usul_rolu`, **mükerrer düğüm id**
-  (ilk kayıt korunur, hata basılır), tanımsız kaynak/hedef, illiyet kenarında
+  (ilk kayıt korunur, hata basılır), tanımsız kaynak/hedef, **kanonik-dışı
+  `kategori`** (`iliski | illiyet` dışındaki her değer), illiyet kenarında
   eksik `illiyet_tipi` **ve eksik `dogrulama`** (v0.5.16: doğrulanmamış
   illiyet sessizce teyitli sayılamaz). `norm` eksikliği `[ŞEMA UYARISI]`
   (advisory) — saha grafları kırılmaz ama Mevzuat MCP teyitli norm istenir.

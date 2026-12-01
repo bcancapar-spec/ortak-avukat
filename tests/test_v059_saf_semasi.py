@@ -17,6 +17,17 @@ Yeni sözleşme (ADVISORY — bloklamaz):
 
 Yerli not: bu ağacın fikstürlerinde `dogrulama: "delil"` yerleşiktir
 (karakterizasyon kilidi) → kabul kümesindedir, uyarı ÜRETMEZ.
+
+2026-12-01 — İKİ BİLİNÇLİ SÖZLEŞME DEĞİŞİKLİĞİ (ölçüm ve gerekçe:
+tests/test_graf_sessiz_bosluk.py):
+* Kanonik-dışı `kategori` artık advisory DEĞİL, şema hatasıdır (exit 3).
+  Üç kenarlı dairesel grafta kategori «nedensellik» yazılınca hiçbir kenar
+  illiyet sayılmıyor, çevrim görülmüyor ve graf kapısı exit 0 ile açılıyordu.
+  Bu dosyadaki diğer sözlük uyarıları (bilinmeyen alan, kanonik-dışı tip /
+  illiyet_tipi / guc / kesme_flag, 0 kenar, 0 illiyet kenarı) advisory kalır.
+* «JSON anahtar seti SABİT kalır» kuralı korunur ama uyarılar artık JSON'da
+  da vardır: tek ve her koşuda bulunan `sema_uyarilari` listesine yazılır
+  (eskiden yalnız ekrandaydı, DURUM.md hattına ulaşmıyordu).
 """
 import json
 import pathlib
@@ -73,7 +84,10 @@ def _kanonik_temiz_graf():
 # ── NEGATİF 1: denetim raporundaki birebir senaryo — yanlış alan adı +
 #    kanonik-dışı kategori → uyarı + açıklanabilir boşluk + sahte-yeşil teşhiri ──
 
-def test_yanlis_alan_ve_kanonik_disi_kategori_uyarilir_exit0(tmp_path):
+def test_yanlis_alan_uyarilir_kanonik_disi_kategori_bloklar(tmp_path):
+    """2026-12-01 (bilinçli): eski ad `..._uyarilir_exit0` idi ve exit 0
+    bekliyordu. Bilinmeyen alan hâlâ advisory'dir; kanonik-dışı kategori ise
+    şema hatasıdır (exit 3) — gerekçe modül başlığında."""
     graf = {
         "dugumler": [
             {"id": "A", "tip": "olay", "ad": "Olay A"},
@@ -88,12 +102,14 @@ def test_yanlis_alan_ve_kanonik_disi_kategori_uyarilir_exit0(tmp_path):
     }
     kod, out, err = _cli(_graf_yaz(tmp_path, graf))
 
-    assert kod == 0, f"advisory bloklamaz — exit 0 beklenir; stderr:\n{err}"
-    # bilinmeyen alan + yakın-eşleşme önerisi
+    assert kod == 3, f"kanonik-dışı kategori şema hatasıdır — exit 3 beklenir; stderr:\n{err}"
+    assert "[KAPI: exit 3]" in out
+    # bilinmeyen alan + yakın-eşleşme önerisi (advisory — tek başına bloklamaz)
     assert "bilinmeyen alan: 'delil'" in out
     assert "dayanak_delil" in out
-    # kanonik-dışı enum değeri + kanonik küme
-    assert "kanonik-dışı kategori: 'fiil-netice'" in out
+    # kanonik-dışı kategori + kanonik küme: §1'de ✗ satırı, tek kez
+    assert out.count("kanonik-dışı kategori: 'fiil-netice'") == 1
+    assert "✗ Kenar #0: kanonik-dışı kategori: 'fiil-netice'" in out
     assert "iliski | illiyet" in out
     # açıklanabilir boşluk: 0 illiyet kenarı sessiz geçilmez
     assert "0 'illiyet' kategorili kenar" in out
@@ -210,17 +226,24 @@ def test_uyarili_grafta_json_anahtar_seti_sabit_kalir(tmp_path):
             {"id": "B", "tip": "olay", "ad": "Olay B"},
         ],
         "kenarlar": [
-            {"kaynak": "A", "hedef": "B", "kategori": "fiil-netice",
-             "tur": "sebep", "delil": ["x"]},
+            # 2026-12-01: kategori eskiden `fiil-netice` idi; kanonik-dışı kategori
+            # artık şema hatası olduğundan bu test advisory bir kusurla sürer
+            # (bilinmeyen alan `delil`) — sınadığı şey değişmedi: UYARILI grafta
+            # anahtar seti, uyarısız grafınkiyle aynıdır.
+            {"kaynak": "A", "hedef": "B", "kategori": "illiyet",
+             "tur": "sebep", "illiyet_tipi": "dogal", "dogrulama": "teyitli",
+             "delil": ["x"]},
         ],
     }
     json_yol = tmp_path / "sonuc.json"
     kod, out, err = _cli(_graf_yaz(tmp_path, graf), "--json", json_yol)
 
     assert kod == 0
+    assert UYARI in out
     sonuc = json.loads(json_yol.read_text(encoding="utf-8"))
-    # test_grafik_denetim.py ile aynı kilit: uyarılar JSON'a anahtar EKLEMEZ
+    # test_grafik_denetim.py ile aynı kilit: uyarı ÇIKMASI anahtar seti değiştirmez
     # (v0.5.16/A: bekçi sözleşmesi alanları eklendi — uyarılar değil, kapı)
+    assert sonuc["sema_uyarilari"], "uyarılar tek sabit anahtarın içine yazılır"
     assert set(sonuc) == {
         "arac", "ozet", "sema_hatalari", "yetim_dugumler", "desteksiz_kenarlar",
         "kopru_dugumler", "cevrimler", "kesme_adaylari", "yuk_tasiyan_kenarlar",
@@ -232,4 +255,6 @@ def test_uyarili_grafta_json_anahtar_seti_sabit_kalir(tmp_path):
         # v0.5.18 (S1 / B-1(a) — BİLİNÇLİ genişletme): kaynak beyanı — uyarı
         # değil, sözleşme (tazelik_denetim okur); bkz. test_v0518_uretici_kaynaklar.py
         "kaynaklar", "kaynaklar_notu",
+        # 2026-12-01 (BİLİNÇLİ genişletme): uyarıların JSON'daki tek ve sabit yeri
+        "sema_uyarilari",
     }

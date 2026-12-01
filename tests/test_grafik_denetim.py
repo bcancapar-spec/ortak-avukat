@@ -60,6 +60,10 @@ JSON_ANAHTARLARI = {
     # sha8) — zincirleme tepki; tazelik_denetim okur. Ayrıntı:
     # tests/test_v0518_uretici_kaynaklar.py.
     "kaynaklar", "kaynaklar_notu",
+    # 2026-12-01 (BİLİNÇLİ genişletme): rapor başındaki `[ŞEMA UYARISI]` satırları
+    # yalnız ekrana basılıyor, DURUM.md hattına ulaşmıyordu. Ayrıntı:
+    # tests/test_graf_sessiz_bosluk.py.
+    "sema_uyarilari",
 }
 KENAR_REF_ANAHTARLARI = {
     "index", "kaynak", "hedef", "kategori", "tur", "dayanak_delil", "dogrulama",

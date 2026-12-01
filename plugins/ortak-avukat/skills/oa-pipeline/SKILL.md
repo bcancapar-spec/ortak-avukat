@@ -351,7 +351,8 @@ vakıa ve antitez için motorun kendi şablonunu `_oa/cikti/04-vakia.json` ve
 `_oa/cikti/06-antitez-matris.json` adıyla UTF-8 yazar — evraka dayanarak doldur,
 köprüyü yeniden koş (doldurulmamış şablon doğrulatılmaz). Graf
 (`_oa/cikti/01-illiyet-graf.json`) ve kıyas (`_oa/cikti/05-kiyas.json`) için
-şema parçaların referansındadır. Motorun BULGUSU (ispat boşluğu, açık cephe,
+şema parçaların referansındadır; düğümü ya da kenarı olmayan graf da motora
+verilmez (boş grafın denetimi «motor koştu» sayılmaz). Motorun BULGUSU (ispat boşluğu, açık cephe,
 kritik kıyas boşluğu) kapıyı kapatmaz — dilekçe o bulguları okuyarak yazılır,
 hüküm avukatındır. Bilinçli geçiş yalnız gerekçeli AVUKAT şerhiyle:
 `--serh "<gerekçe ≥30 kr>" --serh-kapi halusinasyon --serh-onay avukat` (gerekçe

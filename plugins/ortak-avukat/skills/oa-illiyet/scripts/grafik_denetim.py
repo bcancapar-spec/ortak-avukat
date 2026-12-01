@@ -247,6 +247,8 @@ def sozluk_uyarilari(dugumler, kenarlar):
                 uyarilar.append(f"{etiket}: bilinmeyen alan: '{alan}'"
                                 f"{_oneri(alan, bilinen_alanlar)}")
         for alan, kume in KANONIK.items():
+            if alan == "kategori":
+                continue      # kanonik-dışı kategori şema HATASIDIR (dogrula_sema) — iki kez yazılmaz
             deger = kayit.get(alan)
             if isinstance(deger, str) and deger not in kume:
                 if alan == "kesme_flag" and deger in ESKI_KESME_FLAGLAR:
@@ -395,7 +397,15 @@ def dogrula_sema(dugumler, kenarlar):
     """Şema bütünlüğü — eksik zorunlu alan = hata (UYAP/Anthropic output_schema mantığı).
     G3 (v0.5.16/A): illiyet kenarında `dogrulama` ZORUNLU — doğrulanmamış
     illiyet 'null' kabul edilir (SKILL.md anayasal süzgeç); beyansız kenar
-    sessizce teyitli sayılamaz."""
+    sessizce teyitli sayılamaz.
+    KATEGORİ (2026-12-01, ölçüm): kanonik-dışı `kategori` şema HATASIDIR.
+    v0.5.9'da yalnız uyarıydı; üç kenarlı DAİRESEL grafta kategori «illiyet»
+    yerine «nedensellik» yazılınca hiçbir kenar illiyet sayılmıyor, çevrim
+    listesi boş kalıyor ve graf kapısı exit 0 ile açılıyordu. Kategori kenarın
+    illiyet hesabına girip girmeyeceğini belirleyen yönlendirme alanıdır;
+    tanınmayan değer eksik alanla aynı sonucu doğurur (kenar denetlenemez),
+    eksik alan zaten hatadır. Diğer sözlük uyarıları advisory kalır —
+    onlar bir denetim katmanını devre dışı bırakmaz."""
     hatalar = []
     for kid, d in dugumler.items():
         if "tip" not in d:
@@ -406,6 +416,14 @@ def dogrula_sema(dugumler, kenarlar):
         for alan in ("kaynak", "hedef", "kategori", "tur"):
             if alan not in k:
                 hatalar.append(f"Kenar #{i}: '{alan}' eksik")
+        if "kategori" in k:
+            kategori = k["kategori"]
+            if not (isinstance(kategori, str) and kategori in KANONIK["kategori"]):
+                hatalar.append(
+                    f"Kenar #{i}: kanonik-dışı kategori: '{kategori}'"
+                    f"{_oneri(kategori, KANONIK['kategori'])}"
+                    f" (kanonik: {' | '.join(sorted(KANONIK['kategori']))}) — kenarın "
+                    "illiyet hesabına girip girmeyeceği belirsiz")
         if k.get("kaynak") not in dugumler:
             hatalar.append(f"Kenar #{i}: kaynak '{k.get('kaynak')}' tanımsız düğüm")
         if k.get("hedef") not in dugumler:
@@ -1065,8 +1083,24 @@ GUC_VARSAYILAN = 0.4
 # (DURUM.md hattı) bu dizeyi `zincir_uyarisi` içinde arar.
 ZINCIR_TAVAN_UYARISI = "zincir tavanı aşıldı — en zayıf halka listesi tam değil"
 
+# NEDEN VAR (2026-12-01, ölçüm): derinlik sınırı 12 idi ve aşıldığını söyleyen
+# tek satır yoktu — B-10 yol SAYISI tavanını görünür kılmış, derinlik tavanı
+# kaçmıştı. Zayıf bağı sonda olan 15 halkalı zincir "12 halka · güven 0,282 ·
+# en zayıf halka güçlü ilk bağ" diye raporlanıyordu; doğrusu 15 halka · 0,092 ·
+# tartışmalı son bağdır. Arama kökten ilerlediği için kesilen kısım HEP
+# zincirin sonudur: tazminatta zararın kapsamı ve yoksun kalınan kâr, cezada
+# neticeye en yakın bağ — çekişmenin olduğu yer. Sınır artık gerçekçi her
+# zinciri kapsar (200 = çevrim sayımındaki düğüm tavanıyla aynı ölçek; 5.000
+# düğümlük doğrusal grafta maliyeti sınırlar). Yine de aşılırsa zincir
+# `kesik: true` taşır ve aşağıdaki metin `zincir_uyarisi`ne girer (metin
+# sözleşmedir: tests/test_zincir_analizi.py). `kesik` anahtarı YALNIZ kesik
+# zincirde vardır — sınırın altındaki çıktı bayt bayt eskisiyle aynıdır.
+ZINCIR_DERINLIK_TAVANI = 200
+ZINCIR_DERINLIK_UYARISI = ("zincir derinlik sınırı aşıldı — kesik zincirde güven ve "
+                           "en zayıf halka tam değil")
 
-def zincir_analizi_tam(dugumler, kenarlar, en_cok=10, derinlik=12):
+
+def zincir_analizi_ayrintili(dugumler, kenarlar, en_cok=10, derinlik=ZINCIR_DERINLIK_TAVANI):
     """v0.5.8 P3 — İLLİYET ZİNCİRİ GÜVEN ANALİZİ (semantica confidence_decay +
     weakest_link deseninin devşirmesi; anayasa m.0 devşirme protokolü, Can
     kararı 2026-08-12). Her maksimal illiyet yolunda kenar ağırlıklarının
@@ -1075,9 +1109,13 @@ def zincir_analizi_tam(dugumler, kenarlar, en_cok=10, derinlik=12):
     oa-antitez beslemesi). Ağırlık `guc` alanından türetilir; hukuki niteleme
     değildir, YAPISAL kırılganlık sinyalidir. ADVISORY — hiçbir şeyi bloklamaz.
     G6: DFS özyinelemesiz + açık derinlik sınırı (derinlik).
-    v0.5.18 (B-10): `(zincirler, tavan_asildi)` döner — ikinci öğe, yol
-    sayımının `en_cok*5` tavanında yarıda kesildiğini (kalan iş varken
-    durulduğunu) söyler; §8 ve JSON `zincir_uyarisi` bunu görünür kılar."""
+    v0.5.18 (B-10): ikinci öğe (`tavan_asildi`), yol sayımının `en_cok*5`
+    tavanında yarıda kesildiğini (kalan iş varken durulduğunu) söyler; §8 ve
+    JSON `zincir_uyarisi` bunu görünür kılar.
+    Döner: `(zincirler, tavan_asildi, kesik_sayisi)` — üçüncü öğe, derinlik
+    sınırında gidilecek düğüm kalmışken bırakılan zincir sayısıdır (yalnız
+    listeye giren ilk `en_cok` değil, BULUNAN bütün zincirler sayılır; kesik
+    bir zincir sıralamada geride kalsa da sessizce kaybolmaz)."""
     ill = [k for k in kenarlar if _illiyet_kenar_mi(k)]
     giden = {}
     for k in ill:
@@ -1092,6 +1130,7 @@ def zincir_analizi_tam(dugumler, kenarlar, en_cok=10, derinlik=12):
         while yigin and len(zincirler) < tavan:
             dugum, yol, gorulen = yigin.pop()
             devam = False
+            kesik = False
             if len(yol) < derinlik:
                 for k in reversed(giden.get(dugum, [])):
                     h = k.get("hedef")
@@ -1099,20 +1138,25 @@ def zincir_analizi_tam(dugumler, kenarlar, en_cok=10, derinlik=12):
                         continue
                     devam = True
                     yigin.append((h, yol + [k], gorulen | {h}))
+            else:
+                # Sınırda durduk: gidilecek YENİ düğüm varsa zincir kesiktir;
+                # yoksa zincir tam sınır boyundadır (kesik DEĞİL — yanlış alarm yasağı).
+                kesik = any(k.get("hedef") not in gorulen for k in giden.get(dugum, []))
             if not devam and yol:
-                zincirler.append(yol)
+                zincirler.append((yol, kesik))
         if yigin:                 # tavan doldu, yığında işlenmemiş yol kaldı → KISMİ sayım
             tavan_asildi = True
 
     sonuc = []
-    for yol in zincirler:
+    kesik_sayisi = 0
+    for yol, kesik in zincirler:
         guven, zayif, zayif_w = 1.0, None, None
         for k in yol:
             w = GUC_AGIRLIK.get(k.get("guc"), GUC_VARSAYILAN)
             guven *= w
             if zayif_w is None or w < zayif_w:
                 zayif, zayif_w = k, w
-        sonuc.append({
+        kayit = {
             "yol": [yol[0].get("kaynak")] + [k.get("hedef") for k in yol],
             "halka": len(yol),
             "guven": round(guven, 3),
@@ -1121,12 +1165,24 @@ def zincir_analizi_tam(dugumler, kenarlar, en_cok=10, derinlik=12):
                          "tur": zayif.get("tur"),
                          "guc": zayif.get("guc") or "beyan-yok",
                          "agirlik": zayif_w} if zayif else None,
-        })
+        }
+        if kesik:
+            kayit["kesik"] = True
+            kesik_sayisi += 1
+        sonuc.append(kayit)
     sonuc.sort(key=lambda z: (z["guven"], -z["halka"]))  # en kırılgan önce
-    return sonuc[:en_cok], tavan_asildi
+    return sonuc[:en_cok], tavan_asildi, kesik_sayisi
 
 
-def zincir_analizi(dugumler, kenarlar, en_cok=10, derinlik=12):
+def zincir_analizi_tam(dugumler, kenarlar, en_cok=10, derinlik=ZINCIR_DERINLIK_TAVANI):
+    """Geriye uyumlu sarmal (v0.5.18 B-10 sözleşmesi): `(zincirler, tavan_asildi)`.
+    Kesik zincir sayısı için `zincir_analizi_ayrintili`."""
+    zincirler, tavan_asildi, _kesik = zincir_analizi_ayrintili(
+        dugumler, kenarlar, en_cok=en_cok, derinlik=derinlik)
+    return zincirler, tavan_asildi
+
+
+def zincir_analizi(dugumler, kenarlar, en_cok=10, derinlik=ZINCIR_DERINLIK_TAVANI):
     """Geriye uyumlu sarmal — yalnız zincir listesi (tests/test_zincir_analizi.py,
     test_v0516_A.py karakterizasyonu). Tavan bayrağı için `zincir_analizi_tam`."""
     return zincir_analizi_tam(dugumler, kenarlar, en_cok=en_cok, derinlik=derinlik)[0]
@@ -1147,14 +1203,21 @@ def _kesme_ref(dugumler, i, k):
 
 def json_sonuc(dugumler, kenarlar, hatalar, yetim, dk, kopru, cevrimler, kesme, yuk,
                baglanmamis=(), guc_beyansiz=(), cikis_kodu=0, blok_sinifi=(),
-               taraf=None, yon=None, kanun_yolu=()):
+               taraf=None, yon=None, kanun_yolu=(), sema_uyarilari=()):
     """Denetim sonucunu makine-okur sözlük olarak topla (çapraz-denetçi / B
     grubu bekçisi bunu okur). JSON SÖZLEŞMESİ (alan adları BİREBİR):
     arac="grafik_denetim" sabit; cevrimler, sema_hatalari, denetim_coktu,
     cikis_kodu, blok_sinifi, baglanmamis_deliller, guc_beyansiz_kenarlar,
     kopru_dugumler[].etiket; A-2: taraf, yon ("kur"|"curut"|null),
-    kanun_yolu_zinciri, kesme_adaylari[].{kesme_flag,dal,not}; eski alanlar korunur."""
+    kanun_yolu_zinciri, kesme_adaylari[].{kesme_flag,dal,not}; eski alanlar korunur.
+    `sema_uyarilari` (2026-12-01): rapor başındaki `[ŞEMA UYARISI]` satırlarının
+    AYNI dizeleri (bilinmeyen alan, kanonik-dışı değer, kanun yolu ucu, 0 kenar /
+    0 illiyet kenarı). NEDEN VAR: bu satırlar yalnız ekrana basılıyordu — JSON'a
+    girmediği için DURUM.md hattına, yani avukata ulaşmıyordu. Temiz grafta boş
+    liste; anahtar her koşuda vardır. `norm` eksikliği bu listeye GİRMEZ (kenar
+    başına bir satırdır; §1'de kalır)."""
     return {
+        "sema_uyarilari": list(sema_uyarilari),
         "taraf": taraf,
         "yon": yon,
         "kanun_yolu_zinciri": [dict(z) for z in kanun_yolu],
@@ -1368,7 +1431,7 @@ def _rapor_govde(yol, json_yol=None, zincir=True, taraf=None, kok=None):
         print("### 8. ZİNCİR GÜVEN ANALİZİ (v0.5.8 P3 — → oa-antitez/oa-strateji)")
         illiyet_var = any(k.get("kategori") == ILLIYET_KATEGORI for k in kenarlar)
         kokler = _illiyet_kokler(kenarlar)
-        zincirler, tavan_asildi = zincir_analizi_tam(dugumler, kenarlar)
+        zincirler, tavan_asildi, kesik_sayisi = zincir_analizi_ayrintili(dugumler, kenarlar)
         uyarilar8 = []
         if illiyet_var and not kokler:           # G2: köksüz graf
             uyarilar8.append("çevrim nedeniyle kök yok — zincir güven analizi "
@@ -1382,12 +1445,17 @@ def _rapor_govde(yol, json_yol=None, zincir=True, taraf=None, kok=None):
             uyarilar8.append(ZINCIR_TAVAN_UYARISI)
             print(f"  ⚠ {ZINCIR_TAVAN_UYARISI} (yol sayımı tavanda kesildi; aşağıdaki "
                   f"{len(zincirler)} zincir KISMİ kümenin en kırılganlarıdır)")
+        if kesik_sayisi:                         # derinlik sınırı sessiz kalmaz
+            uyarilar8.append(ZINCIR_DERINLIK_UYARISI)
+            print(f"  ⚠ {ZINCIR_DERINLIK_UYARISI} ({kesik_sayisi} zincir "
+                  f"{ZINCIR_DERINLIK_TAVANI} halkada kesildi)")
         # Birden çok uyarı tek alanda " · " ile birleşir (JSON `zincir_uyarisi` str|null kalır).
         zincir_uyarisi = " · ".join(uyarilar8) if uyarilar8 else None
         if zincirler:
             for z in zincirler:
                 adlar = " → ".join(_ad(dugumler, x) for x in z["yol"])
-                print(f"  ◆ [{z['guven']}] {adlar}  ({z['halka']} halka)")
+                kesik_notu = " — KESİK: devamı analiz edilmedi" if z.get("kesik") else ""
+                print(f"  ◆ [{z['guven']}] {adlar}  ({z['halka']} halka{kesik_notu})")
                 ez = z["en_zayif"]
                 if ez:
                     ez_tavsiye = ("→ karşı tarafın EN ZAYIF halkası; saldırı buraya "
@@ -1434,7 +1502,7 @@ def _rapor_govde(yol, json_yol=None, zincir=True, taraf=None, kok=None):
                            cevrimler, kesme, yuk, baglanmamis=baglanmamis,
                            guc_beyansiz=guc_beyansiz, cikis_kodu=cikis_kodu,
                            blok_sinifi=blok_sinifi, taraf=taraf, yon=yon,
-                           kanun_yolu=kanun_yolu)
+                           kanun_yolu=kanun_yolu, sema_uyarilari=uyarilar)
         sonuc["girdi"] = yol                                   # B-11: komut satırının yankısı (geriye uyum)
         sonuc["kaynaklar"], sonuc["kaynaklar_notu"] = kaynak_beyani(yol)   # v0.5.18 S1
         sonuc["zincir_uyarisi"] = zincir_uyarisi

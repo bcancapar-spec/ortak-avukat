@@ -520,6 +520,9 @@ JSON_ANAHTARLARI = {
     # sha8) — zincirleme tepki; tazelik_denetim okur. Ayrıntı:
     # tests/test_v0518_uretici_kaynaklar.py.
     "kaynaklar", "kaynaklar_notu",
+    # 2026-12-01 (BİLİNÇLİ genişletme): `[ŞEMA UYARISI]` satırları JSON'a —
+    # ayrıntı: tests/test_graf_sessiz_bosluk.py.
+    "sema_uyarilari",
 }
 
 
