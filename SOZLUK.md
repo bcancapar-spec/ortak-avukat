@@ -37,7 +37,7 @@ gerçeklik sağlar.
 ## Sistemin çalışma düzeni
 
 **Skill / parça:** Sistemin bir yeteneği (ör. süre hesabı, antitez, teslim
-denetimi). Yirmi parça, tek bir kıdemli meslektaşın yetenekleri gibi birlikte
+denetimi). Yirmi bir parça, tek bir kıdemli meslektaşın yetenekleri gibi birlikte
 çalışır; ayrı programlar değildir.
 
 **Eklenti (plugin) / Marketplace:** Eklenti, skill setinin Claude Code'a

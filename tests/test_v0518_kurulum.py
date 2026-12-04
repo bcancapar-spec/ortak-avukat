@@ -190,7 +190,7 @@ def test_python_eskiyse_eksik_314_onerilir(mod, monkeypatch):
 def test_eklenti_butunlugu_depoda_tamam(mod):
     a = _adim(mod.denetle(), "eklenti")
     assert a["durum"] == "TAMAM", a
-    assert "20 parça" in a["ayrinti"] and "kanca olayı" in a["ayrinti"]
+    assert "21 parça" in a["ayrinti"] and "kanca olayı" in a["ayrinti"]
 
 
 def test_yetim_surum_klasorunden_kosulursa_eksik(mod, tmp_path):

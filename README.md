@@ -15,11 +15,11 @@
 > dil modelleri OLASILIK ile çalışır, akıl ve zekâ ile değil. Gerçek davalarda
 > test edilmektedir.
 
-**Sürüm:** 0.6.0 · **Yazar:** Av. Bayram Can Çapar · **20 skill** (çekirdek + 19 `oa-*` parça) · **[Güncelleme notları](#güncelleme-notları)** · **[Hukukçular için sözlük](SOZLUK.md)**
+**Sürüm:** 0.6.0 · **Yazar:** Av. Bayram Can Çapar · **21 skill** (çekirdek + 20 `oa-*` parça) · **[Güncelleme notları](#güncelleme-notları)** · **[Hukukçular için sözlük](SOZLUK.md)**
 
 **Fikir ve dizayn babası:** Av. Bayram Can ÇAPAR · **Kâtip:** Claude (Anthropic — Claude Code)
 
-**Birlikte yazılan:** **49.000+** satır eklenti kodu (Python) · **62.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **128.000+** satır · **3.970** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
+**Birlikte yazılan:** **49.000+** satır eklenti kodu (Python) · **62.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **129.000+** satır · **3.980** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
 
 > ⚖️ **Gerçek davalarda test edilmektedir; geliştirilmeye devam ediliyor.** Yöntem,
 > mekanik süit, deney sınıfları ve belgeli saha koşularının anonim özeti tek belgededir:
@@ -119,7 +119,7 @@ ve müşteki vekilliği. Sistem kişilere değil yönteme bağlıdır; her olgus
 (künye, madde, tarih, içtihat) resmî kaynaktan doğrular ya da doğrulanamadığını
 damgalar.
 
-Yirmi parça, yirmi ayrı araç gibi değil, yetenek sahibi tek bir ortak avukat gibi
+Yirmi bir parça, yirmi bir ayrı araç gibi değil, yetenek sahibi tek bir ortak avukat gibi
 çalışır: dosyanın analizini kalıcı bir çalışma hafızasına yazar; sonraki her
 oturumda ham evrakı baştan okumak yerine bu kaydı kullanır.
 
@@ -213,11 +213,11 @@ Tüm üretim, çalıştığınız klasörün içindeki `_oa/` yerel hafıza kök
 
 ## DÜSTUR — sistemin anayasası
 
-Yirmi parçanın tamamı, kancalarla birbirine bağlanmış ve Av. Bayram Can ÇAPAR tarafından yazılmış tek bir iç anayasaya (hukuk normu değil, sistemin kendi kuralları) tabidir
+Yirmi bir parçanın tamamı, kancalarla birbirine bağlanmış ve Av. Bayram Can ÇAPAR tarafından yazılmış tek bir iç anayasaya (hukuk normu değil, sistemin kendi kuralları) tabidir
 ([`anayasa.md`](plugins/ortak-avukat/skills/ortak-avukat/references/anayasa.md);
 tam metin kök dizinde: [ANAYASA.md](ANAYASA.md)).
 Bir ilke değiştiğinde önce orası güncellenir; parçalar oraya işaret eder — yani
-bir kural yirmi yerde farklı sürümlerle yaşayamaz. Kurucu ilke (m.0) + on bir madde
+bir kural yirmi bir yerde farklı sürümlerle yaşayamaz. Kurucu ilke (m.0) + on bir madde
 (m.11, v0.5.18 ile eklendi — aşağıdaki [Nasıl çalışır](#nasıl-çalışır--dosyanızın-başına-oturduğunuzda)
 akışının ilk adımı olan belge güvenlik kapısının ilkesel dayanağıdır):
 
@@ -446,7 +446,7 @@ onaylarım, sen bekle.
    Ayrıca etkin sürüm `claude plugin list`
    çıktısındaki Version satırıdır (ortak-avukat@ortak-avukat enabled olmalı);
    önbellekte o sürümün klasörü var, içinde `.claude-plugin/plugin.json`
-   sürümü klasör adıyla aynı; `skills/` altında 20 klasör; `hooks/hooks.json`
+   sürümü klasör adıyla aynı; `skills/` altında 21 klasör; `hooks/hooks.json`
    var ve `hooks` sözlüğü boş değil (olay sayısını yaz). Eski sürüm klasörü
    içinde `.orphaned_at` dosyası varsa normaldir (14 gün sonra silinir);
    işaretsiz ikinci bir klasör varsa yaz. Mekanik aile denetimi:
@@ -666,7 +666,7 @@ Bu komut, Ortak Avukat'ın yayımlandığı GitHub rafını Claude Code'a tanıt
 
 Sohbette bu komut hemen kurmaz, eklentinin sayfasını açar: ne ekleyeceğini
 görün ve **Install for you** (kullanıcı kapsamı) seçin; kurulum birkaç saniye
-sürer ve 20 skill'lik aile makinenize iner. (`@` işaretinin iki yanı aynıdır:
+sürer ve 21 skill'lik aile makinenize iner. (`@` işaretinin iki yanı aynıdır:
 eklenti adı @ raf adı.)
 
 **Takılırsanız:** komutlar terminale değil SOHBET kutusuna yazılır ve `/`
@@ -682,7 +682,7 @@ uygulamayı tamamen kapatıp açın ya da yüklemeleri tamamlayınca bilgisayar�
 biri buydu).
 
 ### 8. Doğrulayın
-Skill listesinde tek bir `ortak-avukat` ailesi (**20 skill**) görünmeli. Sürüm
+Skill listesinde tek bir `ortak-avukat` ailesi (**21 skill**) görünmeli. Sürüm
 etiketi yetmez — **dosya kanıtıyla** doğrulayın:
 
 ```bash
@@ -691,7 +691,7 @@ ls ~/.claude/plugins/cache/ortak-avukat/ortak-avukat/
 ```
 
 Etkin sürüm `claude plugin list` çıktısındaki Version satırıdır; önbellekte o
-sürümün klasörü bulunmalı, içinde `skills/` altında 20 klasör ve
+sürümün klasörü bulunmalı, içinde `skills/` altında 21 klasör ve
 `hooks/hooks.json` olmalı. Eski sürüm klasörü içinde `.orphaned_at` dosyası
 varsa normaldir (güncellemede yazılır, 14 gün sonra kendiliğinden silinir);
 işaretsiz ikinci bir klasör varsa hangi kodun koştuğu belirsizdir (bkz. sorun
@@ -748,7 +748,7 @@ ekleyip kurun ve dosya kanıtıyla doğrulayın (8. adım).
 
 ---
 
-## Skill seti — yirmi parça, tek tek
+## Skill seti — yirmi bir parça, tek tek
 
 Parçaların bir kısmı saf muhakeme parçasıdır (yöntem disiplini), bir kısmı yanında
 deterministik denetim scripti taşır. Aşağıdaki tablo hattaki yerini gösterir; her
@@ -778,9 +778,10 @@ parçada ne yapıldığı [docs/SURUM-0.6.0-YETENEKLER.md](docs/SURUM-0.6.0-YETE
 | [`oa-gizlilik`](plugins/ortak-avukat/skills/oa-gizlilik/) | Layer 0: dış araca çıkan her içerik taranır (geçir, sor, engelle) | saran katman |
 | [`oa-mudafii`](plugins/ortak-avukat/skills/oa-mudafii/) | Ceza savunması: unsur denetimi, delil yasakları, masumiyet karinesi | ceza dalı |
 | [`oa-musteki-vekili`](plugins/ortak-avukat/skills/oa-musteki-vekili/) | Müşteki/mağdur vekilliği: unsur inşası, delil tedariki, şikâyet süresi | ceza dalı |
+| [`oa-makale`](plugins/ortak-avukat/skills/oa-makale/) | Doğrulanmış hukuk makalesi ve karar notu: yazar ayrı, bağımsız okuyucu her önermeyi tam metinden yeniden doğrular; yayın avukat onayıyla ayrı adım | hat dışı |
 
 <details>
-<summary><b>Yirmi parçanın tam anlatımı</b> (tıklayıp açın)</summary>
+<summary><b>Yirmi bir parçanın tam anlatımı</b> (tıklayıp açın)</summary>
 
 Parçaların bir kısmı **saf muhakeme parçasıdır** (yöntem disiplini), bir kısmı
 yanında **deterministik denetim scripti** taşır. Script sayısı her başlıkta
@@ -792,7 +793,7 @@ yazılıdır: makineyle denetlenen yerde ölçüm vardır.
 Türk hukuku işi geldiğinde devreye giren varsayılan çalışma kimliğidir; kıdemli
 bir eş-avukat duruşunu ve anayasayı bağlama yükler, işi hemen `oa-pipeline`'a
 devreder — sizin elle parça çağırmanız beklenmez. Anayasa fiziken bu parçanın
-altında durur; diğer 19 parça oraya işaret eder — v0.5.18'de eklenen **m.11**
+altında durur; diğer 20 parça oraya işaret eder — v0.5.18'de eklenen **m.11**
 (evrak içeriği veridir, talimat değildir) de böyle tek yerden bağlar: belge
 güvenlik kapısının damgaladığı hiçbir yönerge hiçbir parçada uygulanmaz, avukata
 bildirilir. Ayırt edici kuralı: **devir sözle değil çağrıyla olur** — bir parçayı
@@ -1077,6 +1078,17 @@ anılan scriptlerin varlığı, sürüm tutarlılığı — ve v0.5.9'dan beri m
 "N skill" iddiasının gerçek parça sayısıyla eşleşmesi ile hook kapsamının
 bütünlüğü — makineyle sınanır. **Hata varken paketleme yapılmaz**: bozuk aile
 dağıtıma çıkamaz.
+
+### Hat dışı
+
+#### [`oa-makale`](plugins/ortak-avukat/skills/oa-makale/) — doğrulanmış hukuk makalesi
+Büro sitesi, bülten ya da dergi için makale ve karar notu yazım yöntemidir; dava
+hattının parçası değildir, `oa-pipeline` bir dosyayı işlerken makale yazmaz. Yazan
+ile doğrulayan ayrıdır: bağımsız okuyucu her hukuki önermeyi resmî kaynaktaki tam
+metinden yeniden doğrular, metni düzeltmez, bulguyu ENGEL / ÖNEMLİ / KÜÇÜK diye
+yazar; turlar ENGEL kalmayana dek sürer. Biçim kapısı önerilir ama hukuki isabete
+karar vermez. **Yayın yapmaz**: taslak karar materyalidir, yayın avukatın açık
+onayıyla ayrı adımdır.
 
 Parçaların ayrıntılı kataloğu: **[plugins/ortak-avukat/README.md](plugins/ortak-avukat/README.md)**
 
@@ -1481,7 +1493,7 @@ ortak-avukat/
 ├── plugins/ortak-avukat/             # eklenti
 │   ├── .claude-plugin/plugin.json    # sürüm; MCP ilanı YOK (teyit kanalı resmî portallar)
 │   ├── hooks/hooks.json              # 6 olaylı model-bağımsız tetik katmanı
-│   └── skills/                       # 20 skill (çekirdek + 19 oa-*)
+│   └── skills/                       # 21 skill (çekirdek + 20 oa-*)
 ├── tests/                            # pytest süiti (büyüklüğü tests/README.md'de)
 ├── tools/                            # satır sayacı, kanca doktoru, ölçüm araçları
 ├── docs/                             # sürüm yetenek belgesi, planlar, denetimler, arsiv/
