@@ -45,6 +45,30 @@ Tarihli karneler, ölçümler ve dürüst kayıp listeleri: [docs/arsiv/](docs/a
 
 ---
 
+## Sürümsüz — SINAMA KURGUSU: GÖRSEL ÖRTÜ SENARYOSU KİTAPLIK SÜRÜMÜNDEN BAĞIMSIZ (2026-12-05, dal `cirak/6-pymupdf22-gorsel-ortu`)
+
+**Sürüm numarası değişmedi (0.6.0). Üretim kodu değişmedi; yalnız sınama kurgusu.**
+
+- **Belirti:** CI'da (taze kurulum: PyMuPDF 2.2, Pillow 13.0) altı sınama işinin altısında tek kırmızı —
+  `tests/test_v0518_guvenlik_incelemesi.py::test_2_yazinin_ustune_cizilen_gorsel_talimat_diliyle_BULGU`
+  `BULGU` yerine `UYARI`. Yerelde (PyMuPDF 1.28.2) yeşil. `main` son yeşil koşusu 2026-10-17.
+- **Kök neden (ölçüldü, aynı PDF iki sürümde):** kurgu 8x8 kare görseli 505x16'lık dikdörtgene
+  `keep_proportion` vermeden yerleştiriyordu. 1.28.2'de görsel kutusu dikdörtgenin tamamı
+  (55–560), 2.2'de oran korunarak 16x16 (299,5–315,5). 2.2'de görsel satırın yaklaşık %6'sını
+  örttüğü için yazı AÇIKTADIR; denetçinin `UYARI` (görünür metinde talimat dili) vermesi doğrudur.
+  Denetçi zayıflamadı: `get_bboxlog`, `get_texttrace`, `get_image_info` çıktıları iki sürümde aynı
+  yapıda; senaryo "örtülen yazı" olmaktan çıkmıştı.
+- **Düzeltme:** iki kurguya `keep_proportion=False` (kardeş dosya `test_v0518_belge_guvenlik.py`
+  baştan beri böyle yazılmış). İkincisi (`…damga_gorseli_altindaki_olagan_yazi_alarm_vermez`) 2.2'de
+  yeşildi ama yanlış nedenle: görsel yazıyı örtmediği için sınadığı şeyi sınamıyordu.
+- **Doğrulama:** tam takım `-m "not perf"` — PyMuPDF 2.2 / Pillow 13.0: 3967 geçti, 2 atlandı, 0 kırmızı;
+  PyMuPDF 1.28.2 / Pillow 12.3: 3968 geçti, 1 atlandı, 0 kırmızı; `ruff check .` temiz. Sınama sayısı
+  değişmedi (`OA-SUIT-SAYISI` aynı).
+- **Ders:** PDF kurgusu, kitaplığın varsayılan yerleşimine dayanmaz; örtme senaryosunda görselin
+  kutusu açıkça sabitlenir.
+
+---
+
 ## Sürümsüz — BAĞIMSIZ KOD VE VİTRİN DENETİMİ (2026-10-15, dal `denetim/fable-2026-10-15`)
 
 **Sürüm numarası değişmedi (0.6.0); sürüm, birleştirme ve yayın kararı avukatındır.** Depo

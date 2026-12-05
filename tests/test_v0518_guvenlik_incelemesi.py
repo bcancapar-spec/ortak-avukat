@@ -112,7 +112,9 @@ def test_1_alttakinin_tamami_ustte_ise_zararsiz_tekrar(bg):
 def test_2_yazinin_ustune_cizilen_gorsel_talimat_diliyle_BULGU(ing, bg, tmp_path):
     def ciz(_d, s):
         s.insert_text((60, 120), YUK, fontsize=10, fontname="helv")
-        s.insert_image(fitz.Rect(55, 108, 560, 124), stream=_png())
+        # keep_proportion=False ŞART: kare görsel oranı korunarak yerleştirilirse (PyMuPDF 2.x'te ölçüldü:
+        # 16x16, satırın ~%6'sı) yazı AÇIKTA kalır ve senaryo "örtülen yazı" olmaktan çıkar.
+        s.insert_image(fitz.Rect(55, 108, 560, 124), stream=_png(), keep_proportion=False)
 
     metin, rapor = _tara(ing, bg, _pdf(tmp_path / "g.pdf", ciz))
     assert rapor and rapor["karar"] == "BULGU", rapor
@@ -124,7 +126,7 @@ def test_2_damga_gorseli_altindaki_olagan_yazi_alarm_vermez(ing, bg, tmp_path):
     alarm yorgunluğu yaratılmaz."""
     def ciz(_d, s):
         s.insert_text((60, 120), "Asli gibidir. Tasdik olunur.", fontsize=11, fontname="helv")
-        s.insert_image(fitz.Rect(55, 108, 300, 124), stream=_png((200, 30, 30)))
+        s.insert_image(fitz.Rect(55, 108, 300, 124), stream=_png((200, 30, 30)), keep_proportion=False)
 
     _metin, rapor = _tara(ing, bg, _pdf(tmp_path / "m.pdf", ciz))
     assert rapor is None, rapor
