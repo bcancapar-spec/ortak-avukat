@@ -334,7 +334,7 @@ def test_master_prompt_windows_tesseract_birincil_kurucu_ikincil_winget():
 
 def test_master_prompt_dosya_kanitiyla_dogrular():
     blok = _master_prompt_blogu()
-    for parca in ("20", "skills/", "hooks.json", "plugin.json", "aile_dogrula.py",
+    for parca in ("21 klasör", "skills/", "hooks.json", "plugin.json", "aile_dogrula.py",
                   "claude plugin list"):
         assert parca in blok, "dosya kanıtı ögesi eksik: %r" % parca
 

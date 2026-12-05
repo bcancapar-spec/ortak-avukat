@@ -69,6 +69,33 @@ Tarihli karneler, ölçümler ve dürüst kayıp listeleri: [docs/arsiv/](docs/a
 
 ---
 
+## Sürümsüz — YENİ PARÇA `oa-makale`: DOĞRULANMIŞ HUKUK MAKALESİ YAZIM YÖNTEMİ (2026-12-04, dal `cirak/5-oa-makale`)
+
+**Sürüm numarası değişmedi (0.6.0); sürüm, birleştirme ve yayın kararı avukatındır.** Avukat kararı
+(2026-12-04): makale yazımı skill hâline gelsin, genelleştirilmiş sürümü bu açık depoya alınsın.
+
+- **Yeni parça `oa-makale` (hat dışı):** büro sitesi, bülten ya da dergi için makale ve karar
+  notu yöntemi. Yazan ile doğrulayan ayrıdır; bağımsız okuyucu her hukuki önermeyi resmî
+  kaynaktaki tam metinden yeniden doğrular, metni düzeltmez; bulgular ENGEL / ÖNEMLİ / KÜÇÜK,
+  turlar ENGEL kalmayana dek. Tam metni okunmayan karara atıf yok, künye kararın kendi
+  metninden, alıntı harfi harfine; dayanak adları brifingde yalnız ipucudur; usul önce; çakışma
+  denetimi; SSS'de önce cevap; reklam yasağı (1136 s. Avukatlık Kanunu m.55, metni
+  mevzuat.gov.tr'den okundu). Biçim kapısı yöntem olarak önerilir, betik yok; kapı hukuki
+  isabete karar vermez. Yayın bu parçanın işi değildir: taslak karar materyalidir, yayın
+  avukatın açık onayıyla ayrı adımdır. Kaynak: bir büro sitesinde fiilen uygulanmış hat ile
+  benimsenmemiş eski taslak; siteye özgü her iz çıkarıldı (anonimleştirme süzgeci).
+- **Sayım:** aile 21 skill (çekirdek + 20 `oa-*`). Dava hattının (`oa-pipeline`) işlettiği parça
+  sayısı 19 kalır; `oa-makale` `ADIMLAR`'a girmez, Başbakan'ın dava akışında çağrılmaz.
+  Güncellenen yüzeyler: `plugin.json`, `marketplace.json` (aile_dogrula "N skill" kapısı), iki
+  README (parça tablosu + katalog), `SOZLUK.md`, `CLAUDE.md`, `oa_kurulum.BEKLENEN_PARCA`,
+  `oa-pipeline` ve çekirdek SKILL.md'deki "19 oa- parçası" cümleleri ("dava hattı" nitelemesiyle).
+- **Önce kırmızı:** `tests/test_oa_makale.py` (10 sınama — yapı, description sınırı, hat dışı
+  beyanı ve `ADIMLAR` dışında kalma, 21 sayım + kurulum motoru, yasak iz listesi, tasarımcı
+  dışı ad yok, yöntem çekirdeği); üç sayı kilidi 20 → 21 (`test_eklenti_vitrini`,
+  `test_v0518_kurulum`, `test_v0518_master_prompt`).
+
+---
+
 ## Sürümsüz — BAĞIMSIZ KOD VE VİTRİN DENETİMİ (2026-10-15, dal `denetim/fable-2026-10-15`)
 
 **Sürüm numarası değişmedi (0.6.0); sürüm, birleştirme ve yayın kararı avukatındır.** Depo

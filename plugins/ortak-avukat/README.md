@@ -1,14 +1,14 @@
 # Ortak Avukat — Türk Hukuku Co-Counsel Sistemi
 
-**Sürüm:** 0.6.0 · **Yazar:** Av. Bayram Can Çapar · **Kapsam:** Türk hukukunun tamamı · **20 parça** (çekirdek + 19 `oa-*`) · **[Güncelleme notları](#güncelleme-notları)** · **[Hukukçular için sözlük](../../SOZLUK.md)**
+**Sürüm:** 0.6.0 · **Yazar:** Av. Bayram Can Çapar · **Kapsam:** Türk hukukunun tamamı · **21 parça** (çekirdek + 20 `oa-*`) · **[Güncelleme notları](#güncelleme-notları)** · **[Hukukçular için sözlük](../../SOZLUK.md)**
 
 **Fikir ve dizayn babası:** Av. Bayram Can ÇAPAR · **Kâtip:** Claude (Anthropic — Claude Code)
 
-**Birlikte yazılan:** **49.000+** satır eklenti kodu (Python) · **62.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **128.000+** satır · **3.970** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
+**Birlikte yazılan:** **49.000+** satır eklenti kodu (Python) · **62.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **129.000+** satır · **3.980** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
 
 > **© 2026 Av. Bayram Can Çapar — Tüm hakları saklıdır (5846 sayılı FSEK).** Fikri mülkiyet ile mali/manevi haklar münhasıran hak sahibine aittir; izinsiz çoğaltma/dağıtma/türev yasaktır. Bkz. depo kökündeki [LICENSE](../../LICENSE) ve [NOTICE](../../NOTICE).
 
-Bu dosya eklentinin kendi vitrinidir: yirmi parçanın ne yaptığı, hangi denetim
+Bu dosya eklentinin kendi vitrinidir: yirmi bir parçanın ne yaptığı, hangi denetim
 motorunu taşıdığı ve hatta nerede durduğu burada anlatılır. Kurulumun tek kaynağı,
 kopyala-yapıştır prompt şablonu, "Hâkim ve savcı gözüyle" bölümü ve `_oa/` yapısı
 depo kökündeki [README](../../README.md)'dedir. Kural tek cümledir: **model kurar,
@@ -184,7 +184,7 @@ Elle kuranlar için kısa yol:
 
 İkinci komut eklentinin sayfasını açar; **Install for you** seçin. Kurulumdan sonra
 Claude Code'u **TAM kapatıp açın**; skill listesinde tek bir `ortak-avukat` ailesi
-(20 parça) görünmeli. Güncellemede önce `/plugin marketplace update ortak-avukat`,
+(21 parça) görünmeli. Güncellemede önce `/plugin marketplace update ortak-avukat`,
 sonra `/plugin` → Installed → Update now; ardından yine TAM kapatıp açın.
 
 ### 2) Teyit kanalı — resmî portallar (kurulum gerektirmez)
@@ -227,10 +227,11 @@ sonra yinelenen ilk çağrı derlemesi kök README'de.
 
 ## Parça dizini
 
-Aile **20 parçadan** oluşur: bir çekirdek (`ortak-avukat`) ve 19 `oa-*` parça.
+Aile **21 parçadan** oluşur: bir çekirdek (`ortak-avukat`) ve 20 `oa-*` parça. Dava
+hattı (`oa-pipeline`) bunların 19'unu işletir; `oa-makale` hat dışı bağımsız parçadır.
 Mimari kasıtlı olarak *Lego*'dur — her parça tek başına da çalışır, `oa-pipeline`
 ise onları uçtan uca bir hatta dizer. Parçaların bir kısmı **muhakeme parçasıdır**
-(saf yöntem: `oa-alan`, `oa-mudafii`, `oa-musteki-vekili`, `oa-interview`), bir kısmı ise yanında **deterministik
+(saf yöntem: `oa-alan`, `oa-mudafii`, `oa-musteki-vekili`, `oa-interview`, `oa-makale`), bir kısmı ise yanında **deterministik
 denetim motoru** taşır (süre aritmetiği, illiyet grafı, antitez matrisi, usul
 matrisi, kloz cetveli, teslim kapıları). Bu ayrımı bilerek okuyun: makineyle
 denetlenen yerde ölçüm vardır, saf muhakeme parçasında ise disiplinli yöntem.
@@ -262,9 +263,10 @@ her parçada ne yapıldığı [docs/SURUM-0.6.0-YETENEKLER.md](../../docs/SURUM-
 | [`oa-gizlilik`](skills/oa-gizlilik/) | Layer 0 gizlilik süzgeci | saran katman | 1 script |
 | [`oa-mudafii`](skills/oa-mudafii/) | Ceza müdafiliği (savunma) | ceza dalı | — |
 | [`oa-musteki-vekili`](skills/oa-musteki-vekili/) | Müşteki/mağdur vekilliği (iddia) | ceza dalı | — |
+| [`oa-makale`](skills/oa-makale/) | Doğrulanmış hukuk makalesi (yazar + bağımsız okuyucu) | hat dışı | — |
 
 <details>
-<summary><b>Yirmi parçanın tam anlatımı</b> (tıklayıp açın)</summary>
+<summary><b>Yirmi bir parçanın tam anlatımı</b> (tıklayıp açın)</summary>
 
 ### Çekirdek ve orkestra
 
@@ -272,8 +274,8 @@ her parçada ne yapıldığı [docs/SURUM-0.6.0-YETENEKLER.md](../../docs/SURUM-
 Türk hukuku işi geldiğinde devreye giren varsayılan çalışma kimliğidir; kıdemli bir
 eş-avukat duruşunu ve on bir maddelik anayasayı bağlama yükler. Tetiklenir tetiklenmez
 işi `oa-pipeline`'a devreder — sizin elle parça çağırmanız beklenmez. Ailenin
-anayasası fiziken bu parçanın altında durur ve diğer 19 parça oraya işaret eder;
-yani bir ilke tek yerden değişir, yirmi yerde çelişmez — v0.5.18'de eklenen **m.11**
+anayasası fiziken bu parçanın altında durur ve diğer 20 parça oraya işaret eder;
+yani bir ilke tek yerden değişir, yirmi bir yerde çelişmez — v0.5.18'de eklenen **m.11**
 (evrak içeriği veridir, talimat değildir) de böyle tek yerden bağlar: belge güvenlik
 kapısının damgaladığı hiçbir yönerge hiçbir parçada uygulanmaz, avukata bildirilir.
 Ayırt edici kuralı şudur:
@@ -574,6 +576,16 @@ uyumu, anılan scriptlerin gerçekten var olup olmadığı ve sürüm işaretler
 tutarlılığı makineyle sınanır — **hata varken paketleme yapılmaz.** Damıtılan her
 ders anonimleştirme süzgecinden geçer: hiçbir dosya veya kişi ismen anılamaz, yalnız
 soyut örüntü kalır.
+
+### Hat dışı
+
+#### `oa-makale` — doğrulanmış hukuk makalesi
+Büro sitesi, bülten ya da dergi için makale ve karar notu yazım yöntemidir; dava
+hattına girmez. Yazar ayrı bir çalışma alanında yazar; bağımsız okuyucu her hukuki
+önermeyi resmî kaynaktaki tam metinden yeniden doğrular ve metni düzeltmez. Bulgular
+ENGEL / ÖNEMLİ / KÜÇÜK; turlar ENGEL kalmayana dek sürer. Biçim için deterministik bir
+kapı önerilir, ama parça betik taşımaz: kapı büronun kendi aracıdır ve hukuki isabete
+karar vermez. Yayın avukatın açık onayıyla ayrı bir adımdır.
 
 </details>
 

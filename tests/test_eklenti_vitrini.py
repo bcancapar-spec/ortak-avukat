@@ -15,7 +15,7 @@ kilitlidir. B-35 dersi: vitrindeki her sayı ÖLÇÜMDÜR, beyan değil. Bu dosy
     (sıfır "—" yazılır; motor tanımı `test_b37` ile aynıdır: scripts/ altındaki her .py),
   - kök katalogdaki her h4 başlığı: " · N script" son eki varsa N aynı sayımla birebir;
     son ek yoksa parça scriptsiz demektir, disk sayımı 0 olmalı,
-  - yirmi parçanın her biri tabloda ve kök katalogda tam bir kez, bağlantı klasörü parça
+  - yirmi bir parçanın her biri tabloda ve kök katalogda tam bir kez, bağlantı klasörü parça
     adıyla aynı,
   - katmanlı düzen: "Bir bakışta" ve özet tablo kurulumdan ve tam katalogdan ÖNCE; tam
     katalog katlanır blokta (üst kısım tek ekranda taranır),
@@ -149,7 +149,7 @@ def test_tablo_ayristiricisi_sentetik_ornekte_calisir():
 
 def test_parca_tablosu_script_sayilari_olcumle_ayni():
     disk = diskteki_sayilar()
-    assert len(disk) == 20, "aile 20 parçadır: %s" % sorted(disk)
+    assert len(disk) == 21, "aile 21 parçadır: %s" % sorted(disk)
     # İki vitrin yüzeyi aynı ölçüme bağlıdır — biri düzelip öteki bayat kalırsa vitrinler
     # birbirini yalanlar. Eklenti tablosunda "—" = 0; kök başlıkta son ek yoksa None (= 0).
     yuzeyler = (
