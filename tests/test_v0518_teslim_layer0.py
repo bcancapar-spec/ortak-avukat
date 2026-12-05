@@ -309,9 +309,73 @@ def test_icra_tarafi_a_kapisina_aynen_gecer_ve_makbuza_yazilir(ortam):
     assert _makbuz(ortam)["taraf"] == "alacakli"
 
 
-def test_onay_bayragi_yok_kati_engel():
-    """Avukat kararı: UDF Layer 0 için zincirde onay/aşma bayrağı YOKTUR."""
+def test_onayli_yol_bayragi_var_ve_tek_basina_yetmedigini_soyler():
+    """2026-12-01 — BİLİNÇLİ SÖZLEŞME DEĞİŞİKLİĞİ (eski ad: test_onay_bayragi_yok_kati_engel;
+    eski beklenti: yardım metninde "onay" sözcüğü hiç geçmez).
+
+    Avukat 2026-10-05 tarihli "UDF Layer 0 için zincirde onay/aşma bayrağı YOKTUR" kararını
+    2026-12-01'de değiştirdi. Sebep ilk canlı test: kapı kapanınca model betiğin iç işlevlerini
+    doğrudan çağırıp dilekçenin üç sürümünü dış araca gönderdi — onay yolu olmayan kapı
+    dolanıldı. Yeni karar: ONAYLI YOL; onay izin penceresinden, sürümün özetine bağlı, tek
+    kullanımlık. Bayraksız koşuda katı engel aynen sürer (yukarıdaki parametreli test)."""
     cp = subprocess.run([sys.executable, str(GERCEK_TESLIM), "--help"],
                         capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert cp.returncode == 0
-    assert "--udf-yok" in cp.stdout and "onay" not in cp.stdout.lower()
+    yardim = " ".join(cp.stdout.split())
+    assert "--udf-yok" in yardim and "--dis-gonderim-onayi" in yardim
+    assert "izin penceresi" in yardim and "tek başına yetmez" in yardim.lower()
+
+
+# ── 2026-12-01 — ONAYLI YOL: (c) kapısı kararı UDF adımına devreder ──────────
+
+def _argv_kaydeden_udf_yaz(od, cikis=0):
+    """Sahte udf_yaz: aldığı argümanları kaydeder; `cikis` 0 ise hafif-geçerli UDF yazar,
+    değilse (izin bulunamadı taklidi) hiçbir şey yazmadan o kodla çıkar."""
+    kaynak = _sahte_udf_yaz(udf_cli=True).replace(
+        "    a, _b = ap.parse_known_args()\n",
+        "    a, _b = ap.parse_known_args()\n"
+        "    with open(os.path.join(os.getcwd(), 'UDF-YAZ-ARGV.txt'), 'a', encoding='utf-8') as f:\n"
+        "        f.write(' '.join(sys.argv[1:]) + '\\n')\n"
+        "    if %d:\n"
+        "        print('LAYER 0 KAPALI — izin kaydı yok', file=sys.stderr)\n"
+        "        sys.exit(%d)\n" % (cikis, cikis))
+    assert "UDF-YAZ-ARGV.txt" in kaynak
+    (od / "udf_yaz.py").write_text(kaynak, encoding="utf-8")
+
+
+def _udf_yaz_argv(ortam):
+    iz = ortam["kok"] / "UDF-YAZ-ARGV.txt"
+    return iz.read_text(encoding="utf-8") if iz.exists() else ""
+
+
+def test_onayli_yolda_kapi_udf_adimina_devredilir_ve_bayrak_gecer(ortam):
+    _argv_kaydeden_udf_yaz(ortam["od"])
+    kod, out = _tp(ortam, KIMLIK_TASLAK, extra=("--dis-gonderim-onayi",))
+    assert kod == 0, out[-1500:]
+    assert "[ONAYLI YOL]" in out and "--dis-gonderim-onayi" in _udf_yaz_argv(ortam)
+    c = _kapi_c(_makbuz(ortam))
+    assert c["durum"] == "ONAYLI" and c["tetik"] == "udf-cli" and "izin-penceresi" in c["onay"]
+
+
+def test_onayli_yolda_udf_yaz_izin_bulamazsa_teslim_red(ortam):
+    """Bayrak onay DEĞİLDİR: izni udf_yaz arar; bulamazsa (çıkış 6) teslim RED olur."""
+    _argv_kaydeden_udf_yaz(ortam["od"], cikis=6)
+    kod, out = _tp(ortam, KIMLIK_TASLAK, extra=("--dis-gonderim-onayi",))
+    assert kod == 1 and "UDF üretimi başarısız (exit 6)" in out
+    assert not (ortam["kok"] / "_oa" / "defter" / "teslim-makbuz.json").exists()
+    assert _makbuz(ortam, red=True)["exit_kodu"] == 1
+
+
+def test_onay_baska_dis_araci_kapsamaz(ortam):
+    """`--dis-arac` taraması başka bir dış araca gönderim içindir; bu onayın kapsamı dışında."""
+    _argv_kaydeden_udf_yaz(ortam["od"])
+    kod, out = _tp(ortam, KIMLIK_TASLAK, extra=("--dis-arac", "--dis-gonderim-onayi"))
+    assert kod != 0 and "[ONAYLI YOL]" not in out and _udf_yaz_argv(ortam) == ""
+    assert _kapi_c(_makbuz(ortam, red=True))["durum"] == "BLOK"
+
+
+def test_bayraksiz_kosuda_udf_yaz_bayrak_almaz(ortam):
+    _argv_kaydeden_udf_yaz(ortam["od"])
+    kod, out = _tp(ortam, "Kurgu not\n\nBu metin yalnız genel bir açıklamadır.\n")
+    assert kod == 0, out[-1200:]
+    assert "--dis-gonderim-onayi" not in _udf_yaz_argv(ortam) and _udf_yaz_argv(ortam) != ""

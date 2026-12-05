@@ -199,6 +199,45 @@ kez oldu; ikincisinde model ilk onayı yeni sürüme kendisi genişletti. Kapın
 insan onayına bağlanması tasarım kararıdır. Ayrıca: kalıcı kilitte `--isle` olay satırını yazıp
 çıkış kodu 1 ile döner (K-4 sözleşmesi); `--baslat` var olan defteri sıfırlar.
 
+Ek (2026-12-01 — DIŞ GÖNDERİM ONAYI; avukat kararı; önce kırmızı): yukarıdaki açık kalem kapatıldı.
+Avukat 2026-10-05 tarihli "UDF teslimde katı engel, onay bayrağı yok" kararını DEĞİŞTİRDİ: onaylı
+yol — şartıyla: onay modelin beyanına değil izin penceresindeki tıklamaya dayanır, dosyanın özetine
+bağlanır (yeni sürüm = yeni onay), makbuz ve mühür yalnız resmî yoldan basılır. Tasarım sohbette
+sunuldu ve onaylandı. Dayanak ölçümler: bu makinedeki oturum dökümlerinde kancanın "sor" kararı 49
+kez verilmiş, çağrıların tamamı sonradan çalışmış (bekleme ortancası 18 sn; içerik okunmadan
+sayıldı); aynı gün kurgusal klasörde, otomatik izin kipinde ve telefondan izleme açıkken: izin →
+8,9 sn sonra çalıştı, ret → 9,0 sn sonra durdu ve dosya yazılmadı. Belge taraması: "sor" otomatik
+kipte de gösterilir; izin atlama kipi için belge susar; insanın yanıtını bildiren bir olay yoktur.
+- `udf_yaz.py`: içeriğin dışarı çıktığı üç işlev (html2udf, udf2md, docx2udf) Layer 0'ı KENDİSİ
+  koşar; geçerli izin yoksa dış aracı hiç çağırmaz. `--dis-gonderim-onayi` tek başına yetmez: izin
+  defterinde (`_oa/defter/dis-gonderim-izinleri.jsonl`, append-only) o sürüm için kancanın yazdığı
+  taze, kullanılmamış `istendi` satırı aranır. Onaylı gönderimde istisna kaydını betik yazar
+  (onay «izin-penceresi», izin no, özet) ve izni tüketir. Bayraksız koşuda katı engel aynen.
+- `pipeline_kayit.py` `hook_pretool` KURAL 0: resmî yolda "sor" (dosya adı, özetin başı, hedef,
+  bulgu sınıfları — içerik yok) + `istendi` satırı; izin atlama kipinde, defter dizini yokken ve
+  taslak komuttan çözülemiyorken "reddet". Dolanma yolları "reddet": iç işlevleri çağıran kod,
+  udf-cli ya da docx2udf'yi doğrudan çağıran komut, izin defterine elle yazım. Kaynak okuma ve
+  içerik göndermeyen komut reddedilmez; kilit yalnız dava klasöründe nöbet tutar.
+- `teslim_paketi.py --dis-gonderim-onayi`: (c) kapısı yalnız udf-cli için kapanmışsa karar UDF
+  adımına devredilir (makbuzda `ONAYLI`); izni `udf_yaz.py` arar, bulamazsa teslim RED.
+- Denetim: izin defterinde karşılığı olmayan «avukat onayı» istisna kaydı uyarıdır (DURUM.md ve
+  sonraki tur) — canlı testteki üç kayıt sahada böyle görünür.
+Bilinçli sözleşme değişikliği: `test_onay_bayragi_yok_kati_engel` yerine
+`test_onayli_yol_bayragi_var_ve_tek_basina_yetmedigini_soyler`; `test_v0518_dilekce_udf_surum`
+fikstürü okunur belgeye çevrildi (işlev artık okunamayan belgeyi göndermez). Test atlanmadı.
+Doğrulama (2026-12-01): 55 yeni test (`test_dis_gonderim_onayi` 16, `test_dis_gonderim_kilidi` 35,
+teslim paketi +4); kanca ve betik testleri önce kırmızı görüldü (teslim testleri eski kodla
+ayrıca koşturulup kırmızı görüldü); on beş bozma denemesinin on beşi yakalandı (biri için eksik
+test eklendi). Kanca süresi canlı kopyayla (de38cdb) üç tur dönüşümlü ölçüldü (ortanca, 7 tekrar;
+canlı / ağaç): araç öncesi 110,2 / 94,5 · 107,1 / 92,2 · 82,1 / 103,6 ms; oturum sonu 188,8 /
+137,1 · 152,2 / 114,5 · 139,1 / 134,9 ms; kullanıcı turu 133,5 / 100,7 · 107,1 / 115,9 · 119,4 /
+100,4 ms. Makine yüklüydü (çıplak yorumlayıcı açılışı 27–39 ms; sabah 24 ms): mutlak sayılar
+güvenilmez, çalışma ağacı hiçbir kancada tutarlı biçimde yavaş çıkmadı.
+Sınırlar: betik avukatın "evet" dediğini doğrudan öğrenemez (dayanak dolaylı: kanca sormadan komut
+koşamaz, kanca sormadıysa izin yoktur); komutu bilerek gizleyen model kanca desenlerine takılmaz
+(işlev kapısı ve denetim uyarısı kalır); izin nesnesi taslağa bağlıdır, giden HTML'in o taslaktan
+türediğini işlev ayrıca doğrulamaz; izin penceresinin hangi cihazdan yanıtlandığı kaydedilmedi (telefondan yanıtlanabildiği ayrıca doğrulanmadı).
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).

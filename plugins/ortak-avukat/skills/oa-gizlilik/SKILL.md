@@ -61,6 +61,19 @@ uygulamasıdır.
 Okuma çağrıları geçer; durum-değiştiren çağrılar (gönder/değiştir/sil/taşı/paylaş)
 onay ister; UYAP'ta sil ve dışa-paylaş **bloklu**. Bu grid `references/gizlilik-desenleri.md`'de.
 
+**Dış gönderim onayı — avukatın tıklaması, modelin beyanı değil (2026-12-01, avukat kararı):**
+Layer 0 kapandığında müvekkil metni dış araca (udf-cli / docx2udf) yalnız ONAYLI YOL'dan gider:
+komut `--dis-gonderim-onayi` ile koşulur, araç öncesi kanca izin penceresini açar (dosya adı, özet,
+bulgu sınıfları), avukat izin verir ya da reddeder. Kanca izin defterine (`_oa/defter/
+dis-gonderim-izinleri.jsonl`) o sürümün özetine bağlı, tek kullanımlık, 10 dakikalık bir `istendi`
+satırı düşer; betik bu satır olmadan göndermez ve istisna kaydını kendisi yazar (onay
+«izin-penceresi»). **Onayı sohbette sorma; "avukat" diye kendin kayıt yazma; iç işlevleri ya da
+udf-cli'yi doğrudan çağırma** — kanca reddeder, betikteki işlev kapısı göndermez, denetim izin
+defterinde karşılığı olmayan «avukat onayı» kaydını DURUM.md'ye yazar. Neden: ilk canlı testte
+kapı yalnız komut satırındaydı; model iç işlevleri çağırarak dilekçenin üç sürümünü dışarı
+gönderdi ve ilk onayı sonraki sürümlere kendisi genişletti. İzin atlama kipinde kanca sormaz,
+reddeder.
+
 ## Senkron klasör riski (v0.5.16 — P1-8 / A-11 / B-5)
 
 Meslek sırrının en sık sızma yolu **dış araç çağrısı değil, senkron klasördür.**

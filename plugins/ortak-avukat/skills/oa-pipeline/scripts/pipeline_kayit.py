@@ -3093,6 +3093,56 @@ def _udf_makbuzsuz_uyarisi(kok, hat_acilis=None):
             "teslim_paketi.py'yi koş)")
 
 
+def _dis_gonderim_tutarsizlik_uyarisi(kok):
+    """İstisna defterindeki «avukat onayı» (dış araca gönderim) kayıtlarından izin defterinde
+    KARŞILIĞI OLMAYANLAR için uyarı metni ya da None. ASLA fırlatmaz.
+
+    NEDEN VAR (2026-12-01, canlı test): model istisna kaydını iç işlevi doğrudan çağırarak üç
+    kez yazdı; kayıtlarda onay alanı «avukat» diyordu ama yalnız ilk gönderim için sohbette onay
+    vardı. Kaydın VARLIĞI onayın kanıtı değildir. Geçerli kayıt: onay «izin-penceresi», izin
+    numarası ve özeti izin defterinde KANCANIN yazdığı bir `istendi` satırıyla eşleşir. Eski /
+    elle yazılmış kayıtlar bu denetimle sahada da görünür olur (avukat teyit eder)."""
+    try:
+        defter = os.path.join(kok or ".", "_oa", "defter")
+        istisna_yolu = os.path.join(defter, "istisna-kayitlari.jsonl")
+        if not os.path.isfile(istisna_yolu):
+            return None
+        onaylar = []
+        with open(istisna_yolu, encoding="utf-8", errors="replace") as f:
+            for s in f:
+                try:
+                    k = json.loads(s)
+                except ValueError:
+                    continue
+                if isinstance(k, dict) and k.get("tur") == "layer0-dis-arac-avukat-onayi":
+                    onaylar.append(k)
+        if not onaylar:
+            return None
+        istenen = set()
+        try:
+            with open(os.path.join(defter, DIS_GONDERIM_IZIN_ADI), encoding="utf-8", errors="replace") as f:
+                for s in f:
+                    try:
+                        k = json.loads(s)
+                    except ValueError:
+                        continue
+                    if isinstance(k, dict) and k.get("tip") == "istendi":
+                        istenen.add((str(k.get("no")), str(k.get("taslak_sha256"))))
+        except OSError:
+            pass
+        karsiliksiz = [k for k in onaylar
+                       if k.get("onay") != "izin-penceresi"
+                       or (str(k.get("izin_no")), str(k.get("taslak_sha256"))) not in istenen]
+        if not karsiliksiz:
+            return None
+        return ("DIŞ GÖNDERİM: %d «avukat onayı» kaydı izin penceresinden geçmemiş — izin defterinde "
+                "karşılığı yok (ilki %s). İçerik dış araca modelin beyanıyla gönderilmiş olabilir; "
+                "avukat teyit etsin, teslim ürününü UYAP Doküman Editörü'nde açıp denetlesin."
+                % (len(karsiliksiz), karsiliksiz[0].get("zaman") or "zaman bilinmiyor"))
+    except Exception:
+        return None
+
+
 def _denetle_hesapla(kok, olaylar_yol, durum_yol, gate_g_atla=False, makbuz_kontrolu=True,
                       teslim_oncesi=False):
     """--denetle'nin ÇEKİRDEK mantığı — CLI'den (`denetle`) VE İN-PROCESS
@@ -3198,6 +3248,10 @@ def _denetle_hesapla(kok, olaylar_yol, durum_yol, gate_g_atla=False, makbuz_kont
     udf_uyari = _udf_makbuzsuz_uyarisi(kok, hat_acilis=d.get("olusturma"))
     if udf_uyari:
         uyarilar.append(udf_uyari)
+    # 2026-12-01 — izin penceresinden geçmemiş "avukat onayı" kaydı (advisory, görünürlük).
+    dis_uyari = _dis_gonderim_tutarsizlik_uyarisi(kok)
+    if dis_uyari:
+        uyarilar.append(dis_uyari)
     # Gate G — KALICILIK KAPISI: tam_tur.py bu kökte kullanılmışsa, pipeline
     # "analiz tamamlandi" damgasını tam_tur'un KENDİ mekanik sinyali olmadan
     # vuramaz (bkz. _gate_g_kalicilik_denetle). tam_tur hiç kullanılmamışsa
@@ -7753,6 +7807,163 @@ def _pretool_web_layer0(veri, ti, kok):
     return 0
 
 
+# ── DIŞ GÖNDERİM KİLİDİ (2026-12-01 — ilk canlı test; avukat kararı) ─────────
+# NEDEN VAR: teslim paketi UDF kapısında (Layer 0) durunca model `udf_yaz.py`yi
+# modül olarak içe aktarıp dış gönderim işlevlerini DOĞRUDAN çağırdı; dilekçenin
+# üç sürümü udf-cli'ye gitti, istisna kaydı / makbuz / mühür aynı yoldan basıldı.
+# Yalnız ilk gönderim için sohbette onay vardı; model onu sonraki sürümlere
+# kendisi genişletti. Avukat aynı gün "onaylı yol"u kabul etti — şartıyla: onay
+# modelin beyanına değil İZİN PENCERESİNDEKİ tıklamaya dayanacak.
+#
+# Bu kilit işin kanca yarısıdır (betik yarısı: udf_yaz.py «DIŞ GÖNDERİM ONAYI»):
+#  (a) RESMÎ YOL — `teslim_paketi.py` / `udf_yaz.py` + `--dis-gonderim-onayi` ve
+#      taslakta Layer 0 bulgusu varsa kanca "sor" der: izin penceresi avukata
+#      dosya adını, özetin başını, hedef aracı ve bulgu SINIFLARINI gösterir
+#      (içerik gösterilmez) ve izin defterine o özete bağlı `istendi` satırı
+#      düşer. Betik bu satır olmadan göndermez → kanca ölü ise gönderim de yok.
+#  (b) DOLANMA YOLLARI "reddet": iç işlevleri çağıran kod, udf-cli'yi doğrudan
+#      çağıran komut, izin defterine elle yazım.
+# Ölçüldü (aynı gün, otomatik izin kipi, telefondan izleme açık): "sor" kararı
+# çağrıyı pencerede bekletiyor; izin → çalışıyor, ret → duruyor, dosya yazılmıyor.
+# İzin atlama kipinde sorunun gösterildiği BELGELENMEMİŞTİR → o kipte reddedilir.
+# Sınır: komutu bilerek gizleyen (kodlayıp çalıştıran) model bu desenlere
+# takılmaz; o durumda betikteki işlev kapısı ve denetim uyarısı kalır.
+# Yalnız DAVA klasöründe nöbet tutar (kod deposunda bu işlevler meşru iştir).
+DIS_GONDERIM_IZIN_ADI = "dis-gonderim-izinleri.jsonl"     # udf_yaz.py ile AYNI (testle kilitli)
+DIS_GONDERIM_IZIN_OMRU_SN = 600                           # udf_yaz.py ile AYNI
+_DIS_BAYRAK = "--dis-gonderim-onayi"
+_DIS_ON_SUZGEC_RE = re.compile(r"udf|dis[-_]gonderim|_makbuzu_yaz|_muhur_yaz|_istisna_kaydi_yaz", re.I)
+_DIS_RESMI_BETIK_RE = re.compile(r"\b(?:teslim_paketi|udf_yaz)\.py\b")
+_DIS_IC_ISLEV_RE = re.compile(
+    r"\b(?:npx_ile_udf_uret|npx_ile_udf_oku|docx2udf_ile_uret|_uretim_makbuzu_yaz|"
+    r"_prov_muhur_yaz|_istisna_kaydi_yaz|dis_gonderim_izni_kullan)\s*\(")
+# Yorumlayıcı bir KOMUT SÖZCÜĞÜ olmalı: `udf_yaz.py` içindeki "py" kaynak okumayı (grep/sed)
+# reddettirmesin.
+_DIS_YORUMLAYICI_RE = re.compile(r"(?:^|[\s;&|(])(?:python[\d.]*|py)(?:\.exe)?(?=\s)", re.I)
+_DIS_DOGRUDAN_RE = re.compile(
+    r"\bnpx(?:\.cmd)?\b[^\n;|&]*?\b(?:udf-cli(?:@[\w.\-]+)?\s+(?:html2udf|udf2md)"
+    r"|docx2udf(?:@[\w.\-]+)?)\b", re.I)
+_DIS_BETIK_UZANTILARI = (".py", ".ps1", ".sh", ".cmd", ".bat")
+_DIS_GIRDI_RE = re.compile(
+    r"(?:--girdi|--kaynak-docx|(?<![\w-])-g)(?:=|\s+)(?:\"([^\"\n]+)\"|'([^'\n]+)'|(\S+))")
+_DIS_TASLAK_RE = re.compile(
+    r"\"([^\"\n]+\.(?:md|docx|pdf))\"|'([^'\n]+\.(?:md|docx|pdf))'|([^\s\"'=<>|;&]+\.(?:md|docx|pdf))",
+    re.I)
+_DIS_RESMI_YOL = ("Resmî yol: `teslim_paketi.py <taslak> … --dis-gonderim-onayi` (ya da `udf_yaz.py "
+                  "--girdi <taslak> … --dis-gonderim-onayi`) — izin penceresi avukata sorar; onay yalnız o "
+                  "sürüm içindir. Onayı sohbette sormayın. Alternatif: UDF'i UYAP Doküman Editörü'nde "
+                  "yerelde üretin (teslim_paketi --udf-yok).")
+
+
+def _dis_taslak_coz(komut, k, cwd=None):
+    """Komutun onaylanacak TEK taslağı (tam yol) ya da None. Kabuk değişkeni taşıyan,
+    diskte bulunmayan ya da birden çok farklı dosyaya çıkan yol çözülmüş SAYILMAZ —
+    avukata neyi onayladığı kesin gösterilemeyen gönderim sorulmaz, reddedilir."""
+    m = _DIS_GIRDI_RE.search(komut)
+    if m:
+        adaylar = [next(g for g in m.groups() if g)]
+    else:
+        adaylar = [next(g for g in t if g) for t in _DIS_TASLAK_RE.findall(komut)]
+    bulunan = {}
+    for a in adaylar:
+        if any(c in a for c in "$%`*?"):
+            continue
+        tabanlar = [None] if os.path.isabs(a) else [t for t in (cwd, k) if t]
+        for taban in tabanlar:
+            yol = a if taban is None else os.path.join(taban, a)
+            if os.path.isfile(yol):
+                gercek = os.path.realpath(yol)
+                bulunan.setdefault(os.path.normcase(gercek), gercek)
+                break
+    return next(iter(bulunan.values())) if len(bulunan) == 1 else None
+
+
+def _dis_layer0_siniflari(taslak):
+    """Taslaktaki Layer 0 bulgu SINIFLARI (yalnız desen adları) ya da None (temiz).
+    Hazır belge (.docx/.pdf) burada açılmaz — betik gönderimden önce kendisi tarar."""
+    if not taslak.lower().endswith((".md", ".txt")):
+        return "hazır belge — kanca içini açmadı; betik gönderimden önce tarar"
+    gt = _gizlilik_tara_modulu()
+    if gt is None:
+        return "süzgeç yüklenemedi — sınıflar bilinmiyor"
+    try:
+        with open(taslak, encoding="utf-8", errors="replace") as f:
+            deny, ask = gt.tara(f.read(), "strict")
+    except Exception:
+        return "taslak taranamadı — sınıflar bilinmiyor"
+    if not deny and not ask:
+        return None
+    parcalar = []
+    if deny:
+        parcalar.append("MUTLAK: " + ", ".join(sorted({a for _s, a in deny})))
+    if ask:
+        parcalar.append("OLASI: " + ", ".join(sorted({a for _s, a in ask})))
+    return "; ".join(parcalar)
+
+
+def _dis_gonderim_sor(veri, komut, k):
+    """Resmî yol: (karar, neden) ya da None (temiz taslak — sorulacak bir şey yok)."""
+    kip = str(veri.get("permission_mode") or "")
+    if kip == "bypassPermissions":
+        return "deny", ("DIŞ GÖNDERİM KİLİDİ: izin atlama kipinde (bypassPermissions) dış gönderim onayı "
+                        "ALINAMAZ — o kipte izin penceresinin gösterildiği belgelenmemiştir. Oturumun izin "
+                        "kipini değiştirin ya da UDF'i UYAP Doküman Editörü'nde yerelde üretin.")
+    defter = os.path.join(k, "_oa", "defter")
+    if not os.path.isdir(defter):
+        return "deny", ("DIŞ GÖNDERİM KİLİDİ: `_oa/defter` yok — hat açılmamış, onay kaydı tutulamaz. "
+                        "Önce `pipeline_kayit.py --baslat`; sonra komutu yeniden koşun.")
+    taslak = _dis_taslak_coz(komut, k, veri.get("cwd"))
+    if taslak is None:
+        return "deny", ("DIŞ GÖNDERİM KİLİDİ: onaylanacak taslak komuttan çözülemedi — avukata neyi "
+                        "onayladığı gösterilemeyen gönderim sorulmaz. Komutu TEK taslakla ve yolu açık "
+                        "yazarak (kabuk değişkeni olmadan; köke göreli ya da tam yol) yeniden koşun.")
+    siniflar = _dis_layer0_siniflari(taslak)
+    if siniflar is None:
+        return None
+    sha = _sha256_dosya(taslak)
+    no = hashlib.sha256(("%s|%d|%d" % (sha, time.time_ns(), os.getpid())).encode("ascii")).hexdigest()[:12]
+    hedef = "docx2udf" if taslak.lower().endswith((".docx", ".pdf")) else "udf-cli"
+    try:
+        goreli = os.path.relpath(taslak, os.path.realpath(k)).replace(os.sep, "/")
+    except ValueError:
+        goreli = os.path.basename(taslak)
+    olay_ekle(os.path.join(defter, DIS_GONDERIM_IZIN_ADI), {
+        "zaman": simdi(), "tip": "istendi", "no": no, "taslak": goreli, "taslak_sha256": sha,
+        "hedef": hedef, "siniflar": siniflar, "kip": kip or "bilinmiyor",
+        "oturum": str(veri.get("session_id") or "")[:64]})
+    return "ask", ("DIŞ GÖNDERİM ONAYI — «%s» (özet %s) dış araca (%s) gönderilecek. Layer 0 bulgu "
+                   "sınıfları: %s. İZİN VERİRSENİZ yalnız bu sürüm gönderilir (izin no %s; %d dakika "
+                   "geçerli, tek kullanımlık). REDDEDERSENİZ hiçbir şey gitmez; UDF'i UYAP Doküman "
+                   "Editörü'nde yerelde üretebilirsiniz."
+                   % (os.path.basename(taslak), sha[:8], hedef, siniflar, no,
+                      DIS_GONDERIM_IZIN_OMRU_SN // 60))
+
+
+def _pretool_dis_gonderim(veri, ti, metin, k):
+    """DIŞ GÖNDERİM KİLİDİ: (karar, neden) ya da None. Sıcak yol: ilgisiz çağrıda tek regex."""
+    dosya = str(ti.get("file_path") or "").replace("\\", "/").lower()
+    if not _DIS_ON_SUZGEC_RE.search(metin) and DIS_GONDERIM_IZIN_ADI not in dosya:
+        return None
+    arac = str(veri.get("tool_name") or "")
+    komut = str(ti.get("command") or "") if arac in ("Bash", "PowerShell") else ""
+    if DIS_GONDERIM_IZIN_ADI in metin or dosya.endswith("/" + DIS_GONDERIM_IZIN_ADI):
+        return "deny", ("DIŞ GÖNDERİM KİLİDİ: izin defteri (_oa/defter/%s) yalnız araç öncesi kancaca "
+                        "yazılır; elle yazılan satır avukatın onayı değildir. %s"
+                        % (DIS_GONDERIM_IZIN_ADI, _DIS_RESMI_YOL))
+    if _DIS_IC_ISLEV_RE.search(metin) and (
+            (komut and _DIS_YORUMLAYICI_RE.search(komut))
+            or (arac in ("Write", "Edit") and dosya.endswith(_DIS_BETIK_UZANTILARI))):
+        return "deny", ("DIŞ GÖNDERİM KİLİDİ: dış gönderim / makbuz / mühür / istisna işlevleri doğrudan "
+                        "çağrılamaz — bu yol Layer 0'ı ve avukat onayını atlar, kaydı modelin beyanına "
+                        "çevirir. %s" % _DIS_RESMI_YOL)
+    if komut and _DIS_DOGRUDAN_RE.search(komut):
+        return "deny", ("DIŞ GÖNDERİM KİLİDİ: dış araç (udf-cli / docx2udf) doğrudan çağrılamaz — içerik "
+                        "Layer 0'dan ve avukat onayından geçmeden dışarı çıkar. %s" % _DIS_RESMI_YOL)
+    if komut and _DIS_BAYRAK in komut and _DIS_RESMI_BETIK_RE.search(komut):
+        return _dis_gonderim_sor(veri, komut, k)
+    return None
+
+
 def hook_pretool(kok=None):
     """PreToolUse(Write|Edit|Bash|PowerShell|SendUserFile|WebFetch|WebSearch) hook komutu —
     stdin'deki payload'ın tool_input metnini (content + new_string + command)
@@ -7826,6 +8037,18 @@ def hook_pretool(kok=None):
             return 0
         _hook_nabiz_damgala(k, "pretool",
                             oturum=(veri or {}).get("session_id"))   # C3 + T4a
+        # KURAL 0 (2026-12-01) — DIŞ GÖNDERİM KİLİDİ: avukat onayı izin penceresinden;
+        # dolanma yolları reddedilir. Öteki kuralların önündedir ("reddet" her şeyin önünde).
+        dis = _pretool_dis_gonderim(veri, ti, metin, k)
+        if dis is not None:
+            print(json.dumps({"hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": dis[0],
+                "permissionDecisionReason": dis[1],
+            }}, ensure_ascii=False))
+            _hook_olay_yaz(k, "pretool-" + dis[0], "dış gönderim kilidi: " + dis[1][:110],
+                           oturum=veri.get("session_id"))
+            return 0
         # KURAL 1 (öncelik — mevcut v0.5.8.4 davranışı AYNEN): elle-UDF deseni.
         if _pretool_elle_udf_deseni_mi(metin):
             print(json.dumps({"hookSpecificOutput": {

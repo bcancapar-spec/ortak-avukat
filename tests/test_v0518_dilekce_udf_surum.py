@@ -162,8 +162,15 @@ def test_udf_cli_cagrilari_sabitlenmis_paketi_kullanir(uy, sahte_npx, tmp_path):
 
 
 def test_docx2udf_cagrisi_sabitlenmis_paketi_kullanir(uy, sahte_npx, tmp_path):
+    # 2026-12-01 — BİLİNÇLİ FİKSTÜR DEĞİŞİKLİĞİ: belge eskiden çöp bayttı (`b"sentetik"`).
+    # İşlev artık `main` gibi fail-closed: metni OKUNAMAYAN mevcut belge dış araca gitmez
+    # (tests/test_dis_gonderim_onayi.py). Bu testin konusu sürüm sabitidir; belge okunur
+    # ve temiz olmalı ki çağrı yapılsın.
+    import zipfile
     girdi = tmp_path / "taslak.docx"
-    girdi.write_bytes(b"sentetik")
+    with zipfile.ZipFile(girdi, "w") as z:
+        z.writestr("word/document.xml",
+                   "<w:document><w:p><w:r><w:t>Sentetik metin.</w:t></w:r></w:p></w:document>")
     uy.docx2udf_ile_uret(str(girdi), str(tmp_path / "taslak.udf"))
     assert len(sahte_npx) == 1, sahte_npx
     args = sahte_npx[0]

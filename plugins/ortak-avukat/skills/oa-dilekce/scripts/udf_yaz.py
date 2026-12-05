@@ -128,7 +128,7 @@ def utf16_uzunluk(s):
 
 
 # ───────────────── UDF GEÇERLİLİK KAPISI (mekanik denetim, hüküm YOK) ───────
-def udf_dogrula(yol, resmi_okuyucu=True, okuyucu_fn=None):
+def udf_dogrula(yol, resmi_okuyucu=True, okuyucu_fn=None, izin=None):
     """Var olan bir `.udf` dosyasının UYAP okuyucusunun (udf_metin.py / oa_ingest
     udf_isle) beklediği yapıya uyup uymadığını MEKANİK olarak denetler. Bu
     denetim gerçek `udf-cli html2udf` çıktısı ÜZERİNDE çalışır — script artık
@@ -401,12 +401,14 @@ def udf_dogrula(yol, resmi_okuyucu=True, okuyucu_fn=None):
     # v0.5.18 (G-6, anayasa m.10): okuyucu udf-cli'dir — UDF'in içeriği dış araca gider. Kişisel
     # veri taşıyan içerik gönderilmez; bacak GÖRÜNÜR biçimde "YAPILAMADI" der (bloklamaz).
     layer0 = layer0_sorunu(tam) if resmi_okuyucu else None
+    if layer0 and _izin_gecerli_mi(izin):
+        layer0 = None            # 2026-12-01: avukat bu sürüm için izin penceresinde onay verdi
     if layer0:
         sonuc["resmi_okuyucu"] = "YAPILAMADI"
         sonuc["resmi_okuyucu_not"] = ("Layer 0 — içerik dış okuyucuya (udf-cli udf2md) "
                                       "GÖNDERİLMEDİ (anayasa m.10): %s" % layer0)
     elif resmi_okuyucu:
-        r = (okuyucu_fn or npx_ile_udf_oku)(yol)
+        r = (okuyucu_fn or npx_ile_udf_oku)(yol, **({"izin": izin} if izin and not okuyucu_fn else {}))
         if not r.get("calisti"):
             sonuc["resmi_okuyucu"] = "YAPILAMADI"
             sonuc["resmi_okuyucu_not"] = r.get("hata") or "sebep bildirilmedi"
@@ -604,7 +606,7 @@ def npx_kullanilabilir_mi(npx_yolu="npx", zaman_asimi=20):
     return True, (p.stdout or "").strip()
 
 
-def npx_ile_udf_uret(html_yolu, cikti_yolu, npx_yolu="npx", zaman_asimi=180):
+def npx_ile_udf_uret(html_yolu, cikti_yolu, npx_yolu="npx", zaman_asimi=180, izin=None):
     """Rehberin ZORUNLU kıldığı TEK yazıcıyı çağırır: `npx -y udf-cli@<UDF_CLI_SURUM>
     html2udf <html> <udf>`. UDF içeriğini ASLA elle kurmaz (rehber A.2/D.1) —
     yalnız dış süreci çağırır, sonucu ATOMİK taşır. FAIL-CLOSED: başarısızlık
@@ -618,6 +620,11 @@ def npx_ile_udf_uret(html_yolu, cikti_yolu, npx_yolu="npx", zaman_asimi=180):
         return {"basarili": False, "exit_kod": None, "stdout": "", "stderr": "",
                 "hata": ("FAIL-CLOSED: npx bulunamadı (Node.js kurulu olmayabilir). "
                          "Kurulum: https://nodejs.org — ardından " + _GIRIS_TALIMATI)}
+
+    # 2026-12-01 — İŞLEV DÜZEYİNDE KAPI (bkz. DIŞ GÖNDERİM ONAYI): içerik buradan çıkar.
+    ret = _dis_gonderim_kapisi(_html_giden_metni, UDF_CLI_PAKET + " html2udf", izin, dosya=html_yolu)
+    if ret:
+        return {"basarili": False, "exit_kod": None, "stdout": "", "stderr": "", "hata": ret}
 
     tmp_udf = cikti_yolu + ".tmp-%d" % os.getpid()
     try:
@@ -711,7 +718,7 @@ _BASLATICI_HATA_IMLERI = (
 _AG_SOZCUGU_RE = re.compile(r"(?<![a-zçğıöşü])ağ(?:a|da|dan)?(?![a-zçğıöşü])")
 
 
-def npx_ile_udf_oku(udf_yolu, npx_yolu="npx", zaman_asimi=120):
+def npx_ile_udf_oku(udf_yolu, npx_yolu="npx", zaman_asimi=120, izin=None):
     """`npx -y udf-cli@<UDF_CLI_SURUM> udf2md <udf>` — dosyayı ÜRETEN aracın kendi
     okuyucusuyla geri okur. Döner: dict —
       calisti (bool): dış süreç fiilen koştu ve bir hüküm verdi mi
@@ -723,6 +730,10 @@ def npx_ile_udf_oku(udf_yolu, npx_yolu="npx", zaman_asimi=120):
     if yol is None:
         return {"calisti": False, "basarili": False, "metin": "",
                 "hata": "npx bulunamadı (Node.js kurulu olmayabilir)"}
+    # 2026-12-01 — İŞLEV DÜZEYİNDE KAPI: okuyucu da dış araçtır, UDF'in içeriği ona gider.
+    ret = _dis_gonderim_kapisi(_udf_icerik_metni, UDF_CLI_PAKET + " udf2md", izin, dosya=udf_yolu)
+    if ret:
+        return {"calisti": False, "basarili": False, "metin": "", "hata": ret}
     try:
         # bkz. npx_kullanilabilir_mi — Windows PATHEXT için ÇÖZÜLMÜŞ yol.
         p = subprocess.run([yol, "-y", UDF_CLI_PAKET, "udf2md", udf_yolu],
@@ -783,7 +794,7 @@ DOCX2UDF_CIKIS_KODU = {
 }
 
 
-def docx2udf_ile_uret(girdi_yolu, cikti_yolu=None, npx_yolu="npx", zaman_asimi=180):
+def docx2udf_ile_uret(girdi_yolu, cikti_yolu=None, npx_yolu="npx", zaman_asimi=180, izin=None):
     """`npx -y docx2udf@<DOCX2UDF_SURUM> -input <girdi> [-output <cikti>]` çağırır.
     Başarı ölçütü REHBERE GÖRE: çıkış kodu + `-output` (veya türetilen) dosyanın
     VARLIĞI — stdout/stderr metni ayrıştırılmaz (rehber §5 kuralı). `-y` her
@@ -796,6 +807,11 @@ def docx2udf_ile_uret(girdi_yolu, cikti_yolu=None, npx_yolu="npx", zaman_asimi=1
     if yol is None:
         return {"basarili": False, "exit_kod": None,
                 "aciklama": "npx bulunamadı (Node.js kurulu olmayabilir).",
+                "cikti_yolu": None, "stdout": "", "stderr": ""}
+    # 2026-12-01 — İŞLEV DÜZEYİNDE KAPI: hazır belge de dış araca gider.
+    ret = _dis_gonderim_kapisi(_belge_metni, DOCX2UDF_PAKET, izin, dosya=girdi_yolu)
+    if ret:
+        return {"basarili": False, "exit_kod": None, "aciklama": ret,
                 "cikti_yolu": None, "stdout": "", "stderr": ""}
 
     args = [yol, "-y", DOCX2UDF_PAKET, "-input", girdi_yolu]
@@ -837,7 +853,8 @@ def docx2udf_ile_uret(girdi_yolu, cikti_yolu=None, npx_yolu="npx", zaman_asimi=1
 # ═══════════ LAYER 0 ÇAĞRI NOKTASINDA (v0.5.18 saha testi G-6/G-11 — anayasa m.10) ══════════
 # NEDEN VAR: anayasa m.10 Layer 0'ın HER dış-araç çağrısını sardığını söyler. UDF teslimdeki
 # katı engel (avukat kararı 2026-10-05: udf-cli ağ + oturum kullanan bir dış araçtır; Layer 0
-# kapanırsa onay bayrağı YOK, UDF yerelde UYAP editöründe üretilir) yalnız teslim_paketi'nin
+# kapanırsa onay bayrağı YOK, UDF yerelde UYAP editöründe üretilir — bu karar 2026-12-01'de
+# ONAYLI YOL ile değişti, bkz. aşağıda «DIŞ GÖNDERİM ONAYI») yalnız teslim_paketi'nin
 # (c) kapısında uygulanıyordu. Sahada teslim `--udf-yok` ile alındıktan sonra UDF bu betik
 # doğrudan çağrılarak üretildi: kimlik numaralı metin süzgeçten geçmeden udf-cli'ye gitti,
 # onay kaydı yoktu. Süzgeç artık içeriğin dışarı çıktığı üç noktada koşar — html2udf, docx2udf
@@ -845,10 +862,12 @@ def docx2udf_ile_uret(girdi_yolu, cikti_yolu=None, npx_yolu="npx", zaman_asimi=1
 # ASK → gönderilmez). Süzgeç yüklenemez ya da çökerse içerik gönderilmez (fail-closed).
 _GIZLILIK_MOD = None
 LAYER0_CIKIS = 6   # docx2udf'in 0-5 çıkış kodlarıyla çakışmaz
-_LAYER0_YOL = ("UDF'i yerelde UYAP Doküman Editörü'nde üretin (avukat kararı 2026-10-05: UDF "
-               "teslimde katı engel, onay bayrağı yok); teslim zinciri için teslim_paketi --udf-yok. "
-               "Dilekçede kimlik numarası zorunlu olduğundan (HMK m.119/1-c) maskeleme çoğu zaman "
-               "uygun değildir.")
+_LAYER0_YOL = ("UDF'i yerelde UYAP Doküman Editörü'nde üretin; teslim zinciri için teslim_paketi "
+               "--udf-yok. Avukat bu sürümün dış araca gitmesini isterse komutu --dis-gonderim-onayi ile "
+               "koşun: onayı sohbette SORMAYIN — izin penceresi avukata sorar; onay yalnız o sürüm "
+               "içindir ve tek kullanımlıktır (avukat kararı 2026-12-01; 2026-10-05 tarihli katı engel "
+               "kararının yerine). Dilekçede kimlik numarası zorunlu olduğundan (HMK m.119/1-c) "
+               "maskeleme çoğu zaman uygun değildir.")
 
 
 def _gizlilik_modulu():
@@ -904,6 +923,148 @@ def _layer0_bildir(sebep, arac):
     print("LAYER 0 KAPALI — içerik dış araca (%s) GÖNDERİLMEDİ (anayasa m.10): %s" % (arac, sebep),
           file=sys.stderr)
     print("  YOL: " + _LAYER0_YOL, file=sys.stderr)
+
+
+# ═══════════ DIŞ GÖNDERİM ONAYI (2026-12-01 — ilk canlı test; avukat kararı) ═══════════
+# NEDEN VAR: Layer 0 yalnız `main`de koşuyordu. Canlı testte model bu betiği modül olarak içe
+# aktarıp `npx_ile_udf_uret` / `npx_ile_udf_oku` işlevlerini DOĞRUDAN çağırdı; dilekçenin üç
+# sürümü süzgeçten geçmeden udf-cli'ye gitti, makbuz ve mühür aynı yoldan basıldı. Yalnız ilk
+# gönderim için sohbette onay vardı; model onu sonraki sürümlere kendisi genişletti.
+#
+# Avukat aynı gün 2026-10-05 tarihli "katı engel, onay bayrağı yok" kararını değiştirdi: onaylı
+# yol olsun, ama onay modelin beyanına DEĞİL izin penceresindeki tıklamaya dayansın.
+#  - İZİN DEFTERİ (`_oa/defter/dis-gonderim-izinleri.jsonl`, append-only): `istendi` satırını
+#    yalnız araç öncesi KANCA yazar (pipeline_kayit.py — izin penceresini açarken); bu betik
+#    okur ve `kullanildi` satırı ekler. Kanca çalışmıyorsa satır yoktur → gönderilmez.
+#  - İzin taslağın sha256'sına bağlıdır (yeni sürüm = yeni onay), tek kullanımlıktır ve kısa
+#    ömürlüdür: avukat pencereyi reddederse komut hiç koşmaz, satır kendiliğinden bayatlar.
+#  - Kapı içeriğin dışarı çıktığı ÜÇ İŞLEVİN İÇİNDEDİR; `main`i atlayan çağrı da takılır.
+# Sınır (dürüstçe): betik avukatın "evet" dediğini doğrudan öğrenemez (belgelenmiş böyle bir
+# olay yok); dayanak dolaylıdır — kanca sormadan komut koşamaz, kanca sormadıysa izin yoktur.
+DIS_GONDERIM_IZIN_ADI = "dis-gonderim-izinleri.jsonl"   # pipeline_kayit.py ile AYNI (testle kilitli)
+DIS_GONDERIM_IZIN_OMRU_SN = 600
+
+
+def _dosya_sha256(yol):
+    h = hashlib.sha256()
+    with open(yol, "rb") as f:
+        for parca in iter(lambda: f.read(1 << 16), b""):
+            h.update(parca)
+    return h.hexdigest()
+
+
+def dis_gonderim_izni_bul(kok, taslak_sha256, simdi=None):
+    """Bu sürüm için GEÇERLİ izin → (izin_no, None); yoksa (None, neden). ASLA fırlatmaz.
+    Geçerli = defterde aynı özetle `istendi` satırı var, süresi dolmamış, `kullanildi` değil."""
+    yok = ("izin kaydı yok — araç öncesi kanca avukata sormadı ya da onay verilmedi "
+           "(kanca kurulu ve çalışıyor mu? komut izin penceresinden geçti mi?)")
+    try:
+        with open(os.path.join(kok or ".", "_oa", "defter", DIS_GONDERIM_IZIN_ADI),
+                  encoding="utf-8", errors="replace") as f:
+            satirlar = f.read().splitlines()
+    except OSError:
+        return None, yok
+    istekler, kullanilan = [], set()
+    for s in satirlar:
+        try:
+            k = json.loads(s)
+        except ValueError:
+            continue
+        if not isinstance(k, dict) or not k.get("no"):
+            continue
+        if k.get("tip") == "kullanildi":
+            kullanilan.add(str(k["no"]))
+        elif k.get("tip") == "istendi" and k.get("taslak_sha256") and k.get("zaman"):
+            istekler.append(k)
+    if not istekler:
+        return None, yok
+    bu_surum = [k for k in istekler if k["taslak_sha256"] == taslak_sha256]
+    if not bu_surum:
+        return None, ("izin kaydı bu sürüm için değil — taslak onaydan sonra değişmiş ya da onay "
+                      "başka bir dosya için alınmış; yeni sürüm yeni onay ister")
+    simdi = simdi or datetime.datetime.now()
+    neden = yok
+    for k in reversed(bu_surum):
+        if str(k["no"]) in kullanilan:
+            neden = "izin kullanılmış (tek kullanımlık) — bu sürüm için yeni onay gerekir"
+            continue
+        try:
+            yas = (simdi - datetime.datetime.fromisoformat(str(k["zaman"]))).total_seconds()
+        except (TypeError, ValueError):
+            continue
+        if not -60 <= yas <= DIS_GONDERIM_IZIN_OMRU_SN:
+            neden = ("iznin süresi dolmuş (%d dakika geçerlidir) — yeniden onay gerekir"
+                     % (DIS_GONDERIM_IZIN_OMRU_SN // 60))
+            continue
+        return str(k["no"]), None
+    return None, neden
+
+
+def dis_gonderim_izni_kullan(kok, izin_no, taslak_sha256, betik="udf_yaz.py"):
+    """İzni tüketir (`kullanildi` satırı). Döner: yazıldı mı. ASLA fırlatmaz."""
+    try:
+        kayit = {"zaman": datetime.datetime.now().isoformat(timespec="seconds"),
+                 "tip": "kullanildi", "no": izin_no, "taslak_sha256": taslak_sha256, "betik": betik}
+        with open(os.path.join(kok or ".", "_oa", "defter", DIS_GONDERIM_IZIN_ADI),
+                  "a", encoding="utf-8") as f:
+            f.write(json.dumps(kayit, ensure_ascii=False) + "\n")
+        return True
+    except Exception:
+        return False
+
+
+def _izin_gecerli_mi(izin):
+    """`izin` = {"kok": dava kökü, "taslak_yol": onaylanan dosya}. Nesnenin kendisi kanıt
+    DEĞİLDİR: özet dosyadan yeniden hesaplanır ve izin DEFTERDE aranır."""
+    try:
+        if not isinstance(izin, dict):
+            return False
+        kok, taslak = izin.get("kok"), izin.get("taslak_yol")
+        if not kok or not taslak or not os.path.isfile(taslak):
+            return False
+        return dis_gonderim_izni_bul(kok, _dosya_sha256(taslak))[0] is not None
+    except Exception:
+        return False
+
+
+def _html_giden_metni(html_yolu):
+    """Dış araca gidecek UDF-HTML dosyasının metni; okunamazsa None."""
+    try:
+        with open(html_yolu, encoding="utf-8", errors="replace") as f:
+            return _giden_metin(f.read())
+    except OSError:
+        return None
+
+
+def _dis_gonderim_kapisi(metin, arac, izin=None, dosya=None):
+    """İçerik dış araca çıkmadan HEMEN önce. None = gidebilir; aksi hâlde ret gerekçesi.
+    `metin` düz metin ya da (`dosya` verilmişse) o dosyadan metni çıkaran işlevdir.
+    Dosya diskte YOKSA gönderilecek içerik de yoktur: kapı karışmaz, araç kendi hatasını verir.
+    Dosya VAR ama metni okunamıyorsa (bozuk zip, tanınmayan biçim) gönderilmez — taranamayan
+    içerik dışarı çıkmaz (`main`deki hazır belge kuralıyla aynı)."""
+    if dosya is not None:
+        if not os.path.isfile(dosya):
+            return None
+        metin = metin(dosya)
+    if metin is None:
+        return ("LAYER 0 KAPALI — içerik okunamadı, dış araca (%s) GÖNDERİLMEDİ: taranamayan "
+                "içerik gönderilmez" % arac)
+    sebep = layer0_sorunu(metin)
+    if sebep is None or _izin_gecerli_mi(izin):
+        return None
+    return ("LAYER 0 KAPALI — içerik dış araca (%s) GÖNDERİLMEDİ (anayasa m.10): %s. Bu işlev "
+            "geçerli avukat izni olmadan içerik göndermez. YOL: %s" % (arac, sebep, _LAYER0_YOL))
+
+
+def _udf_icerik_metni(udf_yolu):
+    """UDF'in dış okuyucuya gidecek metni (content.xml CDATA gövdeleri). Okunamazsa None."""
+    try:
+        with zipfile.ZipFile(udf_yolu) as z:
+            xml = z.read("content.xml").decode("utf-8", "replace")
+    except Exception:
+        return None
+    govdeler = re.findall(r"<!\[CDATA\[(.*?)\]\]>", xml, re.S)
+    return "\n".join(govdeler) if govdeler else re.sub(r"<[^>]+>", " ", xml)
 
 
 def _belge_metni(yol):
@@ -1437,7 +1598,7 @@ def _uretim_makbuzu_yaz(kok, girdi_yolu, cikti_yolu, motor, dogrulama,
 
 
 # ─────────── İSTİSNA DEFTERİ (ortak şema, append-only, best-effort) ─────────
-def _istisna_kaydi_yaz(kok, tur, ilgili, gerekce, onay="otomatik-kural"):
+def _istisna_kaydi_yaz(kok, tur, ilgili, gerekce, onay="otomatik-kural", ek=None):
     """`_oa/defter/istisna-kayitlari.jsonl`e TEK satır JSON APPEND eder —
     birden çok aracın yazdığı ORTAK istisna defteri şeması:
     {zaman, tur, ilgili, gerekce, onay, imza}. Bu yardımcı bilerek yereldir
@@ -1461,12 +1622,47 @@ def _istisna_kaydi_yaz(kok, tur, ilgili, gerekce, onay="otomatik-kural"):
             "onay": onay,
             "imza": "udf_yaz.py",
         }
+        # 2026-12-01: onaylı dış gönderim kaydı izin numarasını ve özeti de taşır; ortak
+        # şemanın altı alanı EZİLEMEZ (ek yalnız yeni anahtar ekler).
+        for a, v in (ek or {}).items():
+            kayit.setdefault(a, v)
         yol = os.path.join(defter, "istisna-kayitlari.jsonl")
         with open(yol, "a", encoding="utf-8") as f:
             f.write(json.dumps(kayit, ensure_ascii=False) + "\n")
         return yol
     except Exception:
         return None
+
+
+def _onayli_izin(a, dosya, layer0, arac):
+    """`--dis-gonderim-onayi` ile Layer 0 bulgusunu AVUKAT İZNİYLE geçme denemesi.
+    Döner: (izin, izin_no, sha256, ret_gerekcesi). Layer 0 temizse ya da bayrak verilmediyse
+    dördü de None (eski davranış). İzin geçerliyse ilk üçü dolu; değilse yalnız gerekçe dolu."""
+    if not layer0 or not getattr(a, "dis_gonderim_onayi", False):
+        return None, None, None, None
+    if not dosya or not os.path.isfile(dosya):
+        return None, None, None, ("%s — --dis-gonderim-onayi verildi ama onaylanacak dosya yok "
+                                  "(stdin girdisi onaylanamaz)" % layer0)
+    sha = _dosya_sha256(dosya)
+    kok = a.kok or "."
+    izin_no, neden = dis_gonderim_izni_bul(kok, sha)
+    if izin_no is None:
+        return None, None, None, "%s — --dis-gonderim-onayi verildi ama %s" % (layer0, neden)
+    print("ONAYLI DIŞ GÖNDERİM — Layer 0 bulgusu (%s) avukatın izin penceresindeki onayıyla "
+          "geçiliyor: %s → %s (izin no %s; yalnız bu sürüm, tek kullanımlık)."
+          % (layer0, os.path.basename(dosya), arac, izin_no))
+    return {"kok": kok, "taslak_yol": dosya}, izin_no, sha, None
+
+
+def _onayli_gonderim_kaydet(a, dosya, izin_no, sha, layer0, arac):
+    """Gönderim yapıldıktan SONRA: istisna kaydını betik yazar, izni tüketir. Kayıt modelin
+    beyanı değildir — izin numarası ve özet izin defterindeki `istendi` satırıyla eşleşir."""
+    _istisna_kaydi_yaz(
+        a.kok, "layer0-dis-arac-avukat-onayi",
+        "%s → %s" % (os.path.basename(dosya), arac),
+        "Avukat izin penceresinde bu sürümün dış araca gönderilmesini onayladı (Layer 0: %s)." % layer0,
+        onay="izin-penceresi", ek={"izin_no": izin_no, "taslak_sha256": sha})
+    dis_gonderim_izni_kullan(a.kok or ".", izin_no, sha)
 
 
 def main():
@@ -1517,6 +1713,12 @@ def main():
                          "yok sayılır). Çıkış kodu tablosu (0 Başarı, 1 Dönüştürme/"
                          "girdi hatası, 2 Giriş gerekli, 3 Hesap yasaklı, 4 Sunucuya "
                          "erişilemiyor, 5 Kota bitti) stderr'e basılır.")
+    ap.add_argument("--dis-gonderim-onayi", action="store_true", dest="dis_gonderim_onayi",
+                    help="Layer 0 kapalıyken içeriği dış araca AVUKAT ONAYIYLA gönderir "
+                         "(avukat kararı 2026-12-01). Bayrak tek başına YETMEZ: onayı izin "
+                         "penceresi alır (araç öncesi kanca), izin o sürümün özetine bağlıdır "
+                         "ve tek kullanımlıktır. Onayı sohbette sormayın; bayraksız koşuda "
+                         "katı engel aynen sürer.")
     a = ap.parse_args()
 
     # v0.5.8.4 — YEREL MOTOR EMEKLİYE: 372 saha ölçümü (A/B) elle kurulan
@@ -1536,10 +1738,14 @@ def main():
         belge = _belge_metni(kaynak)
         layer0 = (layer0_sorunu(belge) if belge is not None else
                   "belge metni okunamadı (yalnız .docx/.pdf taranabilir) — taranamayan içerik gönderilmez")
-        if layer0:
-            _layer0_bildir(layer0, DOCX2UDF_PAKET)
+        izin, izin_no, izin_sha, ret = _onayli_izin(a, kaynak, layer0, DOCX2UDF_PAKET)
+        if layer0 and izin is None:
+            _layer0_bildir(ret or layer0, DOCX2UDF_PAKET)
             sys.exit(LAYER0_CIKIS)
-        sonuc = docx2udf_ile_uret(kaynak, cikti_docx, npx_yolu=a.npx)
+        sonuc = docx2udf_ile_uret(kaynak, cikti_docx, npx_yolu=a.npx,
+                                  **({"izin": izin} if izin else {}))
+        if izin_no:
+            _onayli_gonderim_kaydet(a, kaynak, izin_no, izin_sha, layer0, DOCX2UDF_PAKET)
         print("docx2udf: %s (exit %s)" % (sonuc["aciklama"], sonuc["exit_kod"]))
         if sonuc["stderr"]:
             print("  --- docx2udf stderr ---\n%s" % sonuc["stderr"], file=sys.stderr)
@@ -1700,10 +1906,12 @@ def main():
         # v0.5.18 (G-6/G-11, anayasa m.10): içerik dışarı çıkmadan ÖNCE Layer 0. Kapanırsa
         # yazıcı HİÇ çağrılmaz; yerel PDF önizlemesi (dışarı gitmez) yine denenir.
         layer0 = layer0_sorunu(_giden_metin(html))
-        if layer0:
-            sonuc = {"basarili": False, "layer0": layer0}
+        izin, izin_no, izin_sha, ret = _onayli_izin(a, girdi, layer0, UDF_CLI_PAKET)
+        if layer0 and izin is None:
+            sonuc = {"basarili": False, "layer0": ret or layer0}
         else:
-            sonuc = npx_ile_udf_uret(html_yolu, cikti, npx_yolu=a.npx)
+            sonuc = npx_ile_udf_uret(html_yolu, cikti, npx_yolu=a.npx,
+                                     **({"izin": izin} if izin else {}))
 
         # PDF önizlemesi UDF motorundan BAĞIMSIZDIR (aynı UDF-HTML'den,
         # ağsız/PyMuPDF ile üretilir) — UDF üretimi başarısız olsa BİLE
@@ -1729,7 +1937,9 @@ def main():
                 print("  --- npx stderr ---\n%s" % sonuc["stderr"], file=sys.stderr)
             sys.exit(sonuc["exit_kod"] or 1)
 
-        dogrulama = udf_dogrula(cikti)
+        dogrulama = udf_dogrula(cikti, **({"izin": izin} if izin else {}))
+        if izin_no:
+            _onayli_gonderim_kaydet(a, girdi, izin_no, izin_sha, layer0, UDF_CLI_PAKET)
         dogrulanmadi = _dogrulanmadi_isareti_guncelle(cikti, dogrulama, "html2udf")
         print("UDF yazıldı (npx %s html2udf): %s" % (UDF_CLI_PAKET, cikti))
         if dogrulama["paragraf_sayisi"] is not None:

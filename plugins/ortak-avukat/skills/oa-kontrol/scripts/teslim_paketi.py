@@ -1423,6 +1423,12 @@ def _zincir():
                     help="çıktı dış araca gidecekse Privacy Layer 0 (gizlilik_tara) kapısını ekle")
     ap.add_argument("--kok", default=".",
                     help="çalışma kökü; _oa/... göreli yolları buradan çözülür (varsayılan: .)")
+    ap.add_argument("--dis-gonderim-onayi", action="store_true", dest="dis_gonderim_onayi",
+                    help="UDF teslimde Layer 0 kapanırsa metni dış araca (udf-cli) AVUKAT "
+                         "ONAYIYLA gönderir (avukat kararı 2026-12-01). Bayrak tek başına "
+                         "yetmez: onayı izin penceresi alır, izin o sürümün özetine bağlıdır "
+                         "ve tek kullanımlıktır; udf_yaz.py izni bulamazsa teslim RED olur. "
+                         "Onayı sohbette sorma.")
     ap.add_argument("--udf-yok", action="store_true", dest="udf_yok",
                     help="P0-5(c): kurucu kural 'varsayılan çıktı UDF'yi BİLİNÇLİ olarak "
                          "atla — bu tercih makbuza yazılır (varsayılan: UDF ÜRETİLİR).")
@@ -1462,6 +1468,7 @@ def _zincir():
 
     gecen = []           # açılan (OK) kapılar
     atlanan = []         # script bulunamadığı için atlanan (fail-closed) kapılar
+    dis_onay = False     # 2026-12-01 — (c) kapısı avukat onayına devredildi mi (UDF adımı okur)
     kapanan = None       # ilk kapanan kapı: (ad, rc)
     kapilar_makbuz = []  # P0-5(a) — makbuz şeması: [{"ad","durum","exit"}, ...]
 
@@ -1541,12 +1548,30 @@ def _zincir():
             sonuc, rc = _kapi(S_GIZLILIK, [taslak], kok)
             kapilar_makbuz.append({"ad": "(c) GİZLİLİK / LAYER 0", "durum": sonuc, "exit": rc,
                                    "tetik": a.layer0_tetik})
+            # Avukat kararı 2026-12-01 (2026-10-05 tarihli "katı engel, onay bayrağı yok"
+            # kararının yerine): ONAYLI YOL. Bayrak verilmişse ve tarama YALNIZ udf-cli
+            # için koşuyorsa kapı kapanmaz, karar UDF adımına DEVREDİLİR: udf_yaz.py izin
+            # defterinde bu sürüm için avukatın izin penceresinden verdiği onayı arar;
+            # bulamazsa göndermez ve teslim orada RED olur (fail-closed). Bu betik onayı
+            # kendisi VARSAYMAZ. `--dis-arac` taraması (başka dış araç) bu onayın kapsamı
+            # dışındadır; süzgeç hiç koşamadıysa (ATLA) devir de yoktur.
+            dis_onay = (sonuc == "BLOK" and a.layer0_tetik == "udf-cli"
+                        and bool(getattr(a, "dis_gonderim_onayi", False)))
+            if dis_onay:
+                kapilar_makbuz[-1].update({"durum": "ONAYLI",
+                                           "onay": "izin-penceresi (udf_yaz.py doğrular)"})
+                print("    [ONAYLI YOL] Layer 0 bulgusu var; --dis-gonderim-onayi verildi — karar "
+                      "UDF adımına devredildi. udf_yaz.py bu sürüm için avukatın izin "
+                      "penceresindeki onayını arar; yoksa GÖNDERMEZ ve teslim RED olur.")
+                gecen.append("(c) gizlilik/Layer 0 — avukat onayına devredildi")
+                sonuc = "ONAYLI"
             if sonuc in ("BLOK", "ATLA") and "udf-cli" in a.layer0_tetik:
-                # Avukat kararı (2026-10-05, ölçüm sonrası): KATI ENGEL, onay
-                # bayrağı YOK — yol, UDF'i yerelde üretmektir.
                 print("    [BILGI] UDF teslimde Layer 0 kapandı: metin dış araca (udf-cli) "
                       "GÖNDERİLMEDİ. YOL: teslim_paketi'ni --udf-yok ile yeniden koş ve "
-                      "UDF'i yerelde UYAP editöründe üret. Dilekçede TCKN zorunlu "
+                      "UDF'i yerelde UYAP editöründe üret. Avukat bu sürümün dış araca "
+                      "gitmesini isterse: aynı komutu --dis-gonderim-onayi ile koş — onayı "
+                      "sohbette SORMA, izin penceresi avukata sorar (yalnız o sürüm, tek "
+                      "kullanımlık). Dilekçede TCKN zorunlu "
                       "olduğundan (HMK m.119/1-c) maskeleme çoğu zaman uygun değildir; "
                       "yalnız zorunlu OLMAYAN hassas veri çıkarılabilir.")
             if sonuc == "ATLA":
@@ -1731,7 +1756,8 @@ def _zincir():
                   "scripts/udf_yaz.py, 'npx -y %s login' — sürüm udf_yaz.py "
                   "UDF_CLI_SURUM sabitine bağlı)." % _udf_cli_paket_metni())
             bulundu, rc, cikti = _kos(
-                S_UDF, ["--girdi", taslak, "--cikti", udf_cikti], kok)
+                S_UDF, ["--girdi", taslak, "--cikti", udf_cikti]
+                + (["--dis-gonderim-onayi"] if dis_onay else []), kok)
             if not bulundu:
                 _alt_cikti_yaz(cikti)
                 print("    [ATLA→BLOK] script bulunamadı — FAIL-CLOSED: UDF üretilemedi "
