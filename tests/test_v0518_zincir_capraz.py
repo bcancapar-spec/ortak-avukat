@@ -13,7 +13,7 @@ Fable tutarlılık raporu (2026-10-07):
   'delil-12' → sahte eşleşme). Artık önce KİMLİK (S5: vakia `olaylar[].id`,
   kıyas `vakialar[].vakia_id`), yoksa KELİME SINIRLI ad eşleşmesi; tam olmayan
   eşleşme kopuk SAYILMAZ ama «ad-eşleşmesi (belirsiz)» etiketiyle GÖRÜNÜR.
-  `_dosya_bul` damgalı denetim çıktısını model girdisi sanmaz.
+  `_dosyalari_bul` damgalı denetim çıktısını model girdisi sanmaz.
 
 Sentetik fikstür — gerçek müvekkil verisi yok (anayasa m.7).
 """
@@ -188,18 +188,20 @@ def test_tam_ad_eslesmesi_belirsiz_sayilmaz(cd):
 
 def test_denetim_ciktisi_girdi_sanilmaz(cd, tmp_path):
     """`04-vakia-denetim.json` (arac damgalı, sıralamada önce gelir) model
-    girdisi DEĞİLDİR; `_dosya_bul` damgasız `04-vakia.json`u seçer."""
+    girdisi DEĞİLDİR; `_dosyalari_bul` yalnız damgasız `04-vakia.json`u döndürür.
+    (2026-12-14: halka başına İLK dosyayı seçen `_dosya_bul` kaldırıldı; yerine
+    TÜM adayları döndüren `_dosyalari_bul` geldi — damga süzgeci aynı.)"""
     cikti = tmp_path / "_oa" / "cikti"
     cikti.mkdir(parents=True)
     (cikti / "04-vakia-denetim.json").write_text(
         json.dumps({"arac": "vakia_matris", "ispat_bosluklari": []}), encoding="utf-8")
     (cikti / "04-vakia.json").write_text(json.dumps(VAKIA_TEMIZ, ensure_ascii=False),
                                          encoding="utf-8")
-    secilen = cd._dosya_bul(str(cikti), None, cd.ANAHTAR["vakia"])
-    assert pathlib.Path(secilen).name == "04-vakia.json"
+    secilen = cd._dosyalari_bul(str(cikti), cd.ANAHTAR["vakia"])
+    assert [pathlib.Path(y).name for y in secilen] == ["04-vakia.json"]
     # yalnız damgalı dosya varsa: girdi YOK (denetim çıktısı girdi sayılmaz)
     (cikti / "04-vakia.json").unlink()
-    assert cd._dosya_bul(str(cikti), None, cd.ANAHTAR["vakia"]) is None
+    assert cd._dosyalari_bul(str(cikti), cd.ANAHTAR["vakia"]) == []
 
 
 def test_bozuk_json_dosya_bul_tarafindan_hala_aday(cd, tmp_path):
@@ -208,8 +210,8 @@ def test_bozuk_json_dosya_bul_tarafindan_hala_aday(cd, tmp_path):
     cikti = tmp_path / "_oa" / "cikti"
     cikti.mkdir(parents=True)
     (cikti / "04-vakia.json").write_text("{ bozuk", encoding="utf-8")
-    secilen = cd._dosya_bul(str(cikti), None, cd.ANAHTAR["vakia"])
-    assert pathlib.Path(secilen).name == "04-vakia.json"
+    secilen = cd._dosyalari_bul(str(cikti), cd.ANAHTAR["vakia"])
+    assert [pathlib.Path(y).name for y in secilen] == ["04-vakia.json"]
 
 
 # ═══════════════ B-2 — pipeline_kayit kapıya bağlar ═════════════════════════

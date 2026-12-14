@@ -69,6 +69,15 @@ verilmezse bekçi hiç ateşlemez (opsiyonel kapı = ateşlemeyen kapı — oa-i
 Script raporlar: eksik bileşen, vakıaya eşlenmemiş norm unsuru (= boşluk),
 delile bağlanmamış küçük önerme, içtihatsız büyük önerme.
 
+**Birden çok bağımsız iddia ya da savunma — sayı sınırı yok (2026-12-14, avukat talimatı):**
+dosyada kaç bağımsız iddia, savunma ya da talep varsa o kadar kıyas kurulur; hiçbiri başka
+bir kıyasın içine sıkıştırılmaz, sayı üçe ya da başka bir rakama indirilmez. Hepsi aynı
+dosyada `kiyaslar: [ {id, buyuk_onerme, kucuk_onerme, sonuc}, … ]` listesiyle yazılır; script
+her kıyası ayrı ve tam denetler, çapraz denetim her kıyasın unsurlarını ayrı tutar (şema:
+`references/kiyas-rehberi.md` → "Birden çok bağımsız kıyas"). Yarışan normlar
+(`buyuk_onermeler`) başka şeydir: aynı talebin alternatif dayanaklarıdır, yalnız seçilen
+önerme denetlenir.
+
 **v0.5.18 — kaynak beyanı, atomik yazım, vakıa kimliği (Fable tutarlılık raporu 2026-10-07 B-1/B-4/B-3):**
 `--json` çıktısının üst düzeyine `kaynaklar` (`[{rol: girdi|kunye, yol: <_oa'ya göre
 POSIX göreli>, sha8: sha256[:8]}]`) ve `kaynaklar_notu` eklendi — kıyas girdisi ya da

@@ -33,10 +33,20 @@ avukatın. Damgalı (`arac`) denetim çıktıları model GİRDİSİ sayılmaz.
 pipeline_kayit bu modülü İN-PROCESS yükler (`caprazla_ayrintili`) ve DURUM.md
 «Çapraz Denetim» hattına taşır (B-2).
 
+SAYI VE KAPSAM SINIRI YOK (2026-12-14, avukat talimatı): bir halkanın (graf /
+vakıa / kıyas) dizindeki TÜM damgasız dosyaları okunur — eskiden halka başına
+yalnız İLK dosya okunuyor, ikinci kıyas dosyası sessizce denetim dışında
+kalıyordu. Graf ve vakıa dosyaları tek kimlik uzayında BİRLEŞİR; her kıyas
+dosyası ve bir dosyadaki `kiyaslar` listesinin her kıyası AYRI denetlenir
+(norm unsurları kıyaslar arasında paylaşılmaz). Birden çok dosya/kıyas varken
+mesaj hangisine ait olduğunu köşeli etiketle söyler; tek dosya + tek kıyasta
+çıktı eskisiyle birebir aynıdır. Kilit: tests/test_sayi_ve_kapsam_siniri_yok.py.
+
 Kullanım:
     python capraz_denetim.py                       # varsayılan _oa/cikti
     python capraz_denetim.py --cikti-dizin _oa/cikti
     python capraz_denetim.py --graf g.json --vakia v.json --kiyas k.json
+    python capraz_denetim.py --vakia v.json --kiyas a.json --kiyas b.json   # bayraklar tekrarlanır
     python capraz_denetim.py --json _oa/cikti/capraz-denetim.json
 """
 # __OA_UTF8_GUARD__ — Windows/PowerShell cp1254 konsolunda çökmeyi önler
@@ -219,7 +229,7 @@ def _eslesir(token, kume):
 def _damgali_denetim_ciktisi_mi(yol):
     """`arac` damgalı JSON bir motorun DENETİM ÇIKTISIDIR, model girdisi değil
     (B-3): `04-vakia-denetim.json` sıralamada `04-vakia.json`dan önce gelir ve
-    eski `_dosya_bul` onu girdi sanıyordu. Çözülemeyen JSON damgalı SAYILMAZ
+    dizin taraması onu girdi sanıyordu. Çözülemeyen JSON damgalı SAYILMAZ
     ki aday kalsın ve `main` onu 'okunamadı' diye GÖRÜNÜR raporlasın."""
     try:
         with open(yol, encoding="utf-8") as f:
@@ -229,20 +239,29 @@ def _damgali_denetim_ciktisi_mi(yol):
     return isinstance(veri, dict) and bool(veri.get("arac"))
 
 
-def _dosya_bul(cikti_dizin, override, anahtarlar):
-    """override verilmişse onu; yoksa dizinde anahtar içeren, damgalı denetim
-    çıktısı OLMAYAN ilk .json'u döndür."""
-    if override:
-        return override if os.path.isfile(override) else False  # False = verildi ama yok
+def _dosyalari_bul(cikti_dizin, anahtarlar, damgali_mi=None):
+    """Dizinde adı anahtar içeren, damgalı denetim çıktısı OLMAYAN .json'ların
+    TAMAMI (ad sırasıyla; yoksa boş liste). `damgali_mi(yol)` verilirse damga
+    bilgisi oradan alınır: pipeline_kayit kanca yolunda `_oa/cikti` JSON'larını
+    zaten bir kez ayrıştırmıştır; burada her adayı baştan ayrıştırmak büyük graf
+    girdisini her çağrıda yeniden okumak olurdu (performans değişmezi).
+
+    NEDEN VAR (2026-12-14, avukat talimatı): bunun yerindeki işlev halka başına
+    İLK dosyayı döndürüyordu; ikinci kıyas/vakıa/graf dosyası sessizce denetim
+    dışında kalıyordu (ölçülen kurgu: ilk kıyas temiz, ikincisi kopuk → «kopuk
+    referans yok», çıkış 0). Sayı sınırı yoktur."""
     if not cikti_dizin or not os.path.isdir(cikti_dizin):
-        return None
+        return []
+    if damgali_mi is None:
+        damgali_mi = _damgali_denetim_ciktisi_mi
+    yollar = []
     for ad in sorted(os.listdir(cikti_dizin)):
         low = ad.lower()
         if low.endswith(".json") and any(a in low for a in anahtarlar):
             yol = os.path.join(cikti_dizin, ad)
-            if os.path.isfile(yol) and not _damgali_denetim_ciktisi_mi(yol):
-                return yol
-    return None
+            if os.path.isfile(yol) and not damgali_mi(yol):
+                yollar.append(yol)
+    return yollar
 
 
 def _yukle(yol):
@@ -313,12 +332,23 @@ def vakia_kimlik(v):
 
 
 def kiyas_kimlik(k):
-    buyuk = k.get("buyuk_onerme", {})
+    """TEK kıyasın kimlikleri. Biçimi bozuk bölüm (sözlük/liste olmayan önerme,
+    sözlük olmayan vakıa) boş sayılır: çoklu kıyasta bir kıyasın biçim hatası
+    diğerlerinin denetimini düşürmesin — biçimi görünür kılan motor
+    kiyas_denetim'dir."""
+    buyuk = k.get("buyuk_onerme")
+    buyuk = buyuk if isinstance(buyuk, dict) else {}
+    unsurlar = buyuk.get("unsurlar")
     unsur_id = set()
-    for u in buyuk.get("unsurlar", []):
+    for u in (unsurlar if isinstance(unsurlar, list) else []):
         unsur_id.add(u.get("id") if isinstance(u, dict) else u)
+    kucuk = k.get("kucuk_onerme")
+    kucuk = kucuk if isinstance(kucuk, dict) else {}
+    ham_vakialar = kucuk.get("vakialar")
     vakialar = []
-    for v in k.get("kucuk_onerme", {}).get("vakialar", []):
+    for v in (ham_vakialar if isinstance(ham_vakialar, list) else []):
+        if not isinstance(v, dict):
+            continue
         vid = v.get("vakia_id")
         vakialar.append({
             "metin": v.get("metin", ""),
@@ -329,6 +359,108 @@ def kiyas_kimlik(k):
     return {"unsur_id": unsur_id, "vakialar": vakialar}
 
 
+# ── Bir dosyada birden çok BAĞIMSIZ kıyas (2026-12-14: sayı sınırı yok) ──────
+# kiyas_denetim.py ile AYNI kural — iki betik paket olmadığı için kopyadır;
+# ayrışırsa tests/test_sayi_ve_kapsam_siniri_yok.py kırmızı yanar.
+KIYAS_UST_DUZEY = "üst düzey"
+KIYAS_GOVDE_ANAHTARLARI = ("buyuk_onerme", "buyuk_onermeler", "kucuk_onerme")
+
+
+def kiyas_etiketi(oge, sira):
+    """`kiyaslar` öğesinin görünen adı: `id`, yoksa `baslik`, yoksa `kiyas-<sıra>`."""
+    for alan in ("id", "baslik"):
+        deger = oge.get(alan)
+        if isinstance(deger, str) and deger.strip():
+            return deger.strip()
+    return "kiyas-%d" % sira
+
+
+def kiyas_birimleri(k):
+    """Bir kıyas dosyasındaki bağımsız kıyaslar: [(etiket | None, kıyas sözlüğü)].
+    Tekil şema → [(None, k)]. `kiyaslar` listesi (dolu) → her sözlük öğe kendi
+    etiketiyle; üst düzeyde AYRICA bir önerme yazılmışsa o da düşmez (etiket
+    «üst düzey»). Sözlük olmayan öğe burada atlanır; onu adıyla söyleyen ve
+    kritik boşluk sayan motor kiyas_denetim'dir."""
+    liste = k.get("kiyaslar") if isinstance(k, dict) else None
+    if not isinstance(liste, list) or not liste:
+        return [(None, k)]
+    birimler = []
+    if any(a in k for a in KIYAS_GOVDE_ANAHTARLARI):
+        birimler.append((KIYAS_UST_DUZEY, k))
+    for sira, oge in enumerate(liste, 1):
+        if isinstance(oge, dict):
+            birimler.append((kiyas_etiketi(oge, sira), oge))
+    return birimler
+
+
+def _kaynaklar(girdi):
+    """Bir halkanın girdisi → [(etiket | None, sözlük)]. Kabul edilen biçimler:
+    None (halka yok) · tek sözlük (eski arayüz) · [(etiket, sözlük), …] (bir
+    halkanın TÜM dosyaları)."""
+    if girdi is None:
+        return []
+    if isinstance(girdi, dict):
+        return [(None, girdi)]
+    kaynaklar = []
+    for oge in girdi:
+        if isinstance(oge, dict):
+            kaynaklar.append((None, oge))
+        elif isinstance(oge, (list, tuple)) and len(oge) == 2 and isinstance(oge[1], dict):
+            kaynaklar.append((oge[0], oge[1]))
+    return kaynaklar
+
+
+def _onek(*parcalar):
+    """Mesaj öneki: `[dosya · kıyas] ` — boş parça atlanır; hiç parça yoksa ""."""
+    dolu = [str(p) for p in parcalar if p]
+    return "[%s] " % " · ".join(dolu) if dolu else ""
+
+
+def _graf_birlesik(kaynaklar):
+    """Birden çok graf dosyası TEK kimlik uzayıdır: düğüm ve delil kümeleri
+    birleşir; kenardaki dayanak_delil BİRLEŞİK düğüm kümesinde aranır (düğümü
+    başka dosyada tanımlı dayanak askıda sayılmaz)."""
+    parcalar = [(et, graf_kimlik(g)) for et, g in kaynaklar]
+    birlesik = {"delil_bilinen": set(), "delil_dugum_id": set(), "tum_dugum_id": set()}
+    for _et, p in parcalar:
+        for alan in birlesik:
+            birlesik[alan] |= p[alan]
+    cok = len(parcalar) > 1
+    birlesik["askida_dayanak_delil"] = [
+        (_onek(et) if cok else "", i, t)
+        for et, p in parcalar for i, t in p["askida_dayanak_delil"]
+        if _norm(t) not in birlesik["tum_dugum_id"]]
+    return birlesik
+
+
+def _vakia_birlesik(kaynaklar):
+    """Birden çok vakıa dosyası TEK kimlik uzayıdır (kimlik, metin ve belge
+    kümeleri birleşir); belgesiz olgular dosya dosya taşınır."""
+    parcalar = [(et, vakia_kimlik(v)) for et, v in kaynaklar]
+    birlesik = {"iddia_id": set(), "olay_id": set(), "metin_havuz": set(), "belge_norm": set()}
+    for _et, p in parcalar:
+        for alan in birlesik:
+            birlesik[alan] |= p[alan]
+    cok = len(parcalar) > 1
+    birlesik["yetim_olgu"] = [(_onek(et) if cok else "", olgu, ispat, mesru)
+                              for et, p in parcalar for olgu, ispat, mesru in p["yetim_olgu"]]
+    return birlesik
+
+
+def _kiyas_birimleri_tum(kaynaklar):
+    """[(önek, kimlik)] — her dosyanın her bağımsız kıyası AYRI birimdir. Önek
+    yalnız birden çok birim varken doludur (tek dosya + tek kıyasta mesajlar
+    eskisiyle birebir aynı kalır)."""
+    ham = []
+    cok_dosya = len(kaynaklar) > 1
+    for et, k in kaynaklar:
+        for kiyas_et, kiyas in kiyas_birimleri(k):
+            ham.append((et if cok_dosya else None, kiyas_et, kiyas))
+    cok_birim = len(ham) > 1
+    return [(_onek(et, kiyas_et) if cok_birim else "", kiyas_kimlik(kiyas))
+            for et, kiyas_et, kiyas in ham]
+
+
 # --------------------------------------------------------------------------- #
 #  Çapraz denetimler  (her biri kopukluk listesine ekler)
 # --------------------------------------------------------------------------- #
@@ -336,29 +468,33 @@ def caprazla_ayrintili(graf, vakia, kiyas):
     """(kopuk, belirsiz) — kopuk: referans karşılıksız (exit 1 sebebi);
     belirsiz: kimliksiz, birebir olmayan ama kelime sınırlı AD eşleşmesi —
     kopuk sayılmaz, «ad-eşleşmesi (belirsiz)» etiketiyle GÖRÜNÜR (B-3). Her
-    iki liste de deterministik sıralıdır."""
+    iki liste de deterministik sıralıdır.
+
+    Her parametre: None | tek sözlük | [(etiket, sözlük), …] — bir halkanın
+    TÜM dosyaları (bkz. `_kaynaklar`). Sayı sınırı yoktur."""
     kopuk, belirsiz = [], []
 
     def ekle(tip, mesaj):
         kopuk.append({"tip": tip, "mesaj": mesaj})
 
-    def belirsiz_ekle(tip, aranan, esler):
+    def belirsiz_ekle(tip, aranan, esler, onek=""):
         belirsiz.append({"tip": tip,
-                         "mesaj": f"ad-eşleşmesi (belirsiz): '{aranan}' ↔ "
+                         "mesaj": f"{onek}ad-eşleşmesi (belirsiz): '{aranan}' ↔ "
                                   + " / ".join(f"'{e}'" for e in esler[:3])
                                   + " — birebir değil; aynı kavram mı? Karar avukatın"
                                     " (kimlik alanı — id/vakia_id — verilirse kesinleşir)"})
 
-    def esle_veya_isaretle(tip, aranan, indeks):
+    def esle_veya_isaretle(tip, aranan, indeks, onek=""):
         """Eşleşme türünü ayırır: kesin → sessiz; belirsiz → etiket; yok → False."""
         tur, esler = indeks.tur_ve_esler(aranan)
         if tur == "belirsiz":
-            belirsiz_ekle(tip, aranan, esler)
+            belirsiz_ekle(tip, aranan, esler, onek)
         return tur is not None
 
-    gk = graf_kimlik(graf) if graf is not None else None
-    vk = vakia_kimlik(vakia) if vakia is not None else None
-    kk = kiyas_kimlik(kiyas) if kiyas is not None else None
+    graf_k, vakia_k, kiyas_k = _kaynaklar(graf), _kaynaklar(vakia), _kaynaklar(kiyas)
+    gk = _graf_birlesik(graf_k) if graf_k else None
+    vk = _vakia_birlesik(vakia_k) if vakia_k else None
+    birimler = _kiyas_birimleri_tum(kiyas_k)      # [(önek, kıyas kimliği)]
     # Kelime indeksleri döngü DIŞINDA bir kez kurulur (ölçek: 3000 olay ×
     # 12.000 delil kimliği — bkz. _Indeks).
     graf_delil_ix = _Indeks(gk["delil_bilinen"]) if gk else _Indeks(())
@@ -373,55 +509,60 @@ def caprazla_ayrintili(graf, vakia, kiyas):
                      f"Vakıa delili '{belge}' illiyet grafında düğüm/dayanak olarak yok")
 
     # 2. KIYAS küçük önerme vakıası vakia.json'da yok — ÖNCE KİMLİK (S5)
-    if kk and vk:
+    if birimler and vk:
         kimlikler = vk["olay_id"] | vk["iddia_id"]
-        for v in kk["vakialar"]:
-            vid = v.get("vakia_id")
-            if vid is not None:
-                if vid not in kimlikler:
+        for onek, kk in birimler:
+            for v in kk["vakialar"]:
+                vid = v.get("vakia_id")
+                if vid is not None:
+                    if vid not in kimlikler:
+                        ekle("KIYAS_VAKIA_VAKIADA_YOK",
+                             f"{onek}Kıyas vakıası '{v['metin']}' kimliği '{vid}' vakia.json'da "
+                             "(olaylar[].id / iddialar[].id) yok")
+                    continue
+                if not esle_veya_isaretle("KIYAS_VAKIA", _norm(v["metin"]), vakia_metin_ix, onek):
                     ekle("KIYAS_VAKIA_VAKIADA_YOK",
-                         f"Kıyas vakıası '{v['metin']}' kimliği '{vid}' vakia.json'da "
-                         "(olaylar[].id / iddialar[].id) yok")
-                continue
-            if not esle_veya_isaretle("KIYAS_VAKIA", _norm(v["metin"]), vakia_metin_ix):
-                ekle("KIYAS_VAKIA_VAKIADA_YOK",
-                     f"Kıyas vakıası '{v['metin']}' vakia.json'da (olgu/iddia) yok")
+                         f"{onek}Kıyas vakıası '{v['metin']}' vakia.json'da (olgu/iddia) yok")
 
     # 3. YETİM OLGU: hiçbir evrak/belgeye bağlı değil
     if vk:
-        for olgu, ispat, mesru in vk["yetim_olgu"]:
+        for onek, olgu, ispat, mesru in vk["yetim_olgu"]:
             if mesru:
                 # karine/ikrar/yemin belgesiz olabilir — kopukluk saymıyoruz, not düşüyoruz
                 continue
             ekle("OLGU_EVRAKSIZ",
-                 f"Olgu '{olgu}' hiçbir evrak/belgeye bağlı değil (yetim; ispat={ispat or '?'})")
+                 f"{onek}Olgu '{olgu}' hiçbir evrak/belgeye bağlı değil (yetim; ispat={ispat or '?'})")
 
     # 4. KIYAS delili ne grafta ne vakıada tanınıyor
-    if kk and (gk or vk):
-        for v in kk["vakialar"]:
-            for t in v["dayanak_delil"]:
-                tn = _norm(t)
-                tur_g, esler_g = graf_delil_ix.tur_ve_esler(tn)
-                tur_v, esler_v = vakia_delil_ix.tur_ve_esler(tn)
-                if tur_g is None and tur_v is None:
-                    ekle("KIYAS_DELIL_BILINMIYOR",
-                         f"Kıyas delili '{t}' ne grafta ne vakıada tanınıyor")
-                elif "kesin" not in (tur_g, tur_v):
-                    belirsiz_ekle("KIYAS_DELIL", tn, sorted(set(esler_g) | set(esler_v)))
+    if birimler and (gk or vk):
+        for onek, kk in birimler:
+            for v in kk["vakialar"]:
+                for t in v["dayanak_delil"]:
+                    tn = _norm(t)
+                    tur_g, esler_g = graf_delil_ix.tur_ve_esler(tn)
+                    tur_v, esler_v = vakia_delil_ix.tur_ve_esler(tn)
+                    if tur_g is None and tur_v is None:
+                        ekle("KIYAS_DELIL_BILINMIYOR",
+                             f"{onek}Kıyas delili '{t}' ne grafta ne vakıada tanınıyor")
+                    elif "kesin" not in (tur_g, tur_v):
+                        belirsiz_ekle("KIYAS_DELIL", tn, sorted(set(esler_g) | set(esler_v)), onek)
 
     # 5. GRAF dayanak_delil askıda (delil düğümü yok)
     if gk:
-        for i, t in gk["askida_dayanak_delil"]:
+        for onek, i, t in gk["askida_dayanak_delil"]:
             ekle("GRAF_DELIL_DUGUMU_YOK",
-                 f"Graf kenar #{i}: dayanak_delil '{t}' düğümü tanımsız")
+                 f"{onek}Graf kenar #{i}: dayanak_delil '{t}' düğümü tanımsız")
 
-    # 6. KIYAS karsilar askıda unsur
-    if kk and kk["unsur_id"]:
+    # 6. KIYAS karsilar askıda unsur — KIYAS BAŞINA: unsur kimlikleri kıyaslar
+    #    arasında paylaşılmaz (ikinci kıyas, yalnız birincide tanımlı unsura bağlanamaz)
+    for onek, kk in birimler:
+        if not kk["unsur_id"]:
+            continue
         for v in kk["vakialar"]:
             for u in v["karsilar"]:
                 if u not in kk["unsur_id"]:
                     ekle("KIYAS_UNSUR_YOK",
-                         f"Kıyas vakıası '{v['metin']}' tanımsız unsur '{u}'a bağlanmış")
+                         f"{onek}Kıyas vakıası '{v['metin']}' tanımsız unsur '{u}'a bağlanmış")
 
     kopuk.sort(key=lambda x: (x["tip"], x["mesaj"]))
     belirsiz.sort(key=lambda x: (x["tip"], x["mesaj"]))
@@ -438,9 +579,10 @@ def main():
     p = argparse.ArgumentParser(description="OA ortak kimlik uzayı çapraz-referans denetçisi")
     p.add_argument("--cikti-dizin", default=VARSAYILAN_CIKTI,
                    help=f"çıktı dizini (varsayılan: {VARSAYILAN_CIKTI})")
-    p.add_argument("--graf", help="illiyet graf.json (dizin taramasını ezer)")
-    p.add_argument("--vakia", help="vakia.json (dizin taramasını ezer)")
-    p.add_argument("--kiyas", help="kiyas.json (dizin taramasını ezer)")
+    tekrar = "dizin taramasını ezer; birden çok dosya için bayrak tekrarlanır"
+    p.add_argument("--graf", action="append", metavar="YOL", help=f"illiyet graf.json ({tekrar})")
+    p.add_argument("--vakia", action="append", metavar="YOL", help=f"vakia.json ({tekrar})")
+    p.add_argument("--kiyas", action="append", metavar="YOL", help=f"kiyas.json ({tekrar})")
     p.add_argument("--json", dest="json_yol", metavar="YOL",
                    help="çapraz-denetim sonucunu makine-okur JSON olarak bu yola yaz")
     a = p.parse_args()
@@ -450,24 +592,32 @@ def main():
     print("OA-PIPELINE — ORTAK KİMLİK UZAYI ÇAPRAZ DENETİMİ")
     print(cizgi)
 
-    dosyalar = {}
-    durum = {}   # ad -> "yuklendi" | "yok" | "okunamadi"
-    for ad, ov in (("graf", a.graf), ("vakia", a.vakia), ("kiyas", a.kiyas)):
-        yol = _dosya_bul(a.cikti_dizin, ov, ANAHTAR[ad])
-        if yol is None or yol is False:
-            dosyalar[ad] = None
-            durum[ad] = "yok"
-            neden = "belirtilen yolda yok" if yol is False else "henüz üretilmemiş"
-            print(f"  [-] {ad:6s}: {neden} — bu dosyaya bağlı denetimler atlanıyor")
+    dosyalar = {}   # ad -> [(dosya adı, sözlük), …] | None — halkanın YÜKLENEN tüm dosyaları
+    durum = {}      # ad -> "yuklendi" (en az bir dosya) | "yok" | "okunamadi" (hiçbiri)
+    for ad, verilen in (("graf", a.graf), ("vakia", a.vakia), ("kiyas", a.kiyas)):
+        yollar = list(verilen) if verilen else _dosyalari_bul(a.cikti_dizin, ANAHTAR[ad])
+        yuklu, okunamayan = [], 0
+        for yol in yollar:
+            if not os.path.isfile(yol):           # yalnız elle verilen yolda olur
+                print(f"  [-] {ad:6s}: belirtilen yolda yok — {yol}")
+                continue
+            try:
+                veri = _yukle(yol)
+                if not isinstance(veri, dict):
+                    raise ValueError("üst düzey JSON nesnesi değil")
+                yuklu.append((os.path.basename(yol), veri))
+                print(f"  [OK] {ad:6s}: {yol}")
+            except Exception as e:
+                okunamayan += 1
+                print(f"  [!] {ad:6s}: okunamadı ({e}) — atlanıyor: {yol}")
+        if yuklu:
+            dosyalar[ad], durum[ad] = yuklu, "yuklendi"
             continue
-        try:
-            dosyalar[ad] = _yukle(yol)
-            durum[ad] = "yuklendi"
-            print(f"  [OK] {ad:6s}: {yol}")
-        except Exception as e:
-            dosyalar[ad] = None
-            durum[ad] = "okunamadi"
-            print(f"  [!] {ad:6s}: okunamadı ({e}) — atlanıyor")
+        dosyalar[ad] = None
+        durum[ad] = "okunamadi" if okunamayan else "yok"
+        if not okunamayan:
+            neden = "belirtilen yolda yok" if verilen else "henüz üretilmemiş"
+            print(f"  [-] {ad:6s}: {neden} — bu dosyaya bağlı denetimler atlanıyor")
     print()
 
     var = [ad for ad, s in durum.items() if s == "yuklendi"]
@@ -476,7 +626,7 @@ def main():
               f"Mevcut: {', '.join(var) if var else 'yok'}.")
         print(cizgi)
         if a.json_yol:
-            _json_yaz(a.json_yol, durum, [], [])
+            _json_yaz(a.json_yol, durum, [], [], dosyalar)
         sys.exit(0)
 
     kopuk, belirsiz = caprazla_ayrintili(dosyalar["graf"], dosyalar["vakia"], dosyalar["kiyas"])
@@ -501,16 +651,19 @@ def main():
     print(cizgi)
 
     if a.json_yol:
-        _json_yaz(a.json_yol, durum, kopuk, belirsiz)
+        _json_yaz(a.json_yol, durum, kopuk, belirsiz, dosyalar)
         print(f"[JSON] Makine-okur sonuc yazildi: {a.json_yol}")
 
     sys.exit(1 if kopuk else 0)
 
 
-def _json_yaz(yol, durum, kopuk, belirsiz=()):
+def _json_yaz(yol, durum, kopuk, belirsiz=(), dosyalar=None):
     sonuc = {
         "arac": "capraz_denetim",
         "dosya_durum": durum,
+        # Kapsam kanıtı: denetime GİREN dosyaların adı (halka başına tümü).
+        "girdiler": {ad: [etiket for etiket, _veri in (liste or [])]
+                     for ad, liste in sorted((dosyalar or {}).items())},
         "kopuk_referanslar": kopuk,
         "kopuk_sayisi": len(kopuk),
         "belirsiz_eslesmeler": list(belirsiz),

@@ -130,14 +130,16 @@ UYARILAR:
 def test_makbuz_butunlugu_satiri_tasinir_ve_ilk_sirada_durur(pk):
     ozet = pk._son_denetim_ozeti(DENETIM_CIKTISI)
     assert ozet["sayi"] == 4
-    assert ozet["ilk"][0].startswith("TESLİM MAKBUZU: teslim-makbuz.json'daki taslak SONRADAN DEĞİŞTİRİLMİŞ")
-    assert len(ozet["ilk"]) == pk.SON_DENETIM_ILK
+    assert ozet["uyarilar"][0].startswith("TESLİM MAKBUZU: teslim-makbuz.json'daki taslak SONRADAN DEĞİŞTİRİLMİŞ")
+    # 2026-12-14 (avukat talimatı): ilk üç satır sınırı (`SON_DENETIM_ILK`) kaldırıldı — sayılan
+    # her uyarı adıyla taşınır (kilit: tests/test_sayi_ve_kapsam_siniri_yok.py).
+    assert len(ozet["uyarilar"]) == ozet["sayi"] == 4
 
 
 def test_olagan_statu_yok_satiri_yine_tasinmaz(pk):
     """Eski sözleşme durur: hattın olağan ilerleyişi her tur tekrar edilmez."""
     ozet = pk._son_denetim_ozeti("  ✗ adım 10 (KAPANIŞ) / oa-usta: statü YOK (sessiz atlama?)\n")
-    assert ozet == {"sayi": 0, "ilk": []}
+    assert ozet == {"sayi": 0, "uyarilar": []}
 
 
 # ── 3. Makbuz UDF'siz kesilmişse aynı taslağın UDF'i zincir dışıdır ──────────

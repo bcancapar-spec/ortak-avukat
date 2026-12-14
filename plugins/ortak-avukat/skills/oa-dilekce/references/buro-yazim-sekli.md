@@ -36,7 +36,10 @@ düşünme sırası, o tipin playbook'undaki zorunlu unsurlarla kurulur (SKILL.m
      ("Olaylar bölümünün 7. paragrafında gösterildiği üzere"); olgu ikinci kez anlatılmaz.
    - **III. Hukuka aykırılık sebepleri.** Açılış paragrafı yol haritasıdır: aykırılığın hangi
      yönlerden ileri sürüldüğünü sayar ve çerçeveyi kurar — her sebep tek başına yeterlidir,
-     birlikte ele alındığında tablo tamamlanır. Ardından A, B, C… başlıkları (bkz. §2).
+     birlikte ele alındığında tablo tamamlanır. Ardından harfli başlıklar gelir (bkz. §2):
+     dosyada kaç bağımsız hukuka aykırılık sebebi varsa o kadar başlık açılır — sayı sınırı
+     yok. Sebepler belli bir rakama sığdırılmaz; iki ayrı sebep tek başlıkta birleştirilmez,
+     dosyanın taşımadığı sebep de başlık sayısını artırmak için açılmaz.
    - **IV. Geçici hukuki koruma istemi.** Kanundaki her koşul ayrı, numaralı bir tez cümlesi
      başlığıdır; altında yalnız o koşulun olgusu durur.
    - **V. Celbi istenen deliller.** Karşı tarafın ya da üçüncü kişinin elindeki belgeler numaralı

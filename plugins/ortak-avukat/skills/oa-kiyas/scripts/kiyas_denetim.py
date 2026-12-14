@@ -23,6 +23,19 @@ boşluğu. `secili: true` işaretli (yoksa ilk) önerme subsumtion denetimine
 esas alınır. JSON'da `buyuk_onerme.yarisan_normlar` listesi (tekil şemada
 boş) — ÜST-DÜZEY anahtar kümesi DEĞİŞMEZ (K1 ileri koruması, v0.5.14).
 
+BİRDEN ÇOK BAĞIMSIZ KIYAS — SAYI SINIRI YOK (2026-12-14, avukat talimatı):
+eskiden bir dosya TEK kıyas taşıyabiliyordu; ikinci bağımsız iddia ya da
+savunmanın denetlenebileceği bir biçim yoktu (yarışan normlar listesi aynı
+talebin alternatif dayanaklarıdır — yalnız SEÇİLEN önerme subsumtion'a girer;
+bağımsız iddia/savunma oraya yazılamaz). Artık `kiyaslar: [ {id|baslik,
+buyuk_onerme|buyuk_onermeler, kucuk_onerme, sonuc}, … ]` listesindeki HER
+kıyas ayrı ve TAM denetlenir (aşağıdaki beş bölümün tamamı, kıyas başına).
+Sayı sınırı yoktur. JSON'da üst-düzey alanlar tüm kıyasların TOPLAMIDIR
+(tüketiciler aynen okur; `unsur_vakia_eslesme` ve `yarisan_normlar` kayıtları
+`kiyas` etiketini taşır) ve kıyas başına sonuç `kiyaslar` listesindedir.
+Tekil şemada rapor ve JSON eskisiyle BİREBİR aynıdır (`kiyaslar` anahtarı
+yalnız çoklu şemada yazılır). Kilit: tests/test_sayi_ve_kapsam_siniri_yok.py.
+
 ÇIKIŞ KODU KARARI (2026-08-12, Av. Bayram Can Çapar — semantica-uyarlama karar
 sorusu #1): kritik boşlukta dahi exit 0 BİLİNÇLİ TASARIMDIR ve öyle kalır.
 Gerekçe: kıyas boşluğu bazen stratejik tercihtir (terditli/alternatif savunma
@@ -276,7 +289,123 @@ def _yarisan_normlar_bolumu(adaylar, esas, rapor, veri):
     return kritik
 
 
+# ── 2026-12-14 — BİR DOSYADA BİRDEN ÇOK BAĞIMSIZ KIYAS (sayı sınırı yok) ────
+# capraz_denetim.py ile AYNI kural — iki betik paket olmadığı için kopyadır;
+# ayrışırsa tests/test_sayi_ve_kapsam_siniri_yok.py kırmızı yanar.
+KIYAS_UST_DUZEY = "üst düzey"
+KIYAS_GOVDE_ANAHTARLARI = ("buyuk_onerme", "buyuk_onermeler", "kucuk_onerme")
+
+
+def kiyas_etiketi(oge, sira):
+    """`kiyaslar` öğesinin görünen adı: `id`, yoksa `baslik`, yoksa `kiyas-<sıra>`."""
+    for alan in ("id", "baslik"):
+        deger = oge.get(alan)
+        if isinstance(deger, str) and deger.strip():
+            return deger.strip()
+    return "kiyas-%d" % sira
+
+
+def kiyas_birimleri(k):
+    """Bir kıyas dosyasındaki bağımsız kıyaslar: [(etiket | None, kıyas sözlüğü)].
+    Tekil şema → [(None, k)]. `kiyaslar` listesi (dolu) → her sözlük öğe kendi
+    etiketiyle; üst düzeyde AYRICA bir önerme yazılmışsa o da düşmez (etiket
+    «üst düzey»). Sözlük olmayan öğe burada atlanır; `denetle` onu adıyla
+    söyler ve kritik boşluk sayar."""
+    liste = k.get("kiyaslar") if isinstance(k, dict) else None
+    if not isinstance(liste, list) or not liste:
+        return [(None, k)]
+    birimler = []
+    if any(a in k for a in KIYAS_GOVDE_ANAHTARLARI):
+        birimler.append((KIYAS_UST_DUZEY, k))
+    for sira, oge in enumerate(liste, 1):
+        if isinstance(oge, dict):
+            birimler.append((kiyas_etiketi(oge, sira), oge))
+    return birimler
+
+
 def denetle(k):
+    """Tekil şema → tek kıyas denetimi AYNEN (rapor ve JSON eskisiyle birebir).
+    `kiyaslar` listesi → her kıyas ayrı ve tam denetlenir, sonuçlar toplanır."""
+    liste = k.get("kiyaslar")
+    if isinstance(liste, list) and liste:
+        return _coklu_kiyas_denetle(k, liste)
+    rapor, kritik, veri = _tek_kiyas_denetle(k)
+    if liste is not None and not isinstance(liste, list):
+        # Model birden çok kıyas yazmak istemiş ama biçim yanlış: sessizce tek
+        # kıyasa düşmek, yazılan diğer kıyasları denetimsiz bırakırdı.
+        rapor[:0] = [f"  ✗ 'kiyaslar' liste değil ({type(liste).__name__}) — içindeki kıyaslar "
+                     "denetime ALINAMADI; şemaya göre liste olarak yaz", ""]
+        kritik = True
+        veri["kritik_bosluk"] = True
+    return rapor, kritik, veri
+
+
+def _coklu_kiyas_denetle(k, liste):
+    """`kiyaslar` listesinin HER kıyası `_tek_kiyas_denetle` ile ayrı denetlenir.
+    Dönen `veri`nin üst-düzey alanları tüm kıyasların toplamıdır (tüketici
+    sözleşmesi: pipeline_kayit `buyuk_onerme.ictihat`, `unsur_vakia_eslesme`,
+    `teyitsiz_ictihat`, `kritik_bosluk` okur); kıyas başına sonuç `kiyaslar`
+    listesindedir. Denetlenemeyen (sözlük olmayan) öğe kritik boşluktur:
+    denetlenmeyen kıyas 'yapı bütün' sayılamaz."""
+    birimler = kiyas_birimleri(k)
+    rapor, kritik = [], False
+    rapor.append(f"### 0. KIYASLAR — bu dosyada {len(birimler)} bağımsız kıyas "
+                 "(sayı sınırı yok; her biri AYRI ve TAM denetlenir)")
+    for sira, oge in enumerate(liste):
+        if not isinstance(oge, dict):
+            rapor.append(f"  ✗ kiyaslar[{sira}] sözlük değil ({type(oge).__name__}) — denetime "
+                         "ALINAMADI; şemaya göre yaz (denetlenmeyen kıyas 'yapı bütün' sayılmaz)")
+            kritik = True
+    if birimler and birimler[0][0] == KIYAS_UST_DUZEY and birimler[0][1] is k:
+        rapor.append("  ⚠ Üst düzeyde de bir kıyas yazılmış (buyuk_onerme / kucuk_onerme) — "
+                     f"ikisi de denetlendi: üst düzeydeki «{KIYAS_UST_DUZEY}» etiketiyle. Tek "
+                     "biçim kullan: bağımsız her kıyası `kiyaslar` listesine yaz")
+    rapor.append("")
+
+    toplu = {
+        "arac": "kiyas_denetim",
+        "buyuk_onerme": {"norm": None, "ictihat": [], "unsurlar": [], "yarisan_normlar": []},
+        "kucuk_onerme": {"vakialar": []},
+        "sonuc": None,
+        "teyitsiz_ictihat": [],
+        "unsur_vakia_eslesme": [],
+        "yetim_vakialar": [],
+        "kiyaslar": [],
+    }
+    normlar, sonuclar = [], []
+    cizgi = "─" * 60
+    for sira, (etiket, kiyas) in enumerate(birimler, 1):
+        alt_rapor, alt_kritik, alt = _tek_kiyas_denetle(kiyas)
+        rapor.append(cizgi)
+        rapor.append(f"KIYAS {sira}/{len(birimler)} — {etiket}"
+                     + ("  ✗ KRİTİK BOŞLUK" if alt_kritik else "  ✓ yapı bütün"))
+        rapor.append(cizgi)
+        rapor.extend(alt_rapor)
+        kritik = kritik or alt_kritik
+        alt.pop("arac", None)
+        kayit = {"etiket": etiket}
+        kayit.update(alt)
+        toplu["kiyaslar"].append(kayit)
+        toplu["buyuk_onerme"]["ictihat"].extend(alt["buyuk_onerme"]["ictihat"])
+        toplu["buyuk_onerme"]["unsurlar"].extend(alt["buyuk_onerme"]["unsurlar"])
+        toplu["buyuk_onerme"]["yarisan_normlar"].extend(
+            dict(y, kiyas=etiket) for y in alt["buyuk_onerme"]["yarisan_normlar"])
+        toplu["kucuk_onerme"]["vakialar"].extend(alt["kucuk_onerme"]["vakialar"])
+        toplu["teyitsiz_ictihat"].extend(alt["teyitsiz_ictihat"])
+        toplu["unsur_vakia_eslesme"].extend(
+            dict(u, kiyas=etiket) for u in alt["unsur_vakia_eslesme"])
+        toplu["yetim_vakialar"].extend(alt["yetim_vakialar"])
+        if alt["buyuk_onerme"]["norm"]:
+            normlar.append(str(alt["buyuk_onerme"]["norm"]))
+        if alt["sonuc"]:
+            sonuclar.append(f"[{etiket}] {alt['sonuc']}")
+    toplu["buyuk_onerme"]["norm"] = " · ".join(normlar) if normlar else None
+    toplu["sonuc"] = "\n".join(sonuclar) if sonuclar else None
+    toplu["kritik_bosluk"] = kritik
+    return rapor, kritik, toplu
+
+
+def _tek_kiyas_denetle(k):
     rapor = []
     eksik_kritik = False
 
@@ -484,6 +613,10 @@ def main(yol, json_yol=None):
     rapor, kritik, veri = denetle(k)
     print("\n".join(rapor))
     print(cizgi)
+    if isinstance(veri.get("kiyaslar"), list):          # çoklu şema: hangi kıyas boşluklu
+        bosluklu = [b["etiket"] for b in veri["kiyaslar"] if b.get("kritik_bosluk")]
+        print(f"KIYAS SAYISI: {len(veri['kiyaslar'])} — kritik boşluklu: "
+              + (", ".join(bosluklu) if bosluklu else "yok"))
     if kritik:
         print("SONUÇ: Kıyasta KRİTİK BOŞLUK var (karşılanmamış unsur / eksik bileşen).")
         print("Bu boşluk kapanmadan sonuç güvenilir değildir.")

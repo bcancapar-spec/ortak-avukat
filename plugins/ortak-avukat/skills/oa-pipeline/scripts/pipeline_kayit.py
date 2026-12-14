@@ -3472,7 +3472,15 @@ def _denetim_jsonlari(kok, arac, okunamayan=None):
     sessiz DEĞİL — çağıran `okunamayan` listesi verirse `(yol, hata)` oraya
     düşer (K2 kapısı ve DURUM.md «DENETİM JSON'U OKUNAMADI» hattı bunu okur);
     dönüş listesi yine yalnız çözülen damgalı dosyaları taşır (sözleşme
-    korunur — mevcut bekçiler kör kalmaz)."""
+    korunur — mevcut bekçiler kör kalmaz).
+
+    2026-12-14 — `arac` yerine `_TUM_CIKTI` nöbetçisi verilirse damga süzgeci
+    uygulanmaz: çözülen, kökü sözlük olan dosyaların TAMAMI (damgalı ve
+    damgasız) döner. NEDEN VAR: çapraz denetimin girdi seçimi
+    (`_capraz_girdi_yollari`) artık halkanın TÜM dosyalarını tarar; damga
+    bilgisini buradaki süreç-içi önbellekten alır, adayları yeniden
+    ayrıştırmaz. Gövde ve glob deseni BURADA kalır (bekçi–skill sözleşmesi
+    kilidi `*.json` desenini bu gövdede arar)."""
     cdiz = os.path.join(kok or ".", "_oa", "cikti")
     if not os.path.isdir(cdiz):
         return []
@@ -3512,6 +3520,8 @@ def _denetim_jsonlari(kok, arac, okunamayan=None):
             _DENETIM_JSON_ONBELLEK[anahtar] = (anlik, okunan, okunamayanlar)
     if okunamayan is not None:
         okunamayan.extend(okunamayanlar)
+    if arac is _TUM_CIKTI:
+        return list(okunan)
     return [(yol, m) for yol, m in okunan if m.get("arac") == arac]
 
 
@@ -3519,6 +3529,7 @@ _DENETIM_JSON_ONBELLEK = {}   # realpath(cikti) → (anlık görüntü, okunan, 
 
 
 _HICBIR_DAMGA = object()   # hiçbir `arac` değeriyle eşleşmeyen nöbetçi
+_TUM_CIKTI = object()      # damga süzgecini kapatan nöbetçi (çözülen her sözlük döner)
 
 
 def _okunamayan_denetim_jsonlari(kok):
@@ -3619,21 +3630,43 @@ def _kiyas_bosluk_uyarisi(kok):
     (K1 v0.5.16: ad-bağımsız) toplanır: karşılanmamış unsur, teyitsiz
     içtihat, kritik_bosluk bayrağı. kiyas_denetim bilinçli
     olarak exit 0 döner ("kapı değil karar-malzemesi") — bu bekçi o tasarımı
-    DEĞİŞTİRMEZ, yalnız DURUM.md'de görünür kılar."""
+    DEĞİŞTİRMEZ, yalnız DURUM.md'de görünür kılar.
+
+    2026-12-14: çoklu şemada (`kiyaslar` listesi — bir dosyada sınırsız bağımsız
+    kıyas) her uyarı HANGİ kıyasa ait olduğunu köşeli etiketle söyler; tekil
+    şemada satırlar eskisiyle aynıdır."""
     uyarilar = []
-    for yol, m in _denetim_jsonlari(kok, "kiyas_denetim"):   # K1: ad-bağımsız
-        ad = os.path.relpath(yol, kok)
+
+    def tara(ad, etiket, m):
+        onek = f"{ad}: [{_tek_satir(etiket)}] " if etiket else f"{ad}: "
         bulundu = False
         for u in (m.get("unsur_vakia_eslesme") or []):
             if isinstance(u, dict) and u.get("durum") == "karsilanmamis":
-                uyarilar.append(f"{ad}: unsur '{u.get('unsur_ad') or u.get('unsur_id')}' "
+                uyarilar.append(f"{onek}unsur '{u.get('unsur_ad') or u.get('unsur_id')}' "
                                 f"KARŞILANMAMIŞ (subsumtion boşluğu)")
                 bulundu = True
         for kunye in (m.get("teyitsiz_ictihat") or []):
-            uyarilar.append(f"{ad}: teyitsiz içtihat — {kunye}")
+            uyarilar.append(f"{onek}teyitsiz içtihat — {kunye}")
             bulundu = True
         if m.get("kritik_bosluk") and not bulundu:
-            uyarilar.append(f"{ad}: kritik boşluk işaretli (eksik bileşen — norm/vakıa)")
+            uyarilar.append(f"{onek}kritik boşluk işaretli (eksik bileşen — norm/vakıa)")
+            bulundu = True
+        return bulundu
+
+    for yol, m in _denetim_jsonlari(kok, "kiyas_denetim"):   # K1: ad-bağımsız
+        ad = os.path.relpath(yol, kok)
+        birimler = [b for b in (m.get("kiyaslar") or []) if isinstance(b, dict)] \
+            if isinstance(m.get("kiyaslar"), list) else []
+        if not birimler:
+            tara(ad, None, m)
+            continue
+        bulundu = False
+        for b in birimler:
+            bulundu = tara(ad, b.get("etiket") or "?", b) or bulundu
+        if m.get("kritik_bosluk") and not bulundu:
+            # hiçbir kıyasın kendi boşluğu yok ama dosya kritik: denetlenemeyen öğe
+            uyarilar.append(f"{ad}: kritik boşluk işaretli (denetlenemeyen kıyas öğesi — "
+                            "kiyaslar listesinde sözlük olmayan kayıt)")
     return _advisory_tavanla(uyarilar)
 
 
@@ -3765,7 +3798,9 @@ _CAPRAZ_GIRDI_DAMGALARI = (("graf", "grafik_denetim"), ("vakia", "vakia_matris")
 _CAPRAZ_ONBELLEK_ADI = ".capraz-onbellek.json"
 # Önbellek biçimi ya da önbelleğe giren sonucun anlamı değişirse ARTIRILIR;
 # anahtara girer, eski dosyalar kendiliğinden ıskaya düşer.
-_CAPRAZ_ONBELLEK_SEMA = 1
+# 2 (2026-12-14): halka başına TÜM dosyalar hesaba girer; anahtardaki `girdi`
+# rol başına tek özet değil [dosya adı, özet] listesidir.
+_CAPRAZ_ONBELLEK_SEMA = 2
 
 
 def _capraz_denetim_modulu():
@@ -3775,7 +3810,8 @@ def _capraz_denetim_modulu():
     if _CAPRAZ_DENETIM_MOD is not None:
         return _CAPRAZ_DENETIM_MOD
     betik = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capraz_denetim.py")
-    mod = _kardes_modul_yukle(_OA_PAYLASIMLI_CAPRAZ, betik, ("caprazla", "_dosya_bul", "ANAHTAR"))
+    mod = _kardes_modul_yukle(_OA_PAYLASIMLI_CAPRAZ, betik,
+                              ("caprazla_ayrintili", "_dosyalari_bul", "ANAHTAR"))
     if mod is not None:
         _CAPRAZ_DENETIM_MOD = mod
     return mod
@@ -3789,30 +3825,43 @@ def _oa_icinde_mi(kok, tam):
 
 
 def _capraz_girdi_yollari(kok, mod):
-    """Üç model girdisinin (graf/vakıa/kıyas) yolu: ÖNCE S1 beyanı — ilgili
-    motorun damgalı denetim JSON'undaki `kaynaklar[rol=="girdi"].yol` (`_oa`ya
-    göreli; `_oa` dışına kaçan yol OKUNMAZ); beyan yoksa/eskiyse
-    `capraz_denetim._dosya_bul` dizin taraması (ad sözleşmesi, damgalı çıktı
-    hariç). Döner: {ad: yol|None}."""
+    """Üç halkanın (graf/vakıa/kıyas) model girdilerinin TAMAMI: S1 beyanları —
+    ilgili motorun damgalı denetim JSON'larındaki `kaynaklar[rol=="girdi"].yol`
+    (`_oa`ya göreli; `_oa` dışına kaçan yol OKUNMAZ) — VE
+    `capraz_denetim._dosyalari_bul` dizin taraması (ad sözleşmesi, damgalı çıktı
+    hariç) BİRLİKTE. Aynı dosya bir kez alınır (realpath); sıra dosya adına
+    göredir. Döner: {ad: [yol, …]} (boş liste = halka yok).
+
+    2026-12-14 (avukat talimatı): eskiden halka başına TEK yol dönüyordu — ilk
+    beyan, beyan yoksa dizindeki ilk dosya. İkinci kıyas dosyası (ya da beyan
+    edilenin yanındaki beyansız dosya) çapraz denetime hiç girmiyordu."""
     kok = kok or "."
     cdiz = os.path.join(kok, "_oa", "cikti")
+    # Damga bilgisi süreç-içi ayrıştırma önbelleğinden: aday dosya yeniden
+    # ayrıştırılmaz. Çözülemeyen/sözlük olmayan dosya damgalı SAYILMAZ (aday
+    # kalır; okunurken düşer) — capraz_denetim'in kendi süzgeciyle aynı sonuç.
+    damgali_adlar = {os.path.normcase(os.path.basename(y))
+                     for y, m in _denetim_jsonlari(kok, _TUM_CIKTI) if m.get("arac")}
+
+    def damgali_mi(yol):
+        return os.path.normcase(os.path.basename(yol)) in damgali_adlar
+
     yollar = {}
     for ad, arac in _CAPRAZ_GIRDI_DAMGALARI:
-        secili = None
+        adaylar = []
         for _yol, m in _denetim_jsonlari(kok, arac):
             for k in (m.get("kaynaklar") or []):
                 if (isinstance(k, dict) and k.get("rol") == "girdi"
                         and isinstance(k.get("yol"), str)):
                     tam = os.path.realpath(os.path.join(kok, "_oa", k["yol"]))
                     if _oa_icinde_mi(kok, tam) and os.path.isfile(tam):
-                        secili = tam
-                        break
-            if secili:
-                break
-        if secili is None:
-            aday = mod._dosya_bul(cdiz, None, mod.ANAHTAR[ad])
-            secili = aday if isinstance(aday, str) else None
-        yollar[ad] = secili
+                        adaylar.append(tam)
+        adaylar += [os.path.realpath(y)
+                    for y in mod._dosyalari_bul(cdiz, mod.ANAHTAR[ad], damgali_mi)]
+        tekil = {}
+        for tam in adaylar:
+            tekil.setdefault(os.path.normcase(tam), tam)
+        yollar[ad] = sorted(tekil.values(), key=lambda y: (os.path.basename(y), y))
     return yollar
 
 
@@ -3845,9 +3894,10 @@ def _capraz_dosya_ozeti(yol):
 
 
 def _capraz_onbellek_anahtari(kok, mod, hamlar):
-    """Çapraz denetim sonucunu belirleyen HER şeyin özeti (sha256): üç model
-    girdisinin rol başına içerik özeti (`hamlar` — hesaba giren baytların
-    TA KENDİSİ), S1 seçimini besleyen damgalı denetim JSON'larının özeti,
+    """Çapraz denetim sonucunu belirleyen HER şeyin özeti (sha256): her halkanın
+    HER girdi dosyasının adı ve içerik özeti (`hamlar` — {ad: [(dosya adı,
+    baytlar), …]}; hesaba giren baytların TA KENDİSİ; dosya adı mesaj etiketine
+    girdiği için anahtardadır), S1 seçimini besleyen damgalı denetim JSON'larının özeti,
     `capraz_denetim.py` (eşleştirme kuralları ve sabitleri: ANAHTAR,
     BELGESIZ_MESRU, ≥4 karakter eşiği…) ve `pipeline_kayit.py` (seçim,
     ayrıştırma, ≥2 girdi eşiği) dosyalarının özeti, yorumlayıcı ve şema.
@@ -3866,8 +3916,8 @@ def _capraz_onbellek_anahtari(kok, mod, hamlar):
         "yorumlayici": _capraz_onbellek_yorumlayici(),
         "kod": {"capraz_denetim": _capraz_dosya_ozeti(mod.__file__),
                 "pipeline_kayit": _capraz_dosya_ozeti(__file__)},
-        "girdi": {ad: (hashlib.sha256(ham).hexdigest() if ham is not None else None)
-                  for ad, ham in hamlar.items()},
+        "girdi": {ad: [[etiket, hashlib.sha256(ham).hexdigest()] for etiket, ham in liste]
+                  for ad, liste in hamlar.items()},
         "damgali": damgali,
     }
     ham = json.dumps(malzeme, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
@@ -3950,10 +4000,12 @@ def _capraz_onbellek_yaz(kok, anahtar, kopuk, belirsiz):
 
 def _capraz_bosluk_hesapla(kok):
     """(kopuk, belirsiz) ham listeleri — capraz_denetim.caprazla_ayrintili
-    in-process. Üç girdiden en az ikisi okunamıyorsa ([], []) (capraz_denetim
-    ile aynı eşik: tek dosyayla çapraz denetim olmaz). Okunamayan girdi
-    JSON'u burada anılmaz — `_okunamayan_denetim_uyarisi` zaten `_oa/cikti/
-    *.json` tümünü tarar. ASLA fırlatmaz.
+    in-process. Üç HALKADAN (graf/vakıa/kıyas) en az ikisinde okunabilir girdi
+    yoksa ([], []) (capraz_denetim ile aynı eşik: tek halkayla çapraz denetim
+    olmaz). Bir halkanın TÜM dosyaları hesaba girer (2026-12-14: sayı sınırı
+    yok — bkz. `_capraz_girdi_yollari`). Okunamayan girdi JSON'u burada
+    anılmaz — `_okunamayan_denetim_uyarisi` zaten `_oa/cikti/*.json` tümünü
+    tarar. ASLA fırlatmaz.
 
     v0.5.19 — SONUÇ ÖNBELLEĞİ. NEDEN VAR: 3000 evraklık dosyayı temsil eden
     ölçek kökünde bu hesap Stop kancasına ~+79 ms ekliyordu (PERFORMANS-
@@ -3977,18 +4029,16 @@ def _capraz_bosluk_hesapla(kok):
         mod = _capraz_denetim_modulu()
         if mod is None:
             return [], []
-        hamlar, okunamayan = {}, False
-        for ad, yol in _capraz_girdi_yollari(kok, mod).items():
-            if not yol:
-                hamlar[ad] = None
-                continue
-            try:
-                with open(yol, "rb") as f:
-                    hamlar[ad] = f.read()
-            except Exception:
-                hamlar[ad] = None
-                okunamayan = True          # içerik bilinmiyor → önbellek YOK
-        if sum(1 for h in hamlar.values() if h is not None) < 2:
+        hamlar, okunamayan = {}, False     # {ad: [(dosya adı, baytlar), …]}
+        for ad, yollar in _capraz_girdi_yollari(kok, mod).items():
+            hamlar[ad] = []
+            for yol in yollar:
+                try:
+                    with open(yol, "rb") as f:
+                        hamlar[ad].append((os.path.basename(yol), f.read()))
+                except Exception:
+                    okunamayan = True      # içerik bilinmiyor → önbellek YOK
+        if sum(1 for liste in hamlar.values() if liste) < 2:
             return [], []
         anahtar = None
         if not okunamayan:
@@ -4003,23 +4053,21 @@ def _capraz_bosluk_hesapla(kok):
                 isabet = None
             if isabet is not None:
                 return isabet
-        yuklu = {}
-        for ad, ham in hamlar.items():
-            try:
-                yuklu[ad] = _capraz_girdi_coz(ham) if ham is not None else None
-            except Exception:
-                yuklu[ad] = None
-        if sum(1 for v in yuklu.values() if isinstance(v, dict)) < 2:
+        yuklu = {}                         # {ad: [(dosya adı, sözlük), …]}
+        for ad, liste in hamlar.items():
+            yuklu[ad] = []
+            for etiket, ham in liste:
+                try:
+                    veri = _capraz_girdi_coz(ham)
+                except Exception:
+                    continue               # çözülemeyen dosya: o dosya yok sayılır
+                if isinstance(veri, dict):
+                    yuklu[ad].append((etiket, veri))
+        if sum(1 for liste in yuklu.values() if liste) < 2:
             kopuk, belirsiz = [], []
         else:
-            girdiler = (yuklu.get("graf") if isinstance(yuklu.get("graf"), dict) else None,
-                        yuklu.get("vakia") if isinstance(yuklu.get("vakia"), dict) else None,
-                        yuklu.get("kiyas") if isinstance(yuklu.get("kiyas"), dict) else None)
-            ayrintili = getattr(mod, "caprazla_ayrintili", None)
-            if callable(ayrintili):
-                kopuk, belirsiz = ayrintili(*girdiler)
-            else:                               # eski kardeş sürüm — yalnız kopuk
-                kopuk, belirsiz = mod.caprazla(*girdiler), []
+            girdiler = tuple(yuklu.get(ad) or None for ad in ("graf", "vakia", "kiyas"))
+            kopuk, belirsiz = mod.caprazla_ayrintili(*girdiler)
             kopuk, belirsiz = list(kopuk or []), list(belirsiz or [])
         if anahtar:
             try:
@@ -5349,18 +5397,20 @@ def _hook_nabiz_prompt_uyarisi(kok, esik_sn=NABIZ_PROMPT_ESIK_SN):
         return None
 
 
-SON_DENETIM_ILK = 3              # sonraki tura adıyla taşınan uyarı satırı (kalanı sayıyla)
-
-
 def _son_denetim_ozeti(cikti):
-    """`--denetle` çıktısındaki UYARI satırlarından ({"sayi", "ilk"}) özeti. Uyarı yoksa
+    """`--denetle` çıktısındaki UYARI satırlarından ({"sayi", "uyarilar"}) özeti. Uyarı yoksa
     sayi 0. Teslim engeli (statü YOK) satırları ALINMAZ: onlar hattın olağan ilerleyişidir
     ve zincir durumu zaten sıradaki adımı söyler — her tur tekrarı okunmayan uyarıya döner.
 
     2026-12-01 (canlı test): TESLİM MAKBUZU bütünlüğü ✗ satırı olağan ilerleyiş DEĞİLDİR —
     «teslim edildi» kaydından sonra makbuzun artık ürünü kapsamadığını söyler (taslak
     değişti, daha yeni dilekçe var…). Canlıda bu satır yalnız DURUM.md'de kaldı. Artık
-    taşınır ve İLK sırada durur (ilk üç satır sınırında düşmesin)."""
+    taşınır ve İLK sırada durur.
+
+    2026-12-14 (avukat talimatı): SAYI SINIRI YOK — sayılan HER uyarı adıyla taşınır.
+    Eskiden yalnız ilk üçü taşınıyor (`SON_DENETIM_ILK = 3`), kalanı «+N uyarı daha»
+    diye sayıya iniyordu; iki gerçek dosyada 4 ve 5 uyarının üçü modele ulaşıyordu.
+    Model adını görmediği uyarıyı gideremez. Kilit: tests/test_sayi_ve_kapsam_siniri_yok.py."""
     satirlar = [s.strip() for s in str(cikti or "").splitlines()]
     makbuz = [s[1:].strip() for s in satirlar
               if s.startswith("✗") and s[1:].strip().startswith("TESLİM MAKBUZU")]
@@ -5369,7 +5419,7 @@ def _son_denetim_ozeti(cikti):
                 # nabız uyarısı "kullanıcı-turu kancası ölü" der; o kancanın kendisinden taşınamaz
                 and not s[1:].strip().startswith("HOOK NABZI")]
     hepsi = makbuz + uyarilar
-    return {"sayi": len(hepsi), "ilk": [u[:240] for u in hepsi[:SON_DENETIM_ILK]]}
+    return {"sayi": len(hepsi), "uyarilar": [u[:240] for u in hepsi]}
 
 
 def _son_denetim_hatirlatmasi(kok):
@@ -5387,7 +5437,13 @@ def _son_denetim_hatirlatmasi(kok):
             ozet = (json.load(f) or {}).get("son_denetim")
         if not isinstance(ozet, dict) or not ozet.get("sayi"):
             return None
-        ilk = [str(u) for u in (ozet.get("ilk") or [])]
+        # `uyarilar` TÜM uyarıları taşır (2026-12-14). `ilk` güncellemeden önce yazılmış iz
+        # dosyasının anahtarıdır (en çok üç satır): bir sonraki denetime kadar diskte durur,
+        # okunur ve taşımadığı uyarı sayısı aşağıda söylenir (sessiz eksik yok).
+        tasinan = ozet.get("uyarilar")
+        if not isinstance(tasinan, list):
+            tasinan = ozet.get("ilk") or []
+        ilk = [str(u) for u in tasinan]
         satirlar = ["SON DENETİM UYARILARI (%d — oturum sonu / yazım sonrası denetimi; bu rapor "
                     "modele yalnız bu satırlarla ulaşır):" % int(ozet["sayi"])]
         satirlar += ["  ⚠ " + u for u in ilk]

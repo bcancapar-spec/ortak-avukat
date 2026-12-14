@@ -112,7 +112,9 @@ def _damgali_mi(yol):
 
 def _girdi_bul(cikti_dizin, ad, anahtarlar, cikti_adi):
     """Belgelenmiş ad önce; yoksa adında anahtar geçen, damgasız ilk .json
-    (capraz_denetim._dosya_bul ile aynı kural: damgalı denetim çıktısı girdi değildir)."""
+    (capraz_denetim ile aynı süzgeç: damgalı denetim çıktısı girdi değildir).
+    Köprü her motoru TEK girdiyle koşturur; seçilmeyen diğer girdiler
+    `_ek_girdiler` ile adıyla söylenir (sessiz atlama yok)."""
     tam = os.path.join(cikti_dizin, ad)
     if os.path.isfile(tam) and not _damgali_mi(tam):
         return tam
@@ -125,6 +127,36 @@ def _girdi_bul(cikti_dizin, ad, anahtarlar, cikti_adi):
             if os.path.isfile(yol) and not _damgali_mi(yol):
                 return yol
     return None
+
+
+def _ek_girdiler(cikti_dizin, kullanilan, anahtarlar, cikti_adi):
+    """Motorun KULLANMADIĞI, adında anahtar geçen damgasız diğer .json girdileri
+    (ad sırasıyla). NEDEN VAR (2026-12-14, avukat talimatı): köprü motor başına
+    tek girdi seçer; ikinci bir kıyas/vakıa/graf dosyası motordan hiç geçmeden
+    ve hiçbir satırda anılmadan kalıyordu."""
+    if not os.path.isdir(cikti_dizin):
+        return []
+    kullanilan_tam = os.path.normcase(os.path.realpath(kullanilan))
+    ekler = []
+    for aday in sorted(os.listdir(cikti_dizin)):
+        low = aday.lower()
+        if not (low.endswith(".json") and aday != cikti_adi and any(a in low for a in anahtarlar)):
+            continue
+        yol = os.path.join(cikti_dizin, aday)
+        if (os.path.isfile(yol) and not _damgali_mi(yol)
+                and os.path.normcase(os.path.realpath(yol)) != kullanilan_tam):
+            ekler.append(aday)
+    return ekler
+
+
+def _ek_girdi_notu(damga, girdi_adi, ekler):
+    """Köprü sonucuna düşen görünür satır: hangi dosyalar motordan geçmedi, ne yapılır."""
+    yol = ("bağımsız her kıyası %s içindeki `kiyaslar` listesine yaz (sayı sınırı yok)"
+           % girdi_adi if damga == "kiyas_denetim"
+           else "içeriği %s dosyasında birleştir" % girdi_adi)
+    return ("%s: %d ek girdi motordan GEÇMEDİ — %s. Köprü her motoru tek girdiyle koşturur: "
+            "%s ya da motoru o dosyayla ayrıca koş."
+            % (damga, len(ekler), ", ".join(ekler), yol))
 
 
 def _kos(komut, kok):
@@ -340,12 +372,16 @@ def main(argv=None):
         print("HATA: %s yok — önce ingest ve motor girdileri." % cikti_dizin)
         return 2
 
-    sonuclar, girdiler = [], {}
+    sonuclar, girdiler, ek_notlar = [], {}, []
     for motor in MOTORLAR:
         kostu, satir, girdi = _motor_kos(motor, kok, cikti_dizin, taraf=a.taraf)
         sonuclar.append((kostu, satir))
         if kostu and girdi:
             girdiler[motor[6]] = girdi
+        if girdi:
+            ekler = _ek_girdiler(cikti_dizin, girdi, motor[4], motor[5])
+            if ekler:
+                ek_notlar.append(_ek_girdi_notu(motor[6], motor[3], ekler))
 
     # Çapraz denetim — motorların KULLANDIĞI girdilerle (dizin taramasına bırakılmaz).
     # En az iki girdi şarttır: tek dosyalı/girdisiz çapraz denetim "tutarlı" der ama
@@ -385,6 +421,8 @@ def main(argv=None):
         print("  %s %s" % ("✓" if kostu else "✗", satir))
     if capraz_satir:
         print("  · " + capraz_satir)
+    for ek_not in ek_notlar:
+        print("  ⚠ " + ek_not)
     if kosan == len(sonuclar):
         print("Sonraki adım: bulguları oku — dilekçe yalnız bu denetimlerden geçen olgu, "
               "illiyet, kıyas ve karşı-tez değerlendirmesine dayanır; hüküm avukatındır.")

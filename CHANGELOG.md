@@ -254,6 +254,38 @@ Sınırlar: `udf_yaz.py` doğrudan çağrıldığında ayrı bir « » denetimi 
 paketidir); eski taslaklardaki işaret kapıda görünür, kendiliğinden çevrilmez; canlı oturumda
 gözlenmedi.
 
+Ek (2026-12-14 — SAYI VE KAPSAM SINIRI YOK; avukat talimatı; önce kırmızı): avukat "kod yapımızda
+tüm iddiaları ve savunmaları üç başlık içinde sınırlayan bir yapı var mı" diye sordu. Tarama
+(146 dosya, 70.697 satır): başlık sayısını üçe indiren bir betik kapısı yok; ama sayıyı ya da
+kapsamı daraltan üç yapı ölçüldü ve avukat üçünün de koddan tamamen kaldırılmasını istedi.
+(1) Sonraki tura yalnız ilk üç denetim uyarısı adıyla taşınıyordu, kalanı sayıya iniyordu (iki
+gerçek dosyada 4 ve 5 uyarının üçü modele ulaşıyordu) — sabit silindi, her uyarı adıyla taşınır.
+(2) Çapraz denetim halka başına yalnız ilk dosyayı okuyordu (kurgu: ilk kıyas temiz, ikincisi
+kopuk → «kopuk referans yok», çıkış 0) — halkanın tüm dosyaları okunur; graf ve vakıa tek kimlik
+uzayında birleşir, her kıyas ayrı denetlenir, mesaj hangi dosya ve kıyasa ait olduğunu söyler.
+(3) Kıyas motoru dosya başına tek kıyas kuruyordu — `kiyaslar` listesiyle bir dosyada sınırsız
+bağımsız kıyas yazılır, her biri ayrı ve tam denetlenir, DURUM.md uyarısı kıyasın etiketini taşır.
+Tekil şemanın çıktısı birebir aynıdır; çapraz önbellek şeması 2 oldu (içerik özeti, tek okuma,
+fail-closed değişmezleri korundu). Motor köprüsü motor başına tek girdiyle koşmayı sürdürür, ek
+girdiyi adıyla "motordan GEÇMEDİ" diye söyler. Kilitler: `tests/test_sayi_ve_kapsam_siniri_yok.py`
+(31 test); iki eski kilit yeni sözleşmeye göre bilinçli değiştirildi (ayrıntı: `oa-pipeline` ve
+`oa-kiyas` günlükleri). Dokunulmayanlar: uyarı satırı başına 240 karakter kırpması, DURUM.md
+advisory tavanı (20; düşen sayı yazılır), yarışan normlarda yalnız seçilen önermenin denetlenmesi.
+Canlı oturumda gözlenmedi.
+
+Ek (2026-12-14 — İSTEM METİNLERİNDE SAYI ÇIPASI YOK; avukat onayı; önce kırmızı): aynı taramada
+çıktıyı üçe iten iki TALİMAT ölçülmüştü; avukat bunların da kaldırılmasını istedi. (1) Kanun yolu
+GİRİŞ'i: "karşı kararı 2-3 taşıyıcı dayanağa indirge … fazlası GİRİŞ'i sulandırır" yerine "dayandığı
+taşıyıcı dayanakların tamamına indirge — karar kaç ayrı sütuna dayanıyorsa o kadar, sayı sınırı yok,
+hiçbir sütun dışarıda bırakılmaz" (`oa-dilekce/SKILL.md` kısa çapa + `kanun-yolu-mimari-playbook.md`
+B2; "birkaç taşıyıcı dayanak" lafzı da kalktı). GİRİŞ'in olay özeti olmadığı, yıkım vaadi,
+karşılanmamış itiraz ve muhakeme ön koşulu yerinde. (2) Büro yazım şekli §1/III: örnek "A, B, C…
+başlıkları" yerine "dosyada kaç bağımsız hukuka aykırılık sebebi varsa o kadar başlık — sayı sınırı
+yok; iki ayrı sebep tek başlıkta birleştirilmez, dosyanın taşımadığı sebep de açılmaz". Bu, istem
+metni değişikliğidir: testler METNİ kilitler (3 test, çıpayı geri koyan 6 mutasyonun 6'sı
+yakalandı); modelin başlık sayısı davranışı ÖLÇÜLMEDİ, canlı oturumda gözlenmedi. Dokunulmayan
+sayı ifadeleri: antitez celse kartında "1-3 somut hedef", içtihatta gövdeye "en güçlü 3-5 karar".
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).

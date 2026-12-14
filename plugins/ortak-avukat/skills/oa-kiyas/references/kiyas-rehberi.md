@@ -148,6 +148,61 @@ Kurallar:
 - Zamanaşımı/faiz madde çıpaları bu tabloda **iddia**dır; kullanım anında
   Mevzuat MCP'den teyit edilir, hafızadan yazılmaz.
 
+## Birden çok bağımsız kıyas — `kiyaslar` listesi (2026-12-14; sayı sınırı yok)
+
+Bir dosyada çoğu zaman tek iddia yoktur: birden çok talep, birden çok savunma, usul
+itirazı ile esas savunması yan yana durur. Her biri AYRI bir kıyastır — kendi normu,
+kendi unsurları, kendi vakıaları ve kendi sonucu vardır. Eskiden bir kıyas dosyası tek
+kıyas taşıyabiliyordu; ikinci bağımsız iddia ya da savunma ya yazılmıyor ya da ilk kıyasın
+içine sıkıştırılıyordu. Artık hepsi tek dosyada liste olarak yazılır; sayı sınırı yoktur
+(iki de olur, on iki de — dosya neyi gerektiriyorsa).
+
+```json
+{
+  "kiyaslar": [
+    {
+      "id": "iddia-1",
+      "baslik": "Haksız fiil tazminatı",
+      "buyuk_onerme": {"norm": "…", "unsurlar": [{"id": "fiil", "ad": "Fiil"}], "ictihat": []},
+      "kucuk_onerme": {"vakialar": [{"metin": "…", "karsilar": ["fiil"], "dayanak_delil": ["…"]}]},
+      "sonuc": "…"
+    },
+    {
+      "id": "savunma-2",
+      "buyuk_onerme": {"norm": "…", "unsurlar": [{"id": "sure", "ad": "Süre"}]},
+      "kucuk_onerme": {"vakialar": [{"metin": "…", "karsilar": ["sure"], "dayanak_delil": ["…"]}]},
+      "sonuc": "…"
+    }
+  ]
+}
+```
+
+Kurallar:
+- Her öğe tekil şemanın aynısıdır (`buyuk_onerme` ya da yarışan normlar için
+  `buyuk_onermeler`, `kucuk_onerme`, `sonuc`; ispat yükü alanları dahil). Script her
+  kıyası AYRI ve TAM denetler: beş bölümün tamamı kıyas başına koşar, raporda
+  `KIYAS 2/5 — savunma-2` başlığıyla ayrılır, sonda `KIYAS SAYISI: … — kritik boşluklu: …`
+  satırı hangi kıyasın boşluklu olduğunu söyler.
+- Etiket: `id`, yoksa `baslik`, yoksa `kiyas-<sıra>`. Etiket rapora, JSON'a, DURUM.md
+  uyarısına ve çapraz denetim mesajına taşınır — hangi boşluğun hangi iddiaya ya da
+  savunmaya ait olduğu görünür.
+- Unsur kimlikleri kıyasa özeldir: bir kıyasın vakıası yalnız KENDİ büyük önermesinin
+  unsuruna bağlanır (çapraz denetim `KIYAS_UNSUR_YOK` denetimini kıyas başına yapar).
+- Sözlük olmayan öğe denetime alınamaz: görünür satır basılır ve dosya kritik boşluklu
+  sayılır (denetlenmeyen kıyas "yapı bütün" sayılmaz). `kiyaslar` liste değilse aynı sonuç.
+- Üst düzeyde de bir kıyas yazılmışsa (`buyuk_onerme` / `kucuk_onerme`) o da düşmez:
+  «üst düzey» etiketiyle denetlenir ve tek biçim kullanılması uyarısı basılır.
+- JSON çıktısı: üst-düzey alanlar tüm kıyasların TOPLAMIDIR (tüketiciler aynen okur;
+  `unsur_vakia_eslesme` ve `yarisan_normlar` kayıtları `kiyas` etiketini taşır,
+  `kritik_bosluk` herhangi biri boşlukluysa `true`); kıyas başına sonuç `kiyaslar`
+  listesindedir. Tekil şemada rapor ve JSON eskisiyle birebir aynıdır.
+- Yarışan normlarla karıştırma: `buyuk_onermeler` AYNI talebin alternatif hukuki
+  dayanaklarıdır (yalnız seçilen önerme subsumtion'a girer); bağımsız iddia ya da savunma
+  `kiyaslar` listesine yazılır.
+- İkinci bir kıyas DOSYASI açmak yerine listeyi kullan: motor köprüsü her motoru tek
+  girdiyle koşturur (ek dosyayı adıyla "motordan GEÇMEDİ" diye söyler); çapraz denetim
+  ise dizindeki tüm kıyas dosyalarını okur.
+
 ## Kullanım
 `kiyas.json` yaz, `python scripts/kiyas_denetim.py kiyas.json --json _oa/cikti/05-kiyas-denetim.json` çalıştır (`--json` ZORUNLU — pipeline K1 bekçisi bu damgayı okur). Script
 karşılanmamış unsuru, delilsiz vakıayı, teyitsiz içtihadı ve yetim vakıayı yakalar.

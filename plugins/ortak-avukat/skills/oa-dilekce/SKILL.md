@@ -32,7 +32,9 @@ Doğru merci + hitap → taraflar (ad/unvan, TCKN/VKN, adres, vekil + baro/sicil
 
 ## GİRİŞ ve rütbelendirme — kanun yolu mimarisi (kısa çapa)
 Kanun yolu dilekçelerinde (istinaf/temyiz/itiraz tipi) GİRİŞ bölümü **olay
-özeti değildir**: karşı/aleyhe kararı 2-3 taşıyıcı dayanağa indirger ve her
+özeti değildir**: karşı/aleyhe kararı dayandığı taşıyıcı dayanakların
+TAMAMINA indirger (karar kaç ayrı sütuna dayanıyorsa o kadar — sayı sınırı
+yok, hiçbir sütun dışarıda bırakılmaz) ve her
 dayanak için yıkım silahını önden ilan eder; ancak karşı kararın gerekçesi
 **gerçekten muhakeme edilmişse** yazılabilir (muhakeme edilmemiş kararı
 "indirgiyormuş gibi" özetlemek halüsinasyondur). Bölüm mimarisinde her

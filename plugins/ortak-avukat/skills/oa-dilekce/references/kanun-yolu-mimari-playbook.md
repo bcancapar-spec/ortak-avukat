@@ -31,11 +31,15 @@ tarih fiilen "yok" muamelesi görebilir — bu yüzden ayrı satır zorunludur.
 ## B2 — GİRİŞ = çatı indirgeme + yıkım vaadi (olay özeti DEĞİL)
 
 GİRİŞ bölümü bir "olayların özeti" değildir — okuyucu zaten dosyayı bilir.
-GİRİŞ'in işi, kanun yoluna konu kararı **birkaç taşıyıcı dayanağa indirgemek**
-ve her dayanak için **yıkım silahını önden ilan etmektir**:
+GİRİŞ'in işi, kanun yoluna konu kararı **dayandığı taşıyıcı dayanaklara
+indirgemek** ve her dayanak için **yıkım silahını önden ilan etmektir**:
 
-1. Karşı/aleyhe kararı **2-3 taşıyıcı dayanağa** indirge (kararın gerekçesi
-   kaç ayrı sütuna dayanıyorsa o kadar — fazlası GİRİŞ'i sulandırır).
+1. Karşı/aleyhe kararı **dayandığı taşıyıcı dayanakların tamamına** indirge:
+   kararın gerekçesi kaç ayrı sütuna dayanıyorsa o kadar — sayı sınırı yok.
+   Hiçbir sütun dışarıda bırakılmaz: karşılanmayan bağımsız bir gerekçe,
+   kararın o gerekçeyle ayakta kalması riskini doğurur. GİRİŞ'i sulandıran
+   sütunların sayısı değildir; sütun olmayan yan gerekçenin ya da olay
+   anlatımının GİRİŞ'e taşınmasıdır.
 2. Her dayanak için, bölüm gövdesinde hangi silahla çökertileceğini **tek
    cümleyle önden ilan et** (ör. "Bu dayanak, [x] gerekçesiyle esastan
    yıkılacaktır").
