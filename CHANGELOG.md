@@ -355,6 +355,45 @@ sorguları, gündelik sözcük öncüllü noktasız daire atfı) ve ret iletisi 
 noktalı yeniden yazımı göstermiyor (heyet E-9 — açık); saha sıklığı ölçülmedi; canlı oturumda
 izlenmedi (E-10 kaydının sonu).
 
+Ek (2026-12-14 — MUAF ATIF ARDINDAKİ PLAKAYI YUTAMAZ; heyet GÜVENLİK G-25, G-26, G-28, G-29; önce kırmızı):
+Bir üstteki onarımın (`f9fcbd3`) doğrulamasında GÜVENLİK üyesi üç şey ölçtü. (1) Yutma kaçışı (G-25):
+Layer 0 plaka taraması çakışmasızdı; muaf sayılan madde zinciri ("m. 49 TBK 34") ardından gelen gerçek
+plakanın il kodunu madde numarası diye tüketiyor, "34 ABC 123" hiç sınanmıyordu. Kusur `cbc6ed4`'ten beri
+vardı (ana dal yakalıyordu); önceki iki onarım ve heyetin ilk iki turu görmedi. (2) Şapkalı yazılmış madde
+sözcüğü ("mâdde") bir üstteki onarımla öncül olmuştu (G-28; o onarımın getirdiği tek geri adım). (3) O
+commit temiz kopyada CI ayarıyla 1 kırmızı veriyordu (G-26): süit işaretçisi 5004'e çıkmış, iki vitrindeki
+test sayısı 4.919'da kalmıştı; kaydındaki "4991 geçti" çalışma ağacında, vitrinin commit'lenmemiş hâliyle
+ölçülmüştü. Onarım (`oa_hafiza.py`): tarama `_muaf_olmayan_plaka_var_mi` işlevine alındı — muaf eşleşmeden
+sonra tarama o eşleşmenin SONDAKİ SAYISINDAN yeniden başlar (sayı kısaltmaya bitişik yazılmış olsa da:
+"TBK34 ABC 123"); öncül deseninden şapkalı harfler çıktı (sol sınır şapkalı harfi sözcük karakteri saydığı
+için kuyruktan eşleşme yine kapalıdır); iki vitrindeki test sayısı işaretçiyle birlikte commit'lendi.
+Ölçüm (sentetik; ana dal / `4623f8f` / `f9fcbd3` / bu onarım): yutma ızgarasında (7 öncül × 72 madde
+numarası × 4 kanun × 5 plaka = 10.080 kurgu; kuyruksuz, "plakalı araç" ve "ile kaza" kuyruklarında aynı
+sonuç) plaka bulgusu 10.080 / 0 / 4.032 / 10.080; bitişik yazımda (6.048 kurgu) 6.048 / 0 / 0 / 6.048;
+şapkalı madde sözcüğünde (192 kurgu) 192 / 192 / 0 / 192. Ters yön: 2.576 saf madde zinciri kurgusu üç
+dal sürümünde de temiz (ana dalda 112'si); heyet ESAS'ın 71 meşru sorgusundan temiz kalan 37 → 37; 200.000
+rastgele sorguda bir üstteki onarımın bulgu verdiği hiçbir sorgu temize dönmedi, eklenen bulgu 64 (60'ı
+şapkalı öncül, 4'ü yutma), ana dalın temiz dediği yerde bulgu 0. Bedel — yeni yanlış alarm: madde
+zincirinin son numarasının ardından boşlukla iki ya da üç harfli BÜYÜK kısaltma ve sayı gelirse ("TBK 49
+TBK 51 HGK 2019/123") dizi plaka biçimindedir ve artık sınanır; aynı dizi zincirsiz yazıldığında ("TBK 51
+HGK 2019/123") zaten bulgu veriyordu, araya virgül konunca temizdir (27 daire ve karma kurgusundan 1'i).
+Süre: çok atıflı uzun metinde arttı — 4.000 muaf atıf taşıyan 28.000 karakterlik metinde 618 ms → 1.062
+ms (ana dalda 2,3 ms; karesel büyüme `4623f8f`'ten beri var — heyet G-31, açık); 204 karakterlik sorguda
+çağrı başına 53 µs → 55 µs (paylaşımlı makine, tek ölçüm). Kilitler: `tests/test_layer0_hukuki_metin.py`
++16 test (§3e) — 8'i onarımdan önce kırmızı görüldü (altı yutma, iki şapkalı öncül); 3'ü ters yön
+bekçisi; 5'i kırmızı görülmedi, bozma denemesine karşı kilittir (zincir sonundaki plaka ve heyetin yaşayan
+bulduğu dört sınıf sınırı — G-29). Elli dört bozma denemesinin elli dördü yakalandı (önceki 44, yutma
+taraması 5, şapkalı öncül 1, dört sınıf sınırı). Bir üstteki kaydın düzeltmesi (heyet G-27, G-30): o
+commit'in başlığındaki "takvim ayı, uyuşturucu madde … gerçek plakayı aklayamaz" cümlesi kanun harfli
+plaka için kendi sınır cümlesiyle çelişir ("madde 34 BK 123 ele geçirildi" muaf kalır); tümü BÜYÜK harfle
+yazılmış metinde "AY" yine öncüldür; ardıl bakışı yalnız araya giren sayıda değil, köprü listesinde
+olmayan her sözcükte durur; eğik çizgi ve tarih kuyruğu taşıt denetimini atlar. Yanlış alarm listesinde
+iki sınıf eksikti: küçük ya da karışık harfle yazılmış kısaltma öncülü ("tbk 49 TBK 51", "bam 17 HD
+2019/1234") ve yüksek merci öncüllü, atıf biçimi taşımayan daire dizisi ("Yargıtay 17 HD 1234").
+Sınırlar: beyanlı artık değişmedi (bir üstteki paragraf); yeniden tarama yalnız muaf atfın sondaki
+sayısından başlar; karesel süre açık (G-31); ret iletisi açık (E-9); saha sıklığı ölçülmedi; canlı
+oturumda izlenmedi (G-25 kaydının sonu).
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).

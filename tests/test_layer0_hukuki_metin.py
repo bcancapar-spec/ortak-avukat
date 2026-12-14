@@ -299,6 +299,48 @@ def test_tasit_koku_sozcugun_ORTASINDA_aranmaz(oh):
     assert oh._layer0_sorgu_tara("TBK 49 TBK 51 karaca avı") is None
 
 
+# ── 3e. Muaf atıf ardındaki plakayı yutamaz (heyet GÜVENLİK G-25, G-28, G-29) ──
+# NEDEN VAR: tarama çakışmasızdı. Muaf sayılan madde zinciri («m. 49 TBK 34»), ardından gelen
+# gerçek plakanın il kodunu madde numarası diye tüketiyor, «34 ABC 123» hiç sınanmıyordu
+# (`cbc6ed4`'ten beri; ana dal yakalıyordu). Tarama artık muaf atfın sondaki sayısından yeniden
+# başlar. Ayrıca: şapkalı yazılmış madde sözcüğü öncül değildir (G-28); muafiyetin sınıf
+# sınırlarını gevşeten dört bozma denemesi kilitsizdi (G-29).
+
+@pytest.mark.parametrize("sorgu", [
+    "değer kaybı m. 49 TBK 34 ABC 123 plakalı araç",
+    "madde 49 TBK 34 ABC 123",
+    "TBK 49 TBK 34 ABC 123 plakalı araç",
+    "TBK 49 TBK 34 HD 1234",                             # yutulan dizi daire harfli, atıf biçimi yok
+    "md. 23 TMK 16 CD 123 sürücüsü",
+    "TBK 49 TBK 51 TBK 34 ABC 123",                      # zincirin sonunda
+    "m. 49 TBK34 ABC 123",                               # sayı kısaltmaya bitişik
+])
+def test_muaf_atif_ARDINDAKI_plakayi_yutamaz(oh, sorgu):
+    assert oh._layer0_sorgu_tara(sorgu) == "araç plakası deseni"
+
+
+@pytest.mark.parametrize("sorgu", [
+    "TBK 49 TBK 51 TBK 55 haksız fiil",                  # üçlü madde zinciri
+    "madde 23 TBK 100 TBK 101",
+    "TCK 53 CMK 231 CMK 223 beraat",
+])
+def test_ardisik_madde_zinciri_plaka_SAYILMAZ(oh, sorgu):
+    """Ters yön bekçisi: yeniden tarama meşru zinciri plakaya çevirmemeli."""
+    assert oh._layer0_sorgu_tara(sorgu) is None
+
+
+@pytest.mark.parametrize("sorgu", [
+    "mâdde 34 BK 123 ile",                               # şapkalı madde sözcüğü öncül değildir
+    "MÂDDE 34 BK 123 ile",
+    "HD 17 HD 2019/1234",                                # daire atfında daire kısaltması öncül olmaz
+    "madde 34 BAM 123 ile",                              # madde zincirinde merci harf grubu olmaz
+    "Yargıtay 34 BK 123 ile",                            # madde zincirinde yüksek merci öncülü olmaz
+    "sayılı 34 BK 123 ile",                              # köprü sözcüğü madde sözcüğü değildir
+])
+def test_muafiyetin_sinif_sinirlari_GEVSEMEZ(oh, sorgu):
+    assert oh._layer0_sorgu_tara(sorgu) == "araç plakası deseni"
+
+
 def test_muafiyet_siniflari_AYRIK_ve_kisaltma_kumesinin_parcasi(oh):
     assert oh._KANUN_KISALTMA_DUZ.isdisjoint(oh._DAIRE_KISALTMA_DUZ)
     assert set(oh._DAIRE_KISALTMA_DUZ) == {"hd", "cd", "id"}

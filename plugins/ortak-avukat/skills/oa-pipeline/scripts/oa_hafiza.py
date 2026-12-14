@@ -732,7 +732,11 @@ _TELEFON_RE = re.compile(
     r"(?<!\d)(?:\+?90[\s.\-]?)?(?:\(0?\d{3}\)|0?\d{3})[\s.\-]?\d{3}[\s.\-]?\d{2}[\s.\-]?\d{2}(?!\d)")
 _EPOSTA_RE = re.compile(r"\b[\w.+\-]+@[\w\-]+\.[A-Za-z]{2,}\b")
 # Türk plakası: 2 hane il + 1-3 harf + 2-5 rakam (ör. 34 ABC 123, 07AB1234)
-_PLAKA_RE = re.compile(r"(?<![\w])(0[1-9]|[1-7]\d|8[01])\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,5}(?![\w])")
+_PLAKA_GOVDE = r"(0[1-9]|[1-7]\d|8[01])\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,5}(?![\w])"
+_PLAKA_RE = re.compile(r"(?<![\w])" + _PLAKA_GOVDE)
+# Muaf atfın sondaki sayısından YENİDEN taramada kullanılır (`_muaf_olmayan_plaka_var_mi`):
+# o sayı kısaltmaya bitişik yazılmış olabilir («TBK34 ABC 123»), sol sınır aranmaz.
+_PLAKA_DEVAM_RE = re.compile(_PLAKA_GOVDE)
 
 # İlk derece/yerel mahkeme adı (Yargıtay/Danıştay/BAM gibi genel emsal-arama
 # mercilerinden BİLİNÇLİ AYRI TUTULUR — "Yargıtay 4. HD" gibi genel daire
@@ -901,9 +905,11 @@ _YUKSEK_MERCI_DUZ = frozenset({"yargitay", "danistay", "sayistay"})
 _MADDE_SOZCUGU_DUZ = frozenset({"madde", "maddesi", "md", "m", "fikra", "bent"})
 _HUKUKI_ONCUL_DUZ = (_KANUN_KISALTMA_DUZ | _MERCI_KISALTMA_DUZ | _YUKSEK_MERCI_DUZ
                      | _MADDE_SOZCUGU_DUZ)
-# Öncül TAM sözcüktür (heyet GÜVENLİK G-17): sol sınır ve şapkalı harfler olmadan desen
-# sözcüğün KUYRUĞUNDAN eşleşiyordu — «mahkûm» → «m», «6098TBK» → «TBK» öncül sayılıyordu.
-_ONCEKI_KELIME_RE = re.compile(r"(?<!\w)([A-Za-zÇĞİÖŞÜçğıöşüâîûÂÎÛ]+)[\s.,;:()]*$")
+# Öncül TAM sözcüktür (heyet GÜVENLİK G-17): sol sınır olmadan desen sözcüğün KUYRUĞUNDAN
+# eşleşiyordu — «mahkûm» → «m», «6098TBK» → «TBK» öncül sayılıyordu. Şapkalı harf öncülde
+# YOKTUR (G-28): sınıfta durunca şapkalı yazılmış madde sözcüğü («mâdde») düzleştirilip
+# öncül oluyordu. Sol sınır şapkalı harfi sözcük karakteri sayar; kuyruk yine eşleşmez.
+_ONCEKI_KELIME_RE = re.compile(r"(?<!\w)([A-Za-zÇĞİÖŞÜçğıöşü]+)[\s.,;:()]*$")
 # Eşleşmenin ardındaki sözcük. Araya giren HER ayraç atlanır (noktalama, tire, tırnak,
 # köşeli ayraç, görünmez karakter — heyet GÜVENLİK G-19); rakam atlanmaz: «/1234» gibi
 # esas numarası kuyruğu sözcük sayılmaz, bakış orada durur.
@@ -939,6 +945,26 @@ def _ardinda_tasit_sozcugu_mu(kalan):
         if duz not in _KOPRU_SOZCUGU_DUZ:
             return False
         konum = s.end()
+
+
+def _muaf_olmayan_plaka_var_mi(metin):
+    """Metinde hukuki atıf sayılmayan plaka biçimli dizi var mı?
+
+    NEDEN ÇAKIŞMASIZ TARAMA DEĞİL (2026-12-14, heyet GÜVENLİK G-25): muaf sayılan madde
+    zinciri («m. 49 TBK 34») ardından gelen gerçek plakanın il kodunu madde numarası diye
+    TÜKETİYORDU; «34 ABC 123» hiç sınanmıyordu (ana dal yakalıyordu). Muaf eşleşmeden sonra
+    tarama, o eşleşmenin SONDAKİ SAYISINDAN yeniden başlar. Bulgu veren ilk dizide durur.
+    Muaf olmayan eşleşmede zaten dönülür; yeniden tarama yalnız muaf atıfların üstünden
+    geçer ve her adımda en az bir karakter ilerler."""
+    konum, devam = 0, False
+    while True:
+        m = (_PLAKA_DEVAM_RE.match(metin, konum) if devam else None) or _PLAKA_RE.search(metin, konum)
+        if not m:
+            return False
+        if not _plaka_hukuki_baglamda_mi(metin, m):
+            return True
+        konum = m.end() - len(_PLAKA_PARCA_RE.fullmatch(m.group(0)).group(3))
+        devam = True
 
 
 def _plaka_hukuki_baglamda_mi(metin, m):
@@ -1067,7 +1093,7 @@ def _layer0_sorgu_tara(sorgu, tckn_saglamali=False):
         return "e-posta adresi deseni"
     if any(not _telefon_karar_kimligi_mi(sorgu, m) for m in _TELEFON_RE.finditer(sorgu)):
         return "telefon numarası deseni"
-    if any(not _plaka_hukuki_baglamda_mi(sorgu, m) for m in _PLAKA_RE.finditer(sorgu)):
+    if _muaf_olmayan_plaka_var_mi(sorgu):
         return "araç plakası deseni"
     if _ilk_derece_mahkeme_var_mi(sorgu) and _YN_RE.search(sorgu):
         return ("ilk derece/yerel mahkeme adı + esas-karar no eş-geçen kalıbı "
