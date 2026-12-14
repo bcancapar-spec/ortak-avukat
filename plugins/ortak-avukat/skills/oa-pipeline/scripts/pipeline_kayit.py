@@ -5397,6 +5397,13 @@ def _hook_nabiz_prompt_uyarisi(kok, esik_sn=NABIZ_PROMPT_ESIK_SN):
         return None
 
 
+# Kancanın `additionalContext` tavanı (karakter): aşan kısım modele gösterilmez. Uyarı listesi
+# sınırsızdır (2026-12-14); tavanı aşacak kuyruk SESSİZCE düşmesin ve listeden sonra gelen
+# bloklar (gizli talimat, bayat araç, mühür) tavanın dışına itilmesin diye liste, öbür
+# bloklardan ARTAN paya göre kurulur (heyet 2026-12-14 ESAS E-3).
+KANCA_BAGLAM_TAVANI = 10000
+
+
 def _son_denetim_ozeti(cikti):
     """`--denetle` çıktısındaki UYARI satırlarından ({"sayi", "uyarilar"}) özeti. Uyarı yoksa
     sayi 0. Teslim engeli (statü YOK) satırları ALINMAZ: onlar hattın olağan ilerleyişidir
@@ -5422,8 +5429,13 @@ def _son_denetim_ozeti(cikti):
     return {"sayi": len(hepsi), "uyarilar": [u[:240] for u in hepsi]}
 
 
-def _son_denetim_hatirlatmasi(kok):
+def _son_denetim_hatirlatmasi(kok, butce=None):
     """UserPromptSubmit kanalına SON DENETİM bloğu; uyarı yoksa None. ASLA fırlatmaz.
+
+    `butce` (karakter): kancanın bağlam tavanından öbür bloklara ayrılandan artan pay.
+    Verilmezse ya da blok sığıyorsa HER uyarı adıyla yazılır (sayı sınırı yok). Sığmıyorsa
+    sığan uyarılar adıyla yazılır, sığmayanların SAYISI ve nereden okunacağı açıkça söylenir
+    (sessiz kesinti yok). Başlık ve kapanış satırı pay ne olursa olsun basılır.
 
     NEDEN VAR (2026-11-25 ölçümü): oturum sonu (Stop/SessionEnd) ve yazım sonrası (PostToolUse)
     kancalarının denetim raporu düz metindir. Bu bilgisayardaki 115 oturum dökümünde 146
@@ -5443,15 +5455,31 @@ def _son_denetim_hatirlatmasi(kok):
         tasinan = ozet.get("uyarilar")
         if not isinstance(tasinan, list):
             tasinan = ozet.get("ilk") or []
-        ilk = [str(u) for u in tasinan]
-        satirlar = ["SON DENETİM UYARILARI (%d — oturum sonu / yazım sonrası denetimi; bu rapor "
-                    "modele yalnız bu satırlarla ulaşır):" % int(ozet["sayi"])]
-        satirlar += ["  ⚠ " + u for u in ilk]
+        ilk = ["  ⚠ " + str(u) for u in tasinan]
+        bas = ("SON DENETİM UYARILARI (%d — oturum sonu / yazım sonrası denetimi; bu rapor "
+               "modele yalnız bu satırlarla ulaşır):" % int(ozet["sayi"]))
         kalan = int(ozet["sayi"]) - len(ilk)
-        satirlar.append(("  (+%d uyarı daha) " % kalan if kalan > 0 else "  ")
-                        + "ayrıntı ve teslim engelleri: _oa/DURUM.md · tam döküm: "
+
+        def _blok(n):
+            # ilk n uyarı adıyla; sığmayan varsa sayısı ve okunacağı yer kapanış satırında
+            sigmayan = len(ilk) - n
+            kapanis = "  "
+            if sigmayan > 0:
+                kapanis += ("(+%d uyarı bu kanala SIĞMADI — kancanın bağlam tavanı %d karakter; "
+                            "adlarını oku: _oa/DURUM.md ya da `pipeline_kayit.py --denetle "
+                            "--kok .`) " % (sigmayan, KANCA_BAGLAM_TAVANI))
+            if kalan > 0:
+                kapanis += "(+%d uyarı daha) " % kalan
+            kapanis += ("ayrıntı ve teslim engelleri: _oa/DURUM.md · tam döküm: "
                         "`pipeline_kayit.py --denetle --kok .`")
-        return "\n".join(satirlar)
+            return "\n".join([bas] + ilk[:n] + [kapanis])
+
+        n = len(ilk)
+        blok = _blok(n)
+        while butce is not None and n > 0 and len(blok) > butce:
+            n -= 1
+            blok = _blok(n)
+        return blok
     except Exception:
         return None
 
@@ -6661,9 +6689,9 @@ def hook_prompt(kok=None):
             if zincir:
                 parcalar.append(zincir)
             # 2026-11-25: son denetimin uyarıları (düz metin raporu modele ulaşmıyordu).
-            son_denetim = _son_denetim_hatirlatmasi(k)
-            if son_denetim:
-                parcalar.append(son_denetim)
+            # Blok BU sırada durur; metni en sonda, öbür bloklardan artan payla kurulur
+            # (aşağıda — bağlam tavanı).
+            son_denetim_sirasi = len(parcalar)
             # B-22 (v0.5.18): gizli katman/talimat dili işareti varsa HER turda
             # (temizken None → sessiz; künyenin yalnız başı okunur, ucuz).
             guvenlik = _belge_guvenlik_hatirlatmasi(k)
@@ -6719,6 +6747,13 @@ def hook_prompt(kok=None):
                     "html2udf) → `oa-kontrol/scripts/muhur_yaz.py --kok . --urun "
                     "<yol> --girdi <girdi>` → makbuz için `teslim_paketi.py`. "
                     "Bu bir ENGEL DEĞİLDİR; görünürlüktür.")
+            # BAĞLAM TAVANI (heyet 2026-12-14 ESAS E-3): sınırsız uyarı listesi kendinden
+            # sonraki blokları tavanın dışına itemez. Öbür bloklar ve aralarındaki "\n\n"
+            # ayraçları düşülür; liste kalan paya göre kurulur.
+            son_denetim = _son_denetim_hatirlatmasi(
+                k, butce=KANCA_BAGLAM_TAVANI - sum(len(p) for p in parcalar) - 2 * len(parcalar))
+            if son_denetim:
+                parcalar.insert(son_denetim_sirasi, son_denetim)
             if parcalar:
                 print(json.dumps({"hookSpecificOutput": {
                     "hookEventName": "UserPromptSubmit",

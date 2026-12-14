@@ -152,6 +152,99 @@ def test_eski_iz_dosyasi_okunur_ve_eksigini_SOYLER(pk, tmp_path):
     assert "+2 uyarı daha" in blok
 
 
+# ── Bağlam tavanı (2026-12-14, heyet ESAS E-3) ────────────────────────────────
+# NEDEN VAR: uyarı listesi sınırsızlaşınca kullanıcı turu kancasının bağlamı da
+# sınırsızlaştı. Kancanın bağlam tavanı 10.000 karakterdir; aşan kısım modele
+# gösterilmez. Liste, BELGE GÜVENLİK KAPISI bloğunun ÖNÜNDE durduğu için çok uyarılı
+# dosyada gizli talimat uyarısı tavanın dışına düşüyordu (ölçüm: 38 uyarıda toplam
+# 10.276 karakter). Sayı sınırı GERİ GELMEZ: tavana sığan her uyarı adıyla taşınır;
+# sığmayan olursa kaç uyarının sığmadığı ve nereden okunacağı AÇIKÇA yazılır.
+
+BAGLAM_TAVANI = 10000
+
+
+def _cok_uyarili_kok(pk, tmp_path, adet, uzunluk):
+    """Hat açık, künyede gizli katman işareti var, iz dosyasında `adet` uyarı."""
+    kok = _kok(tmp_path)
+    (kok / "_oa" / "metin").mkdir(parents=True)
+    (kok / "_oa" / "metin" / "00-kunye.json").write_text(json.dumps(
+        {"belge_guvenlik": {"surum": "1.0", "bulgu": 1, "uyari": 0, "denetlenemez": 0},
+         "toplam_evrak": 0, "kayitlar": []}, ensure_ascii=False), encoding="utf-8")
+    uyarilar = [("SENTETIK-%03d " % i).ljust(uzunluk, "x") for i in range(1, adet + 1)]
+    _iz_yaz(pk, kok, {"sayi": adet, "uyarilar": uyarilar})
+    return kok
+
+
+def _prompt_baglami(kok):
+    """Gerçek kanca yolu (`--hook-prompt`, alt süreç): modele giden additionalContext."""
+    cp = subprocess.run([sys.executable, str(PIPELINE), "--hook-prompt", "--kok", str(kok)],
+                        capture_output=True, text=True, encoding="utf-8", errors="replace",
+                        cwd=str(kok), env=dict(os.environ, PYTHONIOENCODING="utf-8",
+                                               PYTHONDONTWRITEBYTECODE="1"))
+    assert cp.returncode == 0, cp.stderr
+    return json.loads(cp.stdout.strip())["hookSpecificOutput"]["additionalContext"]
+
+
+def test_cok_uyarida_guvenlik_blogu_BAGLAM_TAVANININ_ICINDE_kalir(pk, tmp_path):
+    ek = _prompt_baglami(_cok_uyarili_kok(pk, tmp_path, adet=60, uzunluk=230))
+    assert len(ek) <= BAGLAM_TAVANI, f"bağlam {len(ek)} karakter: tavanı aşan kısım modele gösterilmez"
+    gorunen = ek[:BAGLAM_TAVANI]
+    assert "BELGE GÜVENLİK KAPISI (B-22)" in gorunen and "UYGULANMAZ" in gorunen, \
+        "gizli talimat uyarısı uzun uyarı listesi yüzünden tavanın dışına düşmemeli"
+
+
+def test_tavana_sigmayan_uyari_SESSIZCE_dusmez(pk, tmp_path):
+    ek = _prompt_baglami(_cok_uyarili_kok(pk, tmp_path, adet=60, uzunluk=230))
+    assert "SON DENETİM UYARILARI (60" in ek, "başlık gerçek uyarı sayısını söylemeli"
+    tasinan = ek.count("⚠ SENTETIK-")
+    assert "SENTETIK-001" in ek and 0 < tasinan < 60
+    satir = next((s for s in ek.splitlines() if "SIĞMADI" in s), None)
+    assert satir, "sığmayan uyarı sayısı açıkça yazılmalı:\n" + ek[-600:]
+    assert "+%d uyarı" % (60 - tasinan) in satir, satir
+    assert "_oa/DURUM.md" in satir and "--denetle" in satir, "nereden okunacağı söylenmeli"
+
+
+def test_tavana_sigan_listede_HER_uyari_tasinir(pk, tmp_path):
+    """Sayı sınırı yok: 30 uyarı (eski sınırın on katı) gerçek kanca yolunda adıyla taşınır."""
+    ek = _prompt_baglami(_cok_uyarili_kok(pk, tmp_path, adet=30, uzunluk=100))
+    assert len(ek) <= BAGLAM_TAVANI
+    assert ek.count("⚠ SENTETIK-") == 30 and "SIĞMADI" not in ek
+    assert "BELGE GÜVENLİK KAPISI (B-22)" in ek
+    assert ek.index("SON DENETİM UYARILARI") < ek.index("BELGE GÜVENLİK KAPISI"), \
+        "blokların sırası değişmemeli (liste yerinde kalır, yalnız payı hesaplanır)"
+
+
+def test_hatirlatma_islevinin_KENDI_sayi_siniri_yok(pk, tmp_path):
+    """Kısıt yalnız kancanın fiziksel tavanından doğar; bütçe verilmeden çağrılan işlev
+    kaç uyarı varsa hepsini yazar."""
+    kok = _cok_uyarili_kok(pk, tmp_path, adet=60, uzunluk=230)
+    blok = pk._son_denetim_hatirlatmasi(str(kok))
+    assert blok.count("⚠ SENTETIK-") == 60 and "SIĞMADI" not in blok
+    assert pk.KANCA_BAGLAM_TAVANI == BAGLAM_TAVANI
+
+
+def test_hatirlatma_verilen_payi_HIC_ASMAZ(pk, tmp_path):
+    """Pay sözleşmesi karakter karakter: başlık ve kapanışın sığdığı her payda blok payı aşmaz."""
+    kok = _cok_uyarili_kok(pk, tmp_path, adet=60, uzunluk=230)
+    asgari = len(pk._son_denetim_hatirlatmasi(str(kok), butce=0))      # başlık + kapanış
+    for pay in range(asgari, asgari + 1200):
+        blok = pk._son_denetim_hatirlatmasi(str(kok), butce=pay)
+        assert len(blok) <= pay, (pay, len(blok))
+        assert "SIĞMADI" in blok and "SON DENETİM UYARILARI (60" in blok
+
+
+def test_kanca_payi_AYRACLARI_da_duser(pk, tmp_path, monkeypatch, capsys):
+    """Liste kendisine verilen payı sonuna kadar doldurursa toplam bağlam TAM tavandadır:
+    öbür bloklar ve aralarındaki ayraçlar paydan eksiksiz düşülmüş demektir."""
+    kok = _cok_uyarili_kok(pk, tmp_path, adet=3, uzunluk=40)
+    monkeypatch.setattr(pk, "_son_denetim_hatirlatmasi", lambda k, butce=None: "x" * butce)
+    monkeypatch.setattr(pk, "_hook_kok_adaylarini_bul", lambda k=None: [str(kok)])
+    assert pk.hook_prompt(str(kok)) == 0
+    ek = json.loads(capsys.readouterr().out.strip())["hookSpecificOutput"]["additionalContext"]
+    assert len(ek) == BAGLAM_TAVANI, len(ek)
+    assert "BELGE GÜVENLİK KAPISI (B-22)" in ek
+
+
 # ═══════════ 2. Çapraz denetim bir halkanın TÜM dosyalarını okur ═════════════
 
 def test_capraz_IKINCI_kiyas_dosyasi_da_denetlenir(cd):

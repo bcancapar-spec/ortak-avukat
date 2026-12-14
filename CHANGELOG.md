@@ -286,6 +286,21 @@ metni değişikliğidir: testler METNİ kilitler (3 test, çıpayı geri koyan 6
 yakalandı); modelin başlık sayısı davranışı ÖLÇÜLMEDİ, canlı oturumda gözlenmedi. Dokunulmayan
 sayı ifadeleri: antitez celse kartında "1-3 somut hedef", içtihatta gövdeye "en güçlü 3-5 karar".
 
+Ek (2026-12-14 — UYARI LİSTESİ VE BAĞLAM TAVANI; heyet ESAS E-3; önce kırmızı): uyarı listesi
+sınırsızlaşınca kullanıcı turu kancasının bağlamı da sınırsızlaştı. Kancanın bağlam tavanı 10.000
+karakterdir, aşan kısım modele gösterilmez; liste BELGE GÜVENLİK KAPISI bloğunun önünde durduğu için
+çok uyarılı dosyada gizli talimat uyarısı tavanın dışına düşüyordu (heyet deneyi: 38 uyarıda toplam
+10.276 karakter; bu oturumun kurgusu: 60 uyarıda 15.066 karakter). Sayı sınırı GERİ GELMEDİ: liste
+yerinde kalır, metni öbür bloklardan ve ayraçlardan artan paya göre kurulur
+(`KANCA_BAGLAM_TAVANI`, `_son_denetim_hatirlatmasi(kok, butce)`); tavana sığan her uyarı adıyla
+taşınır, sığmayan olursa kaç uyarının sığmadığı ve nereden okunacağı kapanış satırında yazılır
+("+N uyarı bu kanala SIĞMADI … _oa/DURUM.md ya da `--denetle`"). Sığan listede çıktı bayt bayt
+aynıdır. Kilitler: `tests/test_sayi_ve_kapsam_siniri_yok.py` +6 test (37); yedi bozma denemesinin
+yedisi yakalandı. Sınırlar: tavan değeri kodun kendi beyanıdır, platformda bu oturumda yeniden
+ölçülmedi; öbür blokların toplamı tek başına tavanı aşarsa liste yalnız başlık ve kapanışla
+basılır (o durumda toplam tavanı aşar — bu yolun kurgusu yapılmadı); açılış kancasının bağlamı
+bu onarımın kapsamında değil; canlı oturumda gözlenmedi.
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).
