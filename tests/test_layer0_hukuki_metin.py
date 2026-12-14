@@ -192,9 +192,119 @@ def test_dar_baglamdaki_hukuki_atif_yine_plaka_SAYILMAZ(oh, sorgu):
 def test_oncul_kumesi_BEYAN_EDILEN_uc_sinifla_sinirli(oh):
     gundelik = {oh._duz(k) for k in GUNDELIK_ONCULLER}
     assert not (gundelik & oh._HUKUKI_ONCUL_DUZ), gundelik & oh._HUKUKI_ONCUL_DUZ
-    assert {"tbk", "hd", "yargitay", "danistay", "madde"} <= oh._HUKUKI_ONCUL_DUZ
+    assert {"tbk", "bam", "yargitay", "danistay", "madde"} <= oh._HUKUKI_ONCUL_DUZ
+    assert "hd" not in oh._HUKUKI_ONCUL_DUZ, "daire kısaltması öncül değildir («HD 34 HD 1234»)"
     assert oh._HUKUKI_KISALTMA_DUZ <= oh._KURUMSAL_DUZ, "kısaltmalar kurumsal kümenin parçası kalmalı"
     assert gundelik <= oh._KURUMSAL_DUZ, "kurumsal küme (ad-soyad sezgisi için) daralmamalı"
+
+
+# ── 3c. Muafiyet yalnız HUKUKEN KURULU biçime (2026-12-14, heyet ESAS E-10) ──
+# NEDEN VAR: 3b'den sonra da gerçek plaka aklanabiliyordu (heyet doğrulaması, sentetik): «geçen
+# ay 34 HD 1234 sayılı araç» (takvim ayı, Anayasa kısaltmasıyla aynı yazılır), «uyuşturucu madde
+# 34 HD 1234 sayılı araçta», «Yargıtay 34 HD 1234». Muafiyet artık iki kurulu biçimden birini
+# ister — kanun maddesi zinciri (madde sözcüğü ya da BÜYÜK harfli kanun kısaltması + kanun
+# kısaltması + madde numarası) ya da daire atfı (yüksek merci + daire kısaltması + yıl ya da
+# esas / tarih kuyruğu) — ve taşıt sözcüğü «sayılı / numaralı / nolu» köprüsünün ardında da aranır.
+
+@pytest.mark.parametrize("sorgu", [
+    "geçen ay 34 HD 1234 sayılı araç ile kaza",          # takvim ayı öncül değil; HD kanun değil
+    "uyuşturucu madde 34 HD 1234 sayılı araçta ele geçirildi",
+    "ilk ay 35 BK 4567 numaralı araç",
+    "Yargıtay 34 HD 1234",                               # 1234 yıl değil, esas kuyruğu yok
+    "Yargıtay 34 HD 1234.",                              # cümle sonu noktası kuyruk değildir
+    "madde 06 AY 4321",                                  # madde numarası sıfırla başlamaz
+    "TBK 34 HD 1234 sayılı araç",                        # kanun öncülü + daire harfi: kurulu biçim değil
+    "HD 34 HD 1234 çarpışma",                            # daire kısaltması öncül değil
+    "Yargıtay 34 HD 1234 sayılı aracın",
+    "Yargıtay 17 HD 2019 nolu araç",                     # köprü sözcüğünün ardında taşıt
+    "madde 34 BK 123 tescil plakalı",
+    "tbk 34 BK 123 kaza",                                # küçük harfli yazım kısaltma öncülü sayılmaz
+    "madde 34 BK 4567 ile",                              # hiçbir kanunun 4567. maddesi yok
+    "TTK 18 TTK 1536",                                   # sınırın bir üstü (TTK 1535 maddedir)
+    "madde 34 BK 0123 ile",                              # madde numarası sıfırla başlamaz
+    "madde 06 AY 432",                                   # baştaki sayı sıfırla başlamaz
+    "Yargıtay 06 HD 2019",                               # daire numarası sıfırla başlamaz
+    "bim 34 HD 2019 önünde",                             # küçük harfli merci kısaltması öncül değil
+    "madde 34 HD 1234 hükmü",                            # madde zincirinde daire kısaltması olmaz
+    "TBK 34 HD 2019 emsal",                              # daire atfında kanun öncülü olmaz
+    "madde 34 HD 2019 emsal",
+    "Yargıtay 34 HD 1234/5 sayılı",                      # esas kuyruğu yalnız yılın ardında sayılır
+    "Yargıtay 34 HD 1234.03.2019",                       # tarih kuyruğu yalnız günün ardında sayılır
+    "Yargıtay 34 HD 15.03",                              # yıl taşımayan kuyruk tarih değildir
+])
+def test_hukuken_kurulu_OLMAYAN_bicim_plaka_sayilir(oh, sorgu):
+    assert oh._layer0_sorgu_tara(sorgu) == "araç plakası deseni"
+
+
+@pytest.mark.parametrize("sorgu", [
+    "Yargıtay 17 HD 15.03.2019 tarihli karar",           # daire + karar tarihi
+    "İstanbul BAM 40 HD 2022/1234 istinaf",
+    "İzmir BİM 10 İD 2021/55 karar",
+    "YARGITAY 17 HD 2019/1234 EMSAL",                    # tamamı büyük harf
+    "Yargitay 17 HD 2019/1234 emsal",                    # Türkçe karaktersiz
+    "Yargıtay 17 HD 2019 tarihli emsal",                 # yalnız yıl
+    "MADDE 23 TBK 100",
+    "md. 23 TBK 100 ifa yeri",
+    "TTK 18 TTK 1409 tacir",
+    "TTK 18 TTK 1535 yürütme",                           # sınırın kendisi
+    "Yargıtay 17 HD 15/03/2019 tarihli",                 # eğik çizgili karar tarihi
+])
+def test_hukuken_kurulu_bicim_plaka_SAYILMAZ(oh, sorgu):
+    """Ters yön bekçisi: sıkılaştırma kurulu atıf biçimlerinde yanlış alarm üretmemeli."""
+    assert oh._layer0_sorgu_tara(sorgu) is None
+
+
+@pytest.mark.parametrize("kopru", ["sayılı", "numaralı", "nolu", "no", "tescil", "tescilli",
+                                   "tescil numaralı"])
+def test_kopru_sozcugunun_ARDINDAKI_tasit_sozcugu_muafiyeti_kaldirir(oh, kopru):
+    assert oh._layer0_sorgu_tara(f"Yargıtay 17 HD 2019 {kopru} araç") == "araç plakası deseni"
+    assert oh._layer0_sorgu_tara(f"madde 23 TBK 100 {kopru} kamyon") == "araç plakası deseni"
+    assert oh._layer0_sorgu_tara(f"madde 23 TBK 100 {kopru} şartı") is None, "köprü tek başına plaka yapmaz"
+
+
+# ── 3d. Öncül TAM sözcüktür; ardıl bakışı ayraçtan kaçmaz (heyet GÜVENLİK G-17, G-19, G-20) ──
+# NEDEN VAR: öncül deseni sözcüğün KUYRUĞUNDAN eşleşiyordu — şapkalı harften ya da rakamdan sonra
+# gelen parça ayrı sözcük sayılıp «m», «TBK» olarak öncül kümesine düşüyordu («mahkûm 34 BK 123»).
+# Ardıl bakışı da yalnız birkaç noktalama işaretini atlıyordu; uzun tire, tırnak, köşeli ayraç ya
+# da görünmez karakter araya girince «plakalı araç» görülmüyordu. Taşıt kökleri ve noktalama
+# atlaması testsizdi (bozma denemesi yaşıyordu).
+
+@pytest.mark.parametrize("sorgu", [
+    "mahkûm 34 BK 123 ile",                              # «m» kuyruğu madde sözcüğü değildir
+    "malûm 34 TBK 100 ile",
+    "6098TBK 34 BK 123 ile",                             # rakama bitişik kısaltma öncül değildir
+    "3BAM 34 HD 2019 önünde",
+    "_TBK 34 BK 123 ile",
+])
+def test_oncul_sozcugun_KUYRUGUNDAN_eslesmez(oh, sorgu):
+    assert oh._layer0_sorgu_tara(sorgu) == "araç plakası deseni"
+
+
+@pytest.mark.parametrize("ayrac", [" — ", " – ", "/", " «", " “", " [", " *", " _", "… ", "! ", " ‹",
+                                   "\u200b", " \u200e", ", ", " (", ": ", " '", ' "', " - ", "\n", "\t"])
+def test_ardil_bakisi_AYRACTAN_kacmaz(oh, ayrac):
+    assert oh._layer0_sorgu_tara(f"madde 23 TBK 100{ayrac}plakalı araç") == "araç plakası deseni"
+    assert oh._layer0_sorgu_tara(f"Yargıtay 17 HD 2019{ayrac}araç") == "araç plakası deseni"
+
+
+@pytest.mark.parametrize("tasit", ["plaka", "plakalı", "araç", "aracın", "otomobil", "kamyon", "kamyonet",
+                                   "minibüs", "otobüs", "motosiklet", "taşıt", "çekici", "römork",
+                                   "traktör", "dorse"])
+def test_her_tasit_koku_muafiyeti_KALDIRIR(oh, tasit):
+    assert oh._layer0_sorgu_tara(f"madde 23 TBK 100 {tasit}") == "araç plakası deseni"
+
+
+def test_tasit_koku_sozcugun_ORTASINDA_aranmaz(oh):
+    """«karaca» içinde «arac» geçer; taşıt değildir (tam eşleşme kilidi)."""
+    assert oh._layer0_sorgu_tara("TBK 49 TBK 51 karaca avı") is None
+
+
+def test_muafiyet_siniflari_AYRIK_ve_kisaltma_kumesinin_parcasi(oh):
+    assert oh._KANUN_KISALTMA_DUZ.isdisjoint(oh._DAIRE_KISALTMA_DUZ)
+    assert set(oh._DAIRE_KISALTMA_DUZ) == {"hd", "cd", "id"}
+    assert (oh._KANUN_KISALTMA_DUZ | oh._DAIRE_KISALTMA_DUZ | oh._MERCI_KISALTMA_DUZ) == oh._HUKUKI_KISALTMA_DUZ
+    assert oh._MERCI_KISALTMA_DUZ.isdisjoint(oh._KANUN_KISALTMA_DUZ | oh._DAIRE_KISALTMA_DUZ)
+    assert "ay" in oh._KANUN_KISALTMA_DUZ and "madde" in oh._MADDE_SOZCUGU_DUZ
 
 
 # ── 4. Türkçe karaktersiz yazım ──────────────────────────────────────────────

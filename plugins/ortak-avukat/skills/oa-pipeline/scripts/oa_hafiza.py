@@ -777,12 +777,18 @@ _AD_SOYAD_RE = re.compile(r"\b" + _AD_SOYAD_KELIME_RE + r"\s+" + _AD_SOYAD_KELIM
 # Kanun kısaltmaları ve mahkeme/daire kısa adları — TEK KAYNAK, iki okuyucu: kurumsal
 # kümenin parçasıdır (ad-soyad sezgisi) ve plaka muafiyetinde harf grubu YALNIZ bu
 # kümeden olabilir (`_plaka_hukuki_baglamda_mi`). Düz (ASCII, küçük harf) yazılır.
-_HUKUKI_KISALTMALAR = frozenset({
+# ÜÇ SINIF (2026-12-14, heyet ESAS E-10): plaka muafiyeti sınıfa göre ayrı biçim ister —
+# kanun kısaltması madde zincirinde, daire kısaltması daire atfında muaf olabilir; merci
+# kısaltması yalnız ÖNCÜL olabilir. Yeni kısaltma eklerken sınıfını seçin.
+_KANUN_KISALTMALARI = frozenset({
     "tbk", "tmk", "ttk", "hmk", "humk", "cmk", "tck", "iyuk", "iik", "kvkk",
-    "vuk", "gvk", "aatuhk", "ik", "ay", "isgk", "tkhk", "hsk", "sgk", "bk",
-    "mk", "kdv", "aym", "bam", "bim", "hgk", "cgk", "ibk", "iddk", "vddk",
-    "aihm", "hd", "cd", "id",
+    "vuk", "gvk", "aatuhk", "ik", "ay", "isgk", "tkhk", "bk", "mk", "kdv",
 })
+_DAIRE_KISALTMALARI = frozenset({"hd", "cd", "id"})
+_MERCI_KISALTMALARI = frozenset({
+    "hsk", "sgk", "aym", "bam", "bim", "hgk", "cgk", "ibk", "iddk", "vddk", "aihm",
+})
+_HUKUKI_KISALTMALAR = _KANUN_KISALTMALARI | _DAIRE_KISALTMALARI | _MERCI_KISALTMALARI
 # Kurumsal/hukuki çok-sözcüklü adların ÇOĞU (Yargıtay Hukuk Genel Kurulu,
 # Asliye Hukuk Mahkemesi, Bölge Adliye Mahkemesi, ...) bu KELİME KÜMESİNDEN
 # en az birini içerir — ikisi de kümede DEĞİLSE muhtemel bir kişi adı sayılır
@@ -875,43 +881,104 @@ def _duz(s):
 _KURUMSAL_DUZ = frozenset(_duz(k) for k in _KURUMSAL_KELIMELER)
 _KISI_BAGLAM_DUZ = frozenset(_duz(k) for k in _KISI_BAGLAM_KELIMELERI)
 # Plaka biçimli dizinin HUKUKİ bağlamda olduğunu gösteren öncül sözcükler — ÜÇ SINIF,
-# fazlası değil: (1) kanun ve daire kısaltması, (2) yüksek merci adı, (3) madde sözcüğü.
+# fazlası değil: (1) kanun ve merci kısaltması, (2) yüksek merci adı, (3) madde sözcüğü.
 # NEDEN DAR (2026-12-14, heyet GÜVENLİK G-1): kurumsal kümenin TAMAMI öncül sayılıyordu;
 # içindeki gündelik hukuk sözcükleri («tazminat», «dava», «karar», «ceza»…) gerçek bir
 # plakayı aklıyordu («tazminat 34 HD 1234 plakalı araç» bulgu vermedi). Plaka kişiyi
 # belirleyen veridir ve bu yüzeyde onu gören tek ağ bu kapıdır. Kümeyi GENİŞLETMEYİN;
 # ters yönü testle kilitlidir (tests/test_layer0_hukuki_metin.py §3b).
+# NEDEN ÖNCÜL TEK BAŞINA YETMEZ (aynı gün, heyet ESAS E-10): üç sınıfın içinde de gündelik
+# sözcük vardı — «ay» (Anayasa kısaltması / takvim ayı), «madde» (kanun maddesi / uyuşturucu
+# madde) — ve «Yargıtay 34 HD 1234» gibi atıf biçimi TAŞIMAYAN dizi de muaf kalıyordu.
+# Muafiyet artık İKİ KURULU BİÇİMDEN birini ister (`_plaka_hukuki_baglamda_mi`); daire
+# kısaltması öncül değildir, kısaltma öncülü yalnız BÜYÜK harfle yazılmışsa sayılır
+# («geçen ay» ≠ «AY»). Ters yön: §3c.
 _HUKUKI_KISALTMA_DUZ = frozenset(_duz(k) for k in _HUKUKI_KISALTMALAR)
+_KANUN_KISALTMA_DUZ = frozenset(_duz(k) for k in _KANUN_KISALTMALARI)
+_DAIRE_KISALTMA_DUZ = frozenset(_duz(k) for k in _DAIRE_KISALTMALARI)
+_MERCI_KISALTMA_DUZ = frozenset(_duz(k) for k in _MERCI_KISALTMALARI)
 _YUKSEK_MERCI_DUZ = frozenset({"yargitay", "danistay", "sayistay"})
 _MADDE_SOZCUGU_DUZ = frozenset({"madde", "maddesi", "md", "m", "fikra", "bent"})
-_HUKUKI_ONCUL_DUZ = _HUKUKI_KISALTMA_DUZ | _YUKSEK_MERCI_DUZ | _MADDE_SOZCUGU_DUZ
-_ONCEKI_KELIME_RE = re.compile(r"([A-Za-zÇĞİÖŞÜçğıöşü]+)[\s.,;:()]*$")
-# Eşleşmenin HEMEN ardındaki sözcük (araya yalnız boşluk ve noktalama girebilir; «/1234»
-# gibi esas numarası kuyruğu sözcük sayılmaz).
-_SONRAKI_KELIME_RE = re.compile(r"[\s.,;:()'’\"-]*([A-Za-zÇĞİÖŞÜçğıöşüâîû]+)")
+_HUKUKI_ONCUL_DUZ = (_KANUN_KISALTMA_DUZ | _MERCI_KISALTMA_DUZ | _YUKSEK_MERCI_DUZ
+                     | _MADDE_SOZCUGU_DUZ)
+# Öncül TAM sözcüktür (heyet GÜVENLİK G-17): sol sınır ve şapkalı harfler olmadan desen
+# sözcüğün KUYRUĞUNDAN eşleşiyordu — «mahkûm» → «m», «6098TBK» → «TBK» öncül sayılıyordu.
+_ONCEKI_KELIME_RE = re.compile(r"(?<!\w)([A-Za-zÇĞİÖŞÜçğıöşüâîûÂÎÛ]+)[\s.,;:()]*$")
+# Eşleşmenin ardındaki sözcük. Araya giren HER ayraç atlanır (noktalama, tire, tırnak,
+# köşeli ayraç, görünmez karakter — heyet GÜVENLİK G-19); rakam atlanmaz: «/1234» gibi
+# esas numarası kuyruğu sözcük sayılmaz, bakış orada durur.
+_SONRAKI_KELIME_RE = re.compile(r"[\W_]*([A-Za-zÇĞİÖŞÜçğıöşüâîûÂÎÛ]+)")
 # O sözcük plaka ya da taşıt adıysa dizi PLAKADIR, muafiyet uygulanmaz. «aracı» iki
 # anlamlıdır (taşıt / aracı kurum): gizlilik kapısında şüphe plaka lehine çözülür.
 # «aracılık» ve «taşıtan» taşıt değildir, kalıba girmez.
 _ARAC_SOZCUGU_DUZ_RE = re.compile(
     r"(?:plaka|arac(?!ili)|otomobil|kamyon|minibus|otobus|motosiklet|tasit(?!an)"
     r"|cekici|romork|traktor|dorse)\w*")
+# Plaka ile taşıt sözcüğü arasına giren köprü sözcükleri («34 HD 1234 sayılı araç»,
+# «… tescil plakalı»): atlanır, taşıt sözcüğü ARDINDA aranır.
+_KOPRU_SOZCUGU_DUZ = frozenset({"sayili", "numarali", "nolu", "no", "tescil", "tescilli"})
+_PLAKA_PARCA_RE = re.compile(r"(\d\d)\s?([^\d\s]+)\s?(\d+)")
+_YIL_RE = re.compile(r"(?:19|20)\d\d")
+_ESAS_KUYRUGU_RE = re.compile(r"/\d")                       # «2019/1234»
+_TARIH_KUYRUGU_RE = re.compile(r"[./]\d{1,2}[./](?:19|20)\d\d(?!\d)")   # «15.03.2019»
+# Kümedeki kanunların en uzunu 6102 sayılı TTK'dır (1535 madde); daha büyük sayı madde
+# numarası olamaz, plaka sıra numarası olabilir.
+_AZAMI_MADDE_NO = 1535
+
+
+def _ardinda_tasit_sozcugu_mu(kalan):
+    """Eşleşmenin ardındaki ilk sözcük — köprü sözcükleri atlanarak — plaka/taşıt adı mı?"""
+    konum = 0
+    while True:
+        s = _SONRAKI_KELIME_RE.match(kalan, konum)
+        if not s:
+            return False
+        duz = _duz(s.group(1))
+        if _ARAC_SOZCUGU_DUZ_RE.fullmatch(duz):
+            return True
+        if duz not in _KOPRU_SOZCUGU_DUZ:
+            return False
+        konum = s.end()
 
 
 def _plaka_hukuki_baglamda_mi(metin, m):
-    """`_PLAKA_RE` eşleşmesi kanun maddesi / daire atfı mı? ÜÇ koşul birlikte: (1) harf
-    grubu bir kanun ya da daire kısaltmasıdır («TBK», «HD»); (2) hemen önceki sözcük
-    hukuki öncüldür — kısaltma, yüksek merci adı ya da madde sözcüğü («TBK 23 TBK 100»,
-    «madde 23 TBK 100», «Yargıtay 17 HD 2019/…»); (3) hemen ardından plaka ya da taşıt
-    sözcüğü GELMEZ. Bağlamsız «34 TBK 100», «… 34 ABC 123», «tazminat 34 HD 1234» ve
-    «Yargıtay 34 HD 1234 plakalı araç» plaka sayılmaya devam eder."""
-    harfler = re.sub(r"[\d\s]", "", m.group(0))
-    if _duz(harfler) not in _HUKUKI_KISALTMA_DUZ:
-        return False
+    """`_PLAKA_RE` eşleşmesi hukuki atıf mı? Yalnız İKİ KURULU BİÇİM muaftır:
+
+    (K) kanun maddesi zinciri — öncül madde sözcüğü ya da BÜYÜK harfli kanun kısaltması,
+        harf grubu kanun kısaltması, sondaki sayı madde numarası (sıfırla başlamaz,
+        `_AZAMI_MADDE_NO`yu aşmaz): «TBK 23 TBK 100», «madde 23 TBK 100».
+    (D) daire atfı — öncül yüksek merci adı ya da BÜYÜK harfli merci kısaltması, harf grubu
+        daire kısaltması, sondaki sayı yıl + esas kuyruğu («2019/1234»), gün + tarih
+        kuyruğu («15.03.2019») ya da tek başına yıl: «Yargıtay 17 HD 2019/1234».
+
+    İki biçimde de baştaki sayı sıfırla başlamaz; kuyruksuz hâllerde ardından — köprü
+    sözcükleri atlanarak — plaka ya da taşıt sözcüğü GELMEZ. Bağlamsız «34 TBK 100»,
+    «tazminat 34 HD 1234», «geçen ay 34 HD 1234 sayılı araç», «Yargıtay 34 HD 1234» ve
+    «Yargıtay 17 HD 2019 nolu araç» plaka sayılır."""
+    parca = _PLAKA_PARCA_RE.fullmatch(m.group(0))
     onceki = _ONCEKI_KELIME_RE.search(metin[:m.start()])
-    if not (onceki and _duz(onceki.group(1)) in _HUKUKI_ONCUL_DUZ):
+    if not parca or not onceki or parca.group(1).startswith("0"):
         return False
-    sonraki = _SONRAKI_KELIME_RE.match(metin[m.end():])
-    return not (sonraki and _ARAC_SOZCUGU_DUZ_RE.fullmatch(_duz(sonraki.group(1))))
+    harf, son_no = _duz(parca.group(2)), parca.group(3)
+    oncul_ham = onceki.group(1)
+    oncul = _duz(oncul_ham)
+    kalan = metin[m.end():]
+    if harf in _KANUN_KISALTMA_DUZ:
+        oncul_gecerli = oncul in _MADDE_SOZCUGU_DUZ or (
+            oncul in _KANUN_KISALTMA_DUZ and oncul_ham.isupper())
+        madde_no = not son_no.startswith("0") and int(son_no) <= _AZAMI_MADDE_NO
+        return oncul_gecerli and madde_no and not _ardinda_tasit_sozcugu_mu(kalan)
+    if harf in _DAIRE_KISALTMA_DUZ:
+        if not (oncul in _YUKSEK_MERCI_DUZ
+                or (oncul in _MERCI_KISALTMA_DUZ and oncul_ham.isupper())):
+            return False
+        yil = bool(_YIL_RE.fullmatch(son_no))
+        if yil and _ESAS_KUYRUGU_RE.match(kalan):
+            return True
+        if 1 <= int(son_no) <= 31 and _TARIH_KUYRUGU_RE.match(kalan):
+            return True
+        return yil and not _ardinda_tasit_sozcugu_mu(kalan)
+    return False
 
 
 # Karar kimliği etiketi: resmî içtihat portalı kararı `documentId` ile anar.

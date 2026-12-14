@@ -320,6 +320,41 @@ bekçisi); on üç bozma denemesinin on üçü yakalandı. Sınırlar: ardında 
 yanlış alarm verebilir; "aracılık" ve "taşıtan" vermez); gönderim öncesi web kapısı plaka tanımaz
 (miras, heyet G-11 — bu onarımın kapsamında değil); canlı oturumda gözlenmedi.
 
+Ek (2026-12-14 — PLAKA MUAFİYETİ YALNIZ KURULU ATIF BİÇİMİNE; heyet ESAS E-10, GÜVENLİK G-17, G-18; önce kırmızı):
+Bir üstteki onarım (G-1) yetmedi; heyetin doğrulama turunda iki üye ayrı ayrı, üç sınıflı öncül kümesinin
+içinde de gerçek plakanın aklandığını ölçtü. "ay" hem Anayasa kısaltması hem takvim ayıdır, "madde" hem
+kanun maddesi hem uyuşturucu maddedir; öncül küçük harfle de sayılıyordu; taşıt sözcüğü yalnız HEMEN
+sonraki sözcükte aranıyordu ("sayılı araç" dışarıdaydı); atıf biçimi taşımayan "Yargıtay 34 HD 1234"
+muaftı; öncül deseni sözcüğün KUYRUĞUNDAN eşleşiyordu ("mahkûm" içindeki "m", "6098TBK" içindeki "TBK"
+öncül sayılıyordu). O onarımın commit iletisindeki "gündelik hukuk sözcüğü gerçek plakayı aklayamaz"
+cümlesi bu sözcükler için ölçümle örtüşmüyordu. Onarım (`oa_hafiza.py`, `_plaka_hukuki_baglamda_mi`):
+muafiyet artık iki kurulu biçimden birini ister. (K) Kanun maddesi zinciri: öncül madde sözcüğü ya da
+BÜYÜK harfle yazılmış kanun kısaltması, harf grubu kanun kısaltması, sondaki sayı madde numarası (sıfırla
+başlamaz, 1535'i aşmaz — kümedeki en uzun kanun 6102 sayılı TTK'dır). (D) Daire atfı: öncül yüksek merci
+adı ya da BÜYÜK harfli merci kısaltması, harf grubu daire kısaltması (HD, CD, İD), sondaki sayı yıl + esas
+kuyruğu ("2019/1234"), gün + tarih kuyruğu ("15.03.2019") ya da tek başına yıl. İki biçimde de baştaki
+sayı sıfırla başlamaz; öncül tam sözcüktür (sol sınır, şapkalı harfler); kuyruksuz hâllerde taşıt sözcüğü
+her ayraç (tire, tırnak, köşeli ayraç, görünmez karakter) ve köprü sözcükleri ("sayılı", "numaralı",
+"nolu", "no", "tescil", "tescilli") atlanarak aranır. Daire kısaltması öncül olmaktan çıktı; kısaltma
+kümesi tek kaynakta üç sınıfa ayrıldı (kanun, daire, merci). Ölçüm (sentetik; sürümler yan yana): heyetin
+on üç gerçek plaka biçiminden yakalanan 8 → 13, on bir doğal cümlesinden 2 → 11; 8.850 kurguluk ızgarada
+("<öncül> 34 <HARF> 1234", öncül üç yazımla) kuyruksuz dizide plaka bulgusu 5.625 → 8.318 (kalan 532'nin
+tamamı madde zinciri biçiminde), "sayılı araç", "numaralı araca", "nolu kamyon" ve "tescil plakalı
+otomobil" kuyruklarında 5.625 → 8.850; kuyruktan eşleşen on üç öncülle kurulan 325 kurguda 25 → 325. Ters
+yön: heyetin 71 meşru sorgusundan temiz kalan 38 → 37 (yeni alarm: öncülü daire kısaltması olan "… 3. HD,
+17 HD 2019/1234" biçimi). Kilitler: `tests/test_layer0_hukuki_metin.py` +85 test (§3c, §3d) — 32'si ve
+değişen bir küme testi onarımdan önce kırmızı görüldü; 9'u ters yön bekçisi; 44'ü onarımdan sonra eklenen
+sınır ve kök kilididir (on iki taşıt kökü, noktalama atlaması, tam eşleşme — heyet G-20). Kırk dört bozma
+denemesinin kırk dördü yakalandı. Sınırlar: kurulu biçimi taşıyan gerçek plaka muaf kalır — madde
+zincirinde il kodu 10–81, sıra numarası 10–1535 ve ardında taşıt sözcüğü yoksa ("madde 34 BK 123 ele
+geçirildi"), daire atfında sıra numarası yıl biçimindeyse ("Yargıtay 34 HD 2019"); ardıl bakışı araya
+giren sayıyı atlamaz, listede olmayan taşıt adlarını ve öndeki plaka sözcüğünü görmez (heyet G-19);
+küçük harfli ve tireli plaka yazımı ana dalda da tanınmaz (miras, G-24); meşru sorguda yanlış alarm
+sınıfları sürüyor (yılın ya da madde numarasının ardında — ayraç da olsa — taşıt sözcüğü gelen trafik
+sorguları, gündelik sözcük öncüllü noktasız daire atfı) ve ret iletisi hâlâ onaylı geçişi öneriyor,
+noktalı yeniden yazımı göstermiyor (heyet E-9 — açık); saha sıklığı ölçülmedi; canlı oturumda
+izlenmedi (E-10 kaydının sonu).
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).
