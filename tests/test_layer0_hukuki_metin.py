@@ -134,6 +134,69 @@ def test_plaka_yine_yakalanir(oh, sorgu):
     assert oh._layer0_sorgu_tara(sorgu) == "araç plakası deseni"
 
 
+# ── 3b. Plaka muafiyeti DAR kalır (2026-12-14, heyet GÜVENLİK G-1) ───────────
+# NEDEN VAR: muafiyetin öncül kümesi beyan edilen üç sınıftan (kanun ve daire kısaltması,
+# yüksek merci adı, madde sözcüğü) genişti — kurumsal kümenin TAMAMI öncül sayılıyordu.
+# «tazminat 34 HD 1234 plakalı araç» biçimindeki gerçek plaka bulgu vermiyordu (heyet
+# ölçümü: altı sentetik sorgu önceki sürümde 6/6 bulgu, bu dalda 6/6 temiz). Plaka kişiyi
+# belirleyen veridir; bu yüzeyde onu gören tek ağ bu kapıdır.
+
+GUNDELIK_ONCULLER = ("tazminat", "karar", "esas", "dava", "kanun", "rapor", "icra", "ceza")
+IKI_HARFLI_KISALTMALAR = ("HD", "CD", "İD", "İK", "AY", "BK", "MK")
+
+
+@pytest.mark.parametrize("oncul", GUNDELIK_ONCULLER)
+def test_gundelik_hukuk_sozcugu_plakayi_AKLAMAZ(oh, oncul):
+    assert oh._layer0_sorgu_tara(f"{oncul} 34 HD 1234 plakalı araç") == "araç plakası deseni"
+    assert oh._layer0_sorgu_tara(f"{oncul} 34 HD 1234") == "araç plakası deseni"
+
+
+@pytest.mark.parametrize("harf", IKI_HARFLI_KISALTMALAR)
+def test_iki_harfli_kisaltma_harfli_GERCEK_plaka_yakalanir(oh, harf):
+    for arac in ("plakalı araç", "plakalı kamyon", "plakalı otomobil"):
+        assert oh._layer0_sorgu_tara(f"dava 06 {harf} 4321 {arac}") == "araç plakası deseni"
+
+
+@pytest.mark.parametrize("sorgu", [
+    "Yargıtay 34 HD 1234 plakalı araç",           # öncül geçerli ama ardından plaka sözcüğü
+    "TBK 49 TMK 24 plakalı otomobil",
+    "madde 23 TBK 100 plakalı kamyon",
+    "Yargıtay 17 HD 2019 aracın sürücüsü",
+])
+def test_ardindan_plaka_ya_da_arac_sozcugu_gelirse_muafiyet_YOK(oh, sorgu):
+    assert oh._layer0_sorgu_tara(sorgu) == "araç plakası deseni"
+
+
+@pytest.mark.parametrize("sorgu", [
+    "madde 34 HAK 123 hükmü",                     # harf grubu kurumsal sözcük ama kısaltma değil
+    "Yargıtay 34 İŞ 1234 emsal",
+])
+def test_kisaltma_OLMAYAN_harf_grubu_muaf_degil(oh, sorgu):
+    assert oh._layer0_sorgu_tara(sorgu) == "araç plakası deseni"
+
+
+@pytest.mark.parametrize("sorgu", [
+    "Danıştay 13 İD 2020/123 emsal",
+    "Yargıtay 12 CD 2021/4567 kararı",
+    "TCK 53 CMK 231 hükmün açıklanmasının geri bırakılması",
+    "İİK 67 İİK 68 itirazın iptali",
+    "Yargıtay 17 HD 2019/1234 trafik kazası araç değer kaybı",   # araç sözcüğü HEMEN ardında değil
+    "TBK 49 TBK 520 aracılık sözleşmesi",                        # «aracılık» taşıt değil
+    "TTK 10 TTK 1178 taşıtan sorumluluğu",                       # «taşıtan» taşıt değil
+])
+def test_dar_baglamdaki_hukuki_atif_yine_plaka_SAYILMAZ(oh, sorgu):
+    """Ters yön bekçisi: daraltma, 2026-12-01'de ölçülen yanlış alarmı geri getirmemeli."""
+    assert oh._layer0_sorgu_tara(sorgu) is None
+
+
+def test_oncul_kumesi_BEYAN_EDILEN_uc_sinifla_sinirli(oh):
+    gundelik = {oh._duz(k) for k in GUNDELIK_ONCULLER}
+    assert not (gundelik & oh._HUKUKI_ONCUL_DUZ), gundelik & oh._HUKUKI_ONCUL_DUZ
+    assert {"tbk", "hd", "yargitay", "danistay", "madde"} <= oh._HUKUKI_ONCUL_DUZ
+    assert oh._HUKUKI_KISALTMA_DUZ <= oh._KURUMSAL_DUZ, "kısaltmalar kurumsal kümenin parçası kalmalı"
+    assert gundelik <= oh._KURUMSAL_DUZ, "kurumsal küme (ad-soyad sezgisi için) daralmamalı"
+
+
 # ── 4. Türkçe karaktersiz yazım ──────────────────────────────────────────────
 
 @pytest.mark.parametrize("sorgu", [

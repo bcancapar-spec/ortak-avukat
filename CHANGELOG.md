@@ -301,6 +301,25 @@ yedisi yakalandı. Sınırlar: tavan değeri kodun kendi beyanıdır, platformda
 basılır (o durumda toplam tavanı aşar — bu yolun kurgusu yapılmadı); açılış kancasının bağlamı
 bu onarımın kapsamında değil; canlı oturumda gözlenmedi.
 
+Ek (2026-12-14 — LAYER 0 PLAKA MUAFİYETİ DARALDI; heyet GÜVENLİK G-1, BLOKLAYICI; önce kırmızı):
+2026-12-01'de hukuki metindeki yanlış alarmı gidermek için gelen plaka muafiyeti beyan edilenden
+genişti. Kod kurumsal sözcük kümesinin TAMAMINI hukuki öncül sayıyordu; içindeki gündelik hukuk
+sözcükleri ("tazminat", "dava", "karar", "ceza"…) gerçek bir plakayı aklıyordu. Ölçüm (sentetik,
+öncül + il kodu + kısaltma harfi + sayı + "plakalı araç", 3.105 kurgu): plaka bulgusu ana dalda
+3.105, bu dalda onarımdan önce 27, onarımdan sonra 3.105. Plaka kişiyi belirleyen veridir ve teyit
+kaydı yüzeyinde onu gören tek ağ bu kapıdır. Onarım (`oa_hafiza.py`): (1) öncül kümesi üç sınıfa
+indi — kanun ve daire kısaltması, yüksek merci adı (Yargıtay, Danıştay, Sayıştay), madde sözcüğü;
+(2) harf grubu yalnız kısaltma olabilir (`_HUKUKI_KISALTMALAR`, tek kaynak; "HAK", "İŞ" gibi küme
+sözcükleri artık muaf değil); (3) eşleşmenin hemen ardında plaka ya da taşıt sözcüğü varsa muafiyet
+uygulanmaz ("Yargıtay 34 HD 1234 plakalı araç" bulgudur). Ters yön korunur: 2026-12-01'de ölçülen
+yanlış alarm geri gelmedi (dokuz meşru atıf kurgusu onarımdan önce de sonra da temiz). Kilitler:
+`tests/test_layer0_hukuki_metin.py` +29 test (22'si onarımdan önce kırmızı görüldü; yedisi ters yön
+bekçisi); on üç bozma denemesinin on üçü yakalandı. Sınırlar: ardında sözcük olmayan, üç sınıflı
+öncüllü dizi ("Yargıtay 34 HD 1234") daire atfıyla aynı biçimdedir ve muaf kalır (3.105 kurgunun
+1.075'i; hepsi üç sınıf içinde); "aracı" iki anlamlıdır, şüphe plaka lehine çözülür ("aracı kurum"
+yanlış alarm verebilir; "aracılık" ve "taşıtan" vermez); gönderim öncesi web kapısı plaka tanımaz
+(miras, heyet G-11 — bu onarımın kapsamında değil); canlı oturumda gözlenmedi.
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).

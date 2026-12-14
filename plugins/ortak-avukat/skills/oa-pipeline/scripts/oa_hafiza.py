@@ -774,6 +774,15 @@ def _ilk_derece_mahkeme_var_mi(sorgu):
 # sözcük ayrı ayrı TitleCase VEYA TAM BÜYÜK (2+ harf) olabilir.
 _AD_SOYAD_KELIME_RE = r"(?:[A-ZÇĞİÖŞÜ][a-zçğıöşü]+|[A-ZÇĞİÖŞÜ]{2,})"
 _AD_SOYAD_RE = re.compile(r"\b" + _AD_SOYAD_KELIME_RE + r"\s+" + _AD_SOYAD_KELIME_RE + r"\b")
+# Kanun kısaltmaları ve mahkeme/daire kısa adları — TEK KAYNAK, iki okuyucu: kurumsal
+# kümenin parçasıdır (ad-soyad sezgisi) ve plaka muafiyetinde harf grubu YALNIZ bu
+# kümeden olabilir (`_plaka_hukuki_baglamda_mi`). Düz (ASCII, küçük harf) yazılır.
+_HUKUKI_KISALTMALAR = frozenset({
+    "tbk", "tmk", "ttk", "hmk", "humk", "cmk", "tck", "iyuk", "iik", "kvkk",
+    "vuk", "gvk", "aatuhk", "ik", "ay", "isgk", "tkhk", "hsk", "sgk", "bk",
+    "mk", "kdv", "aym", "bam", "bim", "hgk", "cgk", "ibk", "iddk", "vddk",
+    "aihm", "hd", "cd", "id",
+})
 # Kurumsal/hukuki çok-sözcüklü adların ÇOĞU (Yargıtay Hukuk Genel Kurulu,
 # Asliye Hukuk Mahkemesi, Bölge Adliye Mahkemesi, ...) bu KELİME KÜMESİNDEN
 # en az birini içerir — ikisi de kümede DEĞİLSE muhtemel bir kişi adı sayılır
@@ -799,12 +808,9 @@ _KURUMSAL_KELIMELER = {
     # (TBK/HMK/CMK/... — bkz. `kunye_teyit.KANUN_NO`) ve mahkeme/daire kısa
     # adları (HD/CD/AYM/BAM/...) da BÜYÜK HARFLİ "sözcük" sayılır; bunlar
     # kümeye eklenmezse önceden HİÇ eşleşmeyen abbreviation-çiftleri (ör.
-    # "TBK HMK") yeni bir yanlış-pozitif sınıfı doğururdu.
-    "tbk", "tmk", "ttk", "hmk", "humk", "cmk", "tck", "iyuk", "iik", "kvkk",
-    "vuk", "gvk", "aatuhk", "ik", "ay", "isgk", "tkhk", "hsk", "sgk", "bk",
-    "mk", "kdv", "aym", "bam", "bim", "hgk", "cgk", "ibk", "iddk", "vddk",
-    "aihm", "hd", "cd", "id",
-}
+    # "TBK HMK") yeni bir yanlış-pozitif sınıfı doğururdu. Liste yukarıda:
+    # `_HUKUKI_KISALTMALAR` (tek kaynak).
+} | _HUKUKI_KISALTMALAR
 
 # DÜZELTME (v0.5.5 şerh turu — Ş5b çürütücü bulgusu): Title-Case YAZILMIŞ
 # hukuki BAŞLIKLARDA ('Bilirkişi Raporuna İtiraz Dilekçesi', 'Mobbing
@@ -868,22 +874,44 @@ def _duz(s):
 # eskiden başlık sayılıp kaçıyordu, artık yakalanır.
 _KURUMSAL_DUZ = frozenset(_duz(k) for k in _KURUMSAL_KELIMELER)
 _KISI_BAGLAM_DUZ = frozenset(_duz(k) for k in _KISI_BAGLAM_KELIMELERI)
-# Plaka biçimli dizinin HUKUKİ bağlamda olduğunu gösteren öncül sözcükler:
-# kurumsal küme (kanun/daire kısaltması, merci adı) + madde sözcükleri.
-_HUKUKI_ONCUL_DUZ = _KURUMSAL_DUZ | {"madde", "maddesi", "md", "m", "fikra", "bent"}
+# Plaka biçimli dizinin HUKUKİ bağlamda olduğunu gösteren öncül sözcükler — ÜÇ SINIF,
+# fazlası değil: (1) kanun ve daire kısaltması, (2) yüksek merci adı, (3) madde sözcüğü.
+# NEDEN DAR (2026-12-14, heyet GÜVENLİK G-1): kurumsal kümenin TAMAMI öncül sayılıyordu;
+# içindeki gündelik hukuk sözcükleri («tazminat», «dava», «karar», «ceza»…) gerçek bir
+# plakayı aklıyordu («tazminat 34 HD 1234 plakalı araç» bulgu vermedi). Plaka kişiyi
+# belirleyen veridir ve bu yüzeyde onu gören tek ağ bu kapıdır. Kümeyi GENİŞLETMEYİN;
+# ters yönü testle kilitlidir (tests/test_layer0_hukuki_metin.py §3b).
+_HUKUKI_KISALTMA_DUZ = frozenset(_duz(k) for k in _HUKUKI_KISALTMALAR)
+_YUKSEK_MERCI_DUZ = frozenset({"yargitay", "danistay", "sayistay"})
+_MADDE_SOZCUGU_DUZ = frozenset({"madde", "maddesi", "md", "m", "fikra", "bent"})
+_HUKUKI_ONCUL_DUZ = _HUKUKI_KISALTMA_DUZ | _YUKSEK_MERCI_DUZ | _MADDE_SOZCUGU_DUZ
 _ONCEKI_KELIME_RE = re.compile(r"([A-Za-zÇĞİÖŞÜçğıöşü]+)[\s.,;:()]*$")
+# Eşleşmenin HEMEN ardındaki sözcük (araya yalnız boşluk ve noktalama girebilir; «/1234»
+# gibi esas numarası kuyruğu sözcük sayılmaz).
+_SONRAKI_KELIME_RE = re.compile(r"[\s.,;:()'’\"-]*([A-Za-zÇĞİÖŞÜçğıöşüâîû]+)")
+# O sözcük plaka ya da taşıt adıysa dizi PLAKADIR, muafiyet uygulanmaz. «aracı» iki
+# anlamlıdır (taşıt / aracı kurum): gizlilik kapısında şüphe plaka lehine çözülür.
+# «aracılık» ve «taşıtan» taşıt değildir, kalıba girmez.
+_ARAC_SOZCUGU_DUZ_RE = re.compile(
+    r"(?:plaka|arac(?!ili)|otomobil|kamyon|minibus|otobus|motosiklet|tasit(?!an)"
+    r"|cekici|romork|traktor|dorse)\w*")
 
 
 def _plaka_hukuki_baglamda_mi(metin, m):
-    """`_PLAKA_RE` eşleşmesi kanun maddesi / daire atfı mı? İKİ koşul birlikte: harf
-    grubu bir kanun ya da daire kısaltmasıdır («TBK», «HD») VE hemen önceki sözcük
-    hukuki öncüldür («TBK 23 TBK 100», «madde 23 TBK 100», «Yargıtay 17 HD 2019/…»).
-    Bağlamsız «34 TBK 100» ve «… 34 ABC 123» plaka sayılmaya devam eder."""
+    """`_PLAKA_RE` eşleşmesi kanun maddesi / daire atfı mı? ÜÇ koşul birlikte: (1) harf
+    grubu bir kanun ya da daire kısaltmasıdır («TBK», «HD»); (2) hemen önceki sözcük
+    hukuki öncüldür — kısaltma, yüksek merci adı ya da madde sözcüğü («TBK 23 TBK 100»,
+    «madde 23 TBK 100», «Yargıtay 17 HD 2019/…»); (3) hemen ardından plaka ya da taşıt
+    sözcüğü GELMEZ. Bağlamsız «34 TBK 100», «… 34 ABC 123», «tazminat 34 HD 1234» ve
+    «Yargıtay 34 HD 1234 plakalı araç» plaka sayılmaya devam eder."""
     harfler = re.sub(r"[\d\s]", "", m.group(0))
-    if _duz(harfler) not in _KURUMSAL_DUZ:
+    if _duz(harfler) not in _HUKUKI_KISALTMA_DUZ:
         return False
     onceki = _ONCEKI_KELIME_RE.search(metin[:m.start()])
-    return bool(onceki) and _duz(onceki.group(1)) in _HUKUKI_ONCUL_DUZ
+    if not (onceki and _duz(onceki.group(1)) in _HUKUKI_ONCUL_DUZ):
+        return False
+    sonraki = _SONRAKI_KELIME_RE.match(metin[m.end():])
+    return not (sonraki and _ARAC_SOZCUGU_DUZ_RE.fullmatch(_duz(sonraki.group(1))))
 
 
 # Karar kimliği etiketi: resmî içtihat portalı kararı `documentId` ile anar.
