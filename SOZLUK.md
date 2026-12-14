@@ -369,11 +369,15 @@ sonradır" kesin dili kapanır. Rehber: `oa-sure/references/baslangic-kapisi.md`
 **Layer 0 katı engel (UDF teslimde):** UDF'i üreten `udf-cli` ağ ve oturumla
 çalışan bir dış araçtır; bu yüzden dilekçe metni UDF'e çevrilmeden önce Layer 0
 gizlilik taramasından geçer ve müvekkil verisi (TCKN, IBAN, sağlık verisi, esas
-no + taraf adı…) bulunursa UDF üretimi **durur — onay bayrağı yoktur**. Teslim
-`--udf-yok` ile kapatılır (makbuza bilinçli atlama yazılır), UDF'i UYAP Doküman
-Editöründe yerelde avukat oluşturur. Avukat kararı, ölçüm sonrası: 911 gerçek
-UDF metninin 908'i taramadan geçmiyordu; pratikte UDF teslimlerinin neredeyse
-tamamı bu yoldan gider — bilerek seçildi.
+no + taraf adı…) bulunursa UDF üretimi **durur**. Bayraksız koşuda engel
+katıdır: teslim `--udf-yok` ile kapatılır (makbuza bilinçli atlama yazılır), UDF'i
+UYAP Doküman Editöründe yerelde avukat oluşturur. **Onaylı yol** (avukat kararı,
+2026-12-01; 2026-10-05 tarihli «onay bayrağı yoktur» kararının yerine): komut
+`--dis-gonderim-onayi` ile koşulursa metin dış araca yalnız izin penceresindeki
+avukat onayıyla gider; onay o sürüme bağlıdır (yeni sürüm = yeni onay), tek
+kullanımlıktır, sohbette sorulmaz, modelin beyanı onay değildir. Ölçüm (ilk
+karar): 911 gerçek UDF metninin 908'i taramadan geçmiyordu; pratikte UDF
+teslimlerinin neredeyse tamamı bu kapıya takılır.
 
 **Revizyon farkı (oa-pipeline):** Aynı belgenin iki nüshasını — taslak ile
 UYAP'a verilen nüsha, karşı tarafın ilk ve değiştirilmiş dilekçesi, kararın kısa

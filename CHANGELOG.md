@@ -186,7 +186,7 @@ Bilinçli sözleşme değişikliği: "boş `_oa/defter` dizini varsa kullanıcı
 kilidi çevrildi (`tests/test_devir_zorlayici.py`, `tests/test_v0584_hook_katmani.py`,
 `tests/test_v059_faz_a.py`; tarihli gerekçeyle). Hiçbir test atlanmadı ya da kapatılmadı.
 Doğrulama (2026-12-01): 100 yeni test (altı dosya); onarımdan önce 50'si kırmızı görüldü, kalanı
-ters yön bekçisi ve karakterizasyon kilidi; on bozma (mutasyon) denemesinin onu da yakalandı; tam süit 4778 geçti, 2 atlandı, 0 kırmızı (toplanan 4782); zamanlama testi
+ters yön bekçisi ve karakterizasyon kilidi; on bozma (mutasyon) denemesinin onu da yakalandı; tam süit 4779 geçti, 2 atlandı, 0 kırmızı (toplanan 4782); zamanlama testi
 seri koşuda geçti; ruff ve aile yapı denetimi temiz. Kanca süresi canlı kopyayla (de38cdb)
 dönüşümlü ölçüldü (ortanca, 5 tekrar; canlı / ağaç / canlı / ağaç): kullanıcı turu 83,6 / 72,2 /
 72,1 / 73,2 ms; oturum sonu 117,5 / 103,1 / 106,7 / 105,4 ms; yazım sonrası 104,1 / 101,8 /
@@ -393,6 +393,43 @@ iki sınıf eksikti: küçük ya da karışık harfle yazılmış kısaltma önc
 Sınırlar: beyanlı artık değişmedi (bir üstteki paragraf); yeniden tarama yalnız muaf atfın sondaki
 sayısından başlar; karesel süre açık (G-31); ret iletisi açık (E-9); saha sıklığı ölçülmedi; canlı
 oturumda izlenmedi (G-25 kaydının sonu).
+
+Ek (2026-12-14 — TESLİM MAKBUZU TESTİ CI AYARINDA BEŞ COMMIT KIRMIZIYDI; kurgu düzeltmesi, `9b263c4`):
+`tests/test_teslim_makbuz.py::test_teslim_sonrasi_taslak_degisince_sha_uyumsuz_denetle_engeller` UDF
+yazıcısı kapalı ayarda (`OA_TEST_UDF_YAZICI=0`, CI'nin ayarı) `021b91d`, `98a61c8`, `de38cdb`,
+`cbc6ed4` ve `d1e2d7a` commit'lerinde kırmızıydı (commit commit ölçüldü; önceki dört commit'te
+yeşil). Yerel koşular hep gerçek yazıcıyla yapıldığı için görülmedi; o beş commit'in kayıtlarındaki
+"0 kırmızı" yalnız gerçek yazıcılı ayar için doğrudur. Kök neden kurgudaydı: test taslağı dava
+köküne yazıyordu; `--udf-yok` yolunda bayat künye kapısı ("künyede olmayan evrak") sha kapısından
+önce reddediyor, testin sınamak istediği sha kapısı hiç çalışmıyordu. Kurgu taslağı `_oa/cikti`
+altına yazar; ürün kodu değişmedi; iki ayarda yeşil. Bu dal CI'de hiç koşmadı (PR yok). Açık
+(karar avukatta): `--udf-yok` ile teslimde taslak dava kökündeyse "KÜNYE BAYAT" reddi istenen
+davranış mı; "commit öncesi süit CI ayarıyla da koşulur" kural olsun mu.
+
+Ek (2026-12-14 — HEYET KOŞUMU, push öncesi; HEAD `a3b4da4`, `origin/main..HEAD` 11 commit): USUL
+ŞARTLI PUSH (0 · 4 · 8), ESAS ŞARTLI PUSH (0 · 3 · 5), GÜVENLİK PUSH ETME (1 · 4 · 11). Tek
+BLOKLAYICI Layer 0 plaka muafiyetiydi (G-1); o ve bu oturumun getirdiği gerileme (E-3) aynı gün
+önce kırmızı testle kapatıldı (`4623f8f`, `b6264a3`). Doğrulama üç tur sürdü, hepsi yalnız fark
+üzerinde. Birinci tur (iki üye): G-1 ve E-3 "ŞART KAPANDI"; ama plakada kalan dar bir kaçış
+ölçüldü (ESAS E-10; GÜVENLİK G-17, G-18) ve GÜVENLİK kapanmasını push'tan önceye koydu — üçüncü
+onarım `f9fcbd3`. İkinci tur (GÜVENLİK): G-17 ve G-18 "ŞART KAPANDI"; ama aynı kapıda dalın
+başından beri duran yutma kaçışı (G-25) ve o commit'in temiz kopyada bir kırmızı verdiği (G-26)
+ölçüldü — dördüncü onarım `6013543` (yukarıdaki dört paragraf). Üçüncü tur (GÜVENLİK): G-25 ve G-26 "ŞART KAPANDI" (10.080 kurgunun tamamı; yeniden taramanın açabileceği kaçış arandı, bulunmadı; 1.276.000 kurguda geri adım 0), G-28 ve G-29 kapandı, yeni bulgu yalnız NOT (G-32, G-33, G-34); kod içermeyen kayıt commit'i yerine gelince öneri PUSH.
+Bütün turların toplamı: BLOKLAYICI 1 · UYARI 18 · NOT 39. Kayıt şartları bu
+commit'le kapandı: `STATUS.md` ve `YOL-HARITASI.md` notu, `9b263c4` kaydı, sayı düzeltmesi (yukarıda
+"4778" → "4779"; yarım yazım artığı sayısındaki "on" ↔ "üç" ayrışmasının kaynağı doğrulanamadı,
+açık kalem), vitrin ve sözlükte Layer 0 lafzı (iki README, `SOZLUK.md`: "onay bayrağı yoktur"
+yerine "bayraksız koşuda katı engel; onaylı yol yalnız izin penceresindeki avukat onayıyla, sürüme
+bağlı, tek kullanımlık" — avukat kararı 2026-12-01). Bu commit'in ağacı temiz kopyada koşuldu:
+sonucu commit iletisindedir (bir belge kendi ağacının ölçümünü taşıyamaz). Açık kalanlar (birleştirmeden önce): dış gönderim izni soru anında yazılıyor, ret
+hâlinde 600 saniye geçerli kalıyor (E-1/G-4); kilidin ret listesi dar (G-3); ikinci dış okuma yolu
+(G-5); PR ile altı bacaklı CI (U-4). Açık (push'tan sonra olabilir): plaka reddinde iletinin önce
+noktalı yeniden yazımı göstermesi (E-9); uyarı listesi payının ölçü birimi ve belge güvenlik
+bloğunun sırası (G-21, G-22); plaka muafiyetinde karesel süre (G-31). Avukat (aynı gün): onaylı yol
+kendi kararıdır; ayrıca dış araca gönderimin hafifletilmesini istedi ("onay alınması yeterli",
+bayraksız katı engel kalksın) — tasarım değişikliği, bu commit'te uygulanmadı; vitrin ağacın
+bugünkü hâlini anlatır. Karar materyali:
+[docs/heyet/2026-12-14/KARAR.md](docs/heyet/2026-12-14/KARAR.md). Sürüm numarası değişmedi.
 
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,

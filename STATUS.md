@@ -3,6 +3,53 @@
 **Tarih:** 2026-10-16 · **Sürüm:** 0.6.0 · **Commit:** v0.6.0 = dal `guncelleme/0.5.18`, PR #8 (main `4b2f029` üzerine); dal `denetim/fable-2026-10-15` 2026-10-16'da avukat kararıyla push edildi — PR #9; main'e birleştirme avukatın 2026-10-16 talimatıyla, üçüncü heyet koşumu + şart kapanışı doğrulaması + CI sonrası (bkz. CHANGELOG; [docs/heyet/2026-10-17/KARAR.md](docs/heyet/2026-10-17/KARAR.md))
 *(önceki kayıtlar: 2026-10-12 · 0.6.0 · PR #8 — 2026-10-06 · 0.5.18 · dal `guncelleme/0.5.18` — 2026-10-06 · 0.5.17.1 · `4b2f029` — 2026-09-12 · 0.5.17 · `10aa5c1`+ — 2026-08-26 · 0.5.11 · `26bd278` — 2026-08-22 · 0.5.9 · `46bd1d3` — 2026-08-15 · 0.5.8.4 · `fc9cb31` — 2026-08-07 · 0.5.7 · `2804eef` — 2026-08-06 · 0.5.6.1 · `d69187f` — 2026-07-29 · 0.5.5.5 · `a1b9d18`)*
 
+> **2026-12-14 — dal `guncelleme/0.6.0-promptlar`: push öncesi heyet koşumu ve onarım turları** (taban
+> `origin/main`, ortak ata `ceffae2`; sürüm numarası değişmedi, 0.6.0; `main`'e birleştirme avukatın ayrı
+> kararı). Dalın işi, sırayla: 2026-11-24 geliştirme turu (`3342911`, `239b1f1`, `218a6b3`); alım tamlığı
+> ve bayat künye kapısı (`021b91d`); gelen UDF evrakı (`98a61c8`); illiyet grafında zincir derinliği
+> (`de38cdb`); ilk canlı testte ölçülen dokuz kusur (`cbc6ed4`); dış gönderim onayı — avukat kararı
+> 2026-12-01 (`d1e2d7a`); CI ayarında kırmızı kalan test (`9b263c4`); dilekçede açılı tırnak yasağı
+> (`1078bfb`); sayı ve kapsam sınırı yok (`a3b4da4`). Heyet (HEAD `a3b4da4`, 11 commit): USUL ŞARTLI PUSH,
+> ESAS ŞARTLI PUSH, GÜVENLİK PUSH ETME. Tek BLOKLAYICI (Layer 0 plaka muafiyeti beyan edilenden genişti)
+> `4623f8f` ile, bu oturumun getirdiği gerileme (sınırsız uyarı listesi belge güvenlik bloğunu bağlam
+> tavanının dışına itebiliyordu) `b6264a3` ile önce kırmızı testle kapatıldı. Doğrulama üç tur sürdü: ilk
+> turda plakada kalan dar bir kaçış ölçüldü (`f9fcbd3`: muafiyet yalnız kurulu atıf biçiminde); ikinci
+> turda aynı kapıda dalın başından beri duran yutma kaçışı ve `f9fcbd3`'ün temiz kopyada bir kırmızı
+> verdiği ölçüldü (`6013543`: muaf atıf ardındaki plakayı yutamaz; vitrindeki test sayısı işaretçiyle
+> birlikte). GÜVENLİK'in üçüncü doğrulaması: G-25 ve G-26 "ŞART KAPANDI" (10.080 kurgunun tamamı; yeniden taramanın açabileceği kaçış arandı, bulunmadı; 1.276.000 kurguda geri adım 0), G-28 ve G-29 kapandı, yeni bulgu yalnız NOT (G-32, G-33, G-34); kod içermeyen kayıt commit'i yerine gelince öneri PUSH. Bütün turların toplamı: BLOKLAYICI 1 · UYARI
+> 18 · NOT 39. Ölçüm (`6013543`, commit ağacının temiz kopyası): tam süit CI ayarında
+> 5007 geçti · 12 atlandı · 0 kırmızı; gerçek UDF yazıcısıyla 5018 geçti · 1 atlandı · 0 kırmızı; zamanlama
+> 1 geçti; toplanan 5020 = OA-SUIT-SAYISI; aile yapı denetimi TEMİZ; ruff temiz; sıcak yolda ağır modül
+> yok. Kayıt commit'inin ağacı: sonucu commit iletisindedir (bir belge kendi ağacının ölçümünü taşıyamaz). Karar materyali:
+> [docs/heyet/2026-12-14/KARAR.md](docs/heyet/2026-12-14/KARAR.md).
+>
+> **Açık (2026-12-14):** (1) dış gönderim izni soru anında yazılıyor; avukat pencerede reddetse de satır
+> 600 saniye geçerli kalıyor (heyet E-1 / G-4) — onarım tasarım kararı, avukatta; (2) dış gönderim
+> kilidinin ret listesi dar ve iki kanca metni dış aracın doğrudan çağrısını hâlâ "resmî hat" diye
+> anlatıyor (G-3); `udf_metin.py` ikinci dış okuma yolu (G-5); (3) bu dalın commit'leri CI'de hiç koşmadı:
+> PR açılmadan push CI'yi tetiklemez, Ubuntu ve Python 3.12/3.13 ölçülmedi (U-4); (4) teslim makbuzu testi
+> CI ayarında beş commit boyunca kırmızıydı (`021b91d` … `d1e2d7a`), yerel koşular gerçek yazıcıyla
+> yapıldığı için görülmedi — "commit öncesi süit CI ayarıyla da koşulur" kuralı ve `--udf-yok` + kökte
+> taslak hâlinde "KÜNYE BAYAT" reddinin istenen davranış olup olmadığı avukat kararı bekliyor (U-3);
+> (5) `--baslat` var olan olay defterini sıfırlar (N-5; miras); (6) yarım yazım artığı sayısı CHANGELOG'da
+> "on", kod açıklamasında ve testte "üç" — kaynağı doğrulanamadı (N-4); (7) sürüm defteri tablosu ve ölçüm
+> aracında sıkıştırma kipi yok (N-2, N-3); (8) dal `main`'den ayrışmış: `main`'in beş commit'i dalda yok,
+> kuru birleştirmede dört kayıt dosyasında çakışma çıkıyor (N-8); (9) gönderim öncesi web kapısı plaka ve
+> ad-soyad tanımıyor (G-11; miras); (10) heyet GÜVENLİK tanımındaki "katı engel" ölçütü avukatın güncel
+> kararına göre güncellenmedi (G-2); (11) avukat talimatı (2026-12-14, heyet soruları sırasında): dış araca
+> gönderim hafifletilecek — "onay alınması yeterli", bayraksız koşudaki katı engel kalkacak. Layer 0 tasarım
+> değişikliğidir; UYGULANMADI, onayın kanalı ve kapsamı avukata sorulacak; (1) ve (2) bu tasarımla birlikte
+> yeniden ele alınır; (12) plaka muafiyetinin beyanlı artığı: kurulu atıf biçimini birebir taşıyan gerçek
+> plaka muaf kalır ("madde 34 BK 123", "Yargıtay 34 HD 2019"); meşru sorguda yanlış alarm sınıfları sürüyor
+> ve ret iletisi noktalı yeniden yazımı göstermiyor (E-9); ardıl bakışı araya giren sayıyı ve listede
+> olmayan taşıt adlarını görmüyor (G-19); (13) uyarı listesinin payı Python karakteriyle sayılıyor, tavanın
+> birimi platformda ölçülmedi (G-21 / E-11); belge güvenlik bloğu ilk sırada değil (G-22); paylı liste
+> kurulumu karesel (G-23 / E-12); (14) plaka muafiyeti bu koşumda üç kez onarıldı ve doğrulamanın ilk iki
+> turu her seferinde yeni bir kaçış buldu — muafiyetin bu hâliyle kalması, daraltılması ya da kaldırılması
+> avukat kararı; zincirin ardından gelen BÜYÜK kısaltma + sayı dizisi yeni yanlış alarm sınıfıdır; çok
+> atıflı uzun metinde süre karesel ve `6013543` ile arttı (G-31); (15) "commit öncesi süit commit ağacının
+> temiz kopyasında koşulur" (G-26 dersi) kural olarak yazılmadı.
+
 > **2026-10-15 — bağımsız kod ve vitrin denetimi** (dal `denetim/fable-2026-10-15`; o sırada push
 > edilmemişti — 2026-10-16'da avukat kararıyla push edildi, PR #9; sürüm numarası değişmedi, birleştirme kararı avukatın). v0.6.0 ölçümle denetlendi;
 > 11 bulgunun sekizi bu dalda önce kırmızı testle kapatıldı: `<ol start>` (PR #6 bulgusu),

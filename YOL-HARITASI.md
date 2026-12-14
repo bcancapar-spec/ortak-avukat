@@ -71,6 +71,24 @@
   (b)–(f); alıntı sadakatinin teslim zincirine bağlanması; süre defterine dosya kilidi; boş girdide «✓» basan iki
   matris motorunun kararı.
 
+- **2026-12-01 … 2026-12-14 — canlı test onarımları, avukat kararları ve push öncesi heyet (dal `guncelleme/0.6.0-promptlar`):**
+  alım tamlığı ve bayat künye kapısı; gelen UDF evrakı makbuzsuz üretim sayılmaz; illiyet grafında zincir derinliği ve
+  şema uyarıları; ilk canlı testte ölçülen dokuz kusur; dış gönderim onayı (avukat kararı 2026-12-01: müvekkil metni
+  dış araca yalnız izin penceresindeki avukat onayıyla, sürüme bağlı, tek kullanımlık); dilekçede açılı tırnak yasağı
+  (avukat kararı 2026-12-08); sayı ve kapsam sınırı yok (avukat talimatı 2026-12-14); heyet koşumu ve onarım turu —
+  Layer 0 plaka muafiyeti yalnız kurulu atıf biçiminde işler ve muaf atıf ardındaki plakayı yutamaz, uyarı listesi bağlam
+  tavanına göre kurulur
+  ([docs/heyet/2026-12-14/KARAR.md](docs/heyet/2026-12-14/KARAR.md)). Ayrıntı: CHANGELOG «Ek (…)» paragrafları.
+  **Açık:** dış araca gönderimin hafifletilmesi (avukat talimatı 2026-12-14: onay yeterli, bayraksız katı engel
+  kalkar — tasarım onayı bekliyor); dış gönderim izninin ret hâlinde kapatılması, kilidin ret listesi ve ikinci dış
+  okuma yolu (heyet E-1, G-3, G-5); PR ile altı bacaklı CI ve `main` ile ayrışmanın giderilmesi (U-4, N-8); «commit öncesi süit CI ayarıyla
+  da koşulur» kuralı; `--udf-yok` + kökte taslak davranış sorusu; `--baslat`ın var olan defteri sıfırlaması; hat
+  açıkken gelen UDF evrakı için e-imza kaydına bakan ayrım; motoru köprüsüz boş grafla koşturan damgalı çıktı;
+  istem metinlerinden sayı çıpasının kalkmasının davranış etkisi (ölçülmedi); gönderim öncesi web kapısında plaka ve
+  ad-soyad deseni; plaka reddinde iletinin noktalı yeniden yazımı göstermesi ve muafiyetin beyanlı artığı (E-9, G-19);
+  uyarı listesi payının ölçü birimi ve belge güvenlik bloğunun sırası (G-21, G-22); plaka muafiyetinde karesel süre
+  (G-31) ve muafiyetin geleceği (kalsın, daralsın ya da kalksın — avukat kararı).
+
 ## DURUM — 2026-10-08 · v0.5.18 (önceki)
 
 - Son tur (PR #8): zincirleme tepki, iki hukuki kusurun kapatılması, gizli talimat ifşası (Faz A + B), DOCX metin

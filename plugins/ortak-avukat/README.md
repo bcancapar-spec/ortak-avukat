@@ -118,8 +118,10 @@ mercek takar. Parça dizini tablosunun "Hatta yeri" sütunu bu hattı izler:
    içtihat muhakeme zinciri ve gizlilik denetlenir; sonuç tek bir "teslime hazır /
    değil" hükmüne bağlanır. UDF'i üreten `udf-cli` ağ ve oturumla çalışan bir dış
    araç olduğundan dilekçe metni önce Layer 0 gizlilik süzgecinden geçer: müvekkil
-   verisi bulunursa UDF üretimi **durur** (Layer 0 katı engel) ve UDF'i UYAP
-   Doküman Editöründe siz oluşturursunuz.
+   verisi bulunursa UDF üretimi **durur** (Layer 0 katı engel). İki yol kalır:
+   UDF'i UYAP Doküman Editöründe siz oluşturursunuz, ya da metnin dış araca
+   gitmesine izin penceresinde **siz** onay verirsiniz (onay o sürüme bağlıdır,
+   tek kullanımlıktır, sohbette sorulmaz).
 7. **Karar sizindir.** Sistem karar *materyali* üretir; nihai kararı avukat verir.
 
 Tüm üretim, çalıştığınız klasörün içindeki `_oa/` yerel hafıza kökünde kalır.
@@ -537,9 +539,11 @@ denetimsiz teslim ediliyordu); teyidin derinliği yazılır — künye yalnız b
 kararın dökümünde anılıyorsa "⚠ İKİNCİ EL"; kanun yolu dilekçesinde davanın kendi
 geçmişi (istinaf edilen karar) emsal atfı sayılmaz; AİHM künyesinin Türkçe yazımı
 tanınır. **Teslim kapısı — Layer 0 katı engel:** teslim ürünü UDF ise gizlilik
-taraması bayraksız da zorunlu koşar; müvekkil verisi bulunursa teslim durur, onay
-bayrağı yoktur — yol `--udf-yok` ile teslim ve UYAP editöründe yerel UDF (gerekçe ve
-ölçüm: aşağıdaki Güncelleme notları).
+taraması bayraksız da zorunlu koşar; müvekkil verisi bulunursa teslim durur. Yol
+ikidir: `--udf-yok` ile teslim ve UYAP editöründe yerel UDF; ya da onaylı yol —
+yalnız izin penceresindeki avukat onayıyla, sürüme bağlı, tek kullanımlık (avukat
+kararı, 2026-12-01; modelin beyanı onay değildir) (gerekçe ve ölçüm: aşağıdaki
+Güncelleme notları).
 
 ### Ceza dalı — aynanın iki yüzü
 
@@ -665,8 +669,9 @@ güncelleyenin adım adım listesi kök README'nin
   TAMAM / EKSİK / ELİMDE diye denetler; teyit kanalı BİLGİ satırıdır (bkz. Kurulum).
 - **Dilekçe ve kontrol:** icra dilekçe ailesi; AYM bireysel başvuru ve AİHM yolu kontrol
   listesi. **UDF teslimde Layer 0 katı engel:** dilekçe metninde müvekkil verisi varsa dış
-  araçla (`udf-cli`) UDF üretilmez; teslim `--udf-yok` ile kapanır ve UDF'i UYAP
-  editöründe avukat oluşturur.
+  araçla (`udf-cli`) UDF bayraksız üretilmez; teslim `--udf-yok` ile kapanır ve UDF'i UYAP
+  editöründe avukat oluşturur, ya da onaylı yol işler — yalnız izin penceresindeki avukat
+  onayıyla, sürüme bağlı, tek kullanımlık (avukat kararı, 2026-12-01).
 - **Özne eşleştirici:** yalnız yazım eşdeğerliğinde birleştirir; aynı soyadlı farklı ön
   adlar ayrı kişidir; OCR varyantları ve yazım farkları avukata soru olarak gelir.
 - **Diğer parçalar (dış skill kütüphanesinden fikir düzeyinde uyarlama; kod ve
