@@ -146,6 +146,15 @@ Avukat talimatı: dilekçede şapkalı harf kullanılmaz — â yerine a, î yer
 alıntıyı değiştirmek tahriftir). û kapsam dışı. ASLA bloklamaz; düzeltmeyi
 yazar yapar.
 
+── [Q] AÇILI TIRNAK « » (avukat lafzı, 2026-12-08 — BLOK, istisnası yok) ───
+Avukat talimatı: « ve » işaretleri dilekçede ASLA kullanılmaz; alıntı düz çift
+tırnakla (") verilir, alıntının içindeki tırnak tek tırnak (') olur. Mahkemeye
+GİDEN metinde tek bir işaret bile BLOK'tur (exit 1). [Ş]'den farkı: alıntı içi
+MUAF DEĞİLDİR (işaret alıntının sözü değil sarmalayıcısıdır) ve
+`--istisna-onay avukat` bu kapıyı açmaz (kural "asla"; onarım işareti
+değiştirmektir). İç iz (HTML yorumu, makine kaynakça bloğu) çıktıya girmez ve
+taranmaz — neyin ayıklandığının tek tanımı `md_udf_html.yorumlari_ayikla`.
+
 ── [T] TESLİME-HAZIR MAKBUZ KAPISI (346 saha dersi — makbuz garantisi) ─────
 Denetlenen taslakta ya da kökün `_oa/` belgelerinde 'TESLİME HAZIR' ibaresi
 var ama `_oa/defter/teslim-makbuz.json` (exit_kodu=0) yok/geçersiz →
@@ -2744,6 +2753,76 @@ def sapkali_harf_uyarilari(metin):
     return uyarilar
 
 
+# ── [Q] AÇILI TIRNAK « » (avukat lafzı, 2026-12-08 — BLOK, istisnası yok) ──
+# NEDEN VAR: avukat talimatı (2026-12-08): « ve » işaretleri dilekçede ASLA
+# kullanılmaz; alıntı düz çift tırnakla (") verilir, alıntının içindeki tırnak
+# tek tırnak (') olur. İşareti dilekçeye sokan `alinti_kur.py` artık üretmez;
+# bu kapı elle yazılanı yakalar. [Ş] şapka kuralından iki farkı vardır:
+# (1) alıntı içi MUAF DEĞİLDİR — işaret alıntının sözü değil sarmalayıcısıdır,
+#     kaynaktaki « » de tek tırnakla aktarılır (`alinti_sadakat.py` tırnak
+#     türevlerini tek sınıfa indirir, sadakat bozulmaz);
+# (2) BLOK'tur ve avukat istisnasıyla açılmaz — kural "asla"dır, onarım tek
+#     hamledir (işaret değiştirilir); açılabilen kapı kuralı tavsiyeye çevirir.
+# BAKILAN METİN mahkemeye GİDEN metindir. İç iz (HTML yorumu, makine kaynakça
+# bloğu) UDF'ye girmez; neyin ayıklandığının TEK tanımı kardeş
+# `md_udf_html.yorumlari_ayikla`dır. Kapı kendi ayıklama kuralını yazsaydı iki
+# tanım ayrışırdı: ya ayıklanmayan bir yorumdaki işaret mahkemeye giderdi ya da
+# çıktıya hiç girmeyen bir not teslimi durdururdu.
+_Q_ISARETLER = "«»"
+_Q_ISARET_RE = re.compile("[«»]")
+_MD_UDF_HTML_MOD = None
+
+
+def _md_udf_html_modulu():
+    """md_udf_html.py (kardeş script) — süreç içinde, tek örnek. Bulunamazsa ya
+    da yüklenemezse None: çağıran ham metnin TAMAMINI tarar (daha sıkı davranış)."""
+    global _MD_UDF_HTML_MOD
+    if _MD_UDF_HTML_MOD is not None:
+        return _MD_UDF_HTML_MOD
+    yol = pathlib.Path(__file__).resolve().parent / "md_udf_html.py"
+    if not yol.is_file():
+        return None
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "_oa_dilekce_denetim_md_udf_html", str(yol))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    except Exception:
+        return None
+    _MD_UDF_HTML_MOD = mod
+    return _MD_UDF_HTML_MOD
+
+
+def _mahkemeye_giden_metin(ham_metin):
+    """Taslağın UDF'ye giren kısmı: iç iz çıktı hattının KENDİ tanımıyla ayıklanır.
+    Tanıma ulaşılamazsa ham metin döner (fail-closed: hiçbir şey muaf tutulmaz)."""
+    mh = _md_udf_html_modulu()
+    if mh is None or not hasattr(mh, "yorumlari_ayikla"):
+        return ham_metin
+    try:
+        return mh.yorumlari_ayikla(ham_metin)
+    except Exception:
+        return ham_metin
+
+
+def acili_tirnak_ihlalleri(ham_metin):
+    """Mahkemeye giden metindeki « » işaretleri — BLOK sınıfı, tek bulgu satırı
+    (geçiş sayısı + ilk geçişin çevresi). Girdi HAM taslaktır (maskelenmemiş).
+    İşaret hiç yoksa kardeş modül yüklenmeden boş liste döner: hızlı kip her
+    yazımda bu yoldan geçer, olağan durumda maliyet tek bir `in` aramasıdır."""
+    ham_metin = ham_metin or ""
+    if not any(c in ham_metin for c in _Q_ISARETLER):
+        return []
+    metin = _mahkemeye_giden_metin(ham_metin)
+    gecisler = [g.start() for g in _Q_ISARET_RE.finditer(metin)]
+    if not gecisler:
+        return []
+    ornek = " ".join(metin[max(0, gecisler[0] - 25):gecisler[0] + 45].split())
+    return [f"« » işareti {len(gecisler)} yerde — ilk geçiş: …{ornek}… — avukat lafzı "
+            "(2026-12-08): dilekçede « » kullanılmaz; alıntı düz çift tırnakla (\") "
+            "verilir, alıntının içindeki tırnak tek tırnak (') olur"]
+
+
 # ── [T] TESLİME-HAZIR MAKBUZ KAPISI (346 saha dersi — makbuz garantisi) ────
 # İbare BÜYÜK HARFLİ damga biçiminde aranır ('TESLİME HAZIR' — teslim_paketi
 # çıktı damgasıyla aynı yüzey); olumsuzlanmış geçişler ('hiç TESLİME HAZIR
@@ -3072,8 +3151,8 @@ def hizli_denetim(metin, kok=None):
     list[str] döndürür; her bulgu "[X] kısa metin" biçimindedir ve EN KRİTİK
     ÖNCE sıralanır: [F] hafif kip (ALEYHE/NÖTR/kütükte-izi-yok künye — K3,
     v0.5.16) EN BAŞTA, sonra BLOK sınıfı ([T] makbuz kapısı, [Y] b/c havada-
-    kalan/kapanmayan alıntı), sonra uyarı sınıfı ([Y] d, [K], [M], [N], [P],
-    [Ş], [L]). `kok` verilmemişse [T] ve [F] HİÇ koşulmaz (hızlı kip dosya sistemine
+    kalan/kapanmayan alıntı, [Q] açılı tırnak « »), sonra uyarı sınıfı ([Y] d,
+    [K], [M], [N], [P], [Ş], [L]). `kok` verilmemişse [T] ve [F] HİÇ koşulmaz (hızlı kip dosya sistemine
     CWD üzerinden tırmanmaz). Hiçbir koşulda exception sızdırmaz: bozuk
     girdide boş bulgu yerine TEK görünür "[!]" uyarısı döner (boş liste
     'temiz' demektir, 'denetlenemedi' demek DEĞİLDİR — ikisi karışmaz)."""
@@ -3111,6 +3190,7 @@ def hizli_denetim(metin, kok=None):
         p_uyari = _kos("[P]", lambda: (
             [] if _p_talep_blogu(metin) is None else netice_talep_uyarilari(metin)))
         s_uyari = _kos("[Ş]", lambda: sapkali_harf_uyarilari(metin))
+        q_blok = _kos("[Q]", lambda: acili_tirnak_ihlalleri(metin))
         l_uyari = _kos("[L]", lambda: kaynak_blogu_uyarilari(metin))
 
         def _liste(x):
@@ -3122,6 +3202,7 @@ def hizli_denetim(metin, kok=None):
         bulgular = ["[F] " + b for b in f_hafif]
         bulgular += ["[T] " + b for b in t_ihlal]
         bulgular += ["[Y] " + b for b in y_blok]
+        bulgular += ["[Q] " + b for b in _liste(q_blok)]
         bulgular += ["[Y] " + b for b in y_uyari]
         bulgular += ["[K] " + b for b in _liste(k_uyari)]
         bulgular += ["[M] " + b for b in _liste(m_uyari)]
@@ -3417,6 +3498,15 @@ def main():
     else:
         print("   [OK] avukat metninde şapkalı harf (â/î) yok")
 
+    print("\n[Q] AÇILI TIRNAK « » (avukat lafzı — dilekçede kullanılmaz; alıntı içi MUAF DEĞİL, "
+          "BLOK, istisnası yok)")
+    q_blok = acili_tirnak_ihlalleri(ham_metin)
+    if q_blok:
+        for u in q_blok:
+            print(f"   [BLOK] {u}")
+    else:
+        print("   [OK] mahkemeye giden metinde « » işareti yok")
+
     udf_gecersiz = False
     if a.udf:
         print("\n[E] UDF GEÇERLİLİK KAPISI (UDF-VARSAYILAN doktrini)")
@@ -3622,10 +3712,12 @@ def main():
 
     print("\n" + cizgi)
     engel = bool(eksik or ocr_uyari or aleyhe or udf_gecersiz or ictihat_muhakeme_engel
+                 or q_blok
                  or ((y_blok or t_ihlaller) and not yeni_blok_istisnali))
     if engel:
         print("SONUÇ: TESLİM ÖNCESİ AVUKAT GÖZÜ ŞART (eksik unsur / aleyhe sinyal / teyit şerhi "
-              "/ ictihat muhakeme kapısı / havada-kalan alıntı / makbuzsuz hazır-beyanı).")
+              "/ ictihat muhakeme kapısı / havada-kalan alıntı / makbuzsuz hazır-beyanı "
+              "/ açılı tırnak « »).")
         print(cizgi)
         sys.exit(1)
     print("SONUÇ: temel şablon denetimi temiz (nihai sorumluluk avukatındır).")

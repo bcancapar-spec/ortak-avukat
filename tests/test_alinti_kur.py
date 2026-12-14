@@ -132,14 +132,54 @@ def test_kaynak_sayilmayan_yerden_alinti_KURULMAZ(tmp_path):
         assert kod == 3 and out == "", (kaynak, err)
 
 
-def test_ic_tirnak_tasiyan_pasaj_BASKA_tirnakla_sarilir(tmp_path):
+# ── tırnak: dış tırnak HEP düz çift tırnak, iç tırnak tek tırnak ─────────────
+# NEDEN VAR (avukat talimatı, 2026-12-08): « ve » işaretleri dilekçede ASLA kullanılmaz.
+# Bu motor, içinde " geçen pasajı « » ile sarıyor ve işareti dilekçeye kendisi sokuyordu.
+# Sarmalayıcı artık hep düz çift tırnaktır; pasajın içindeki çift tırnak türevleri (kaynakta
+# « » ya da kıvrık tırnak olsa bile) tek tırnağa iner. `alinti_sadakat.py` tırnak
+# türevlerini tek sınıfa indirdiği için alıntı yine BİREBİR sayılır.
+ACILI_DOKUM = "_oa/teyit/dokum/karar-kurgusal-tirnakli.md"
+ACILI_KARAR = ("KURGUSAL MAHKEME 98. DAİRE\nE. 0000/1 K. 0000/1\n\n"
+               "Daire, sözleşmedeki «cezai şart» kaydını ve “fahiş” nitelemesini birlikte\n"
+               "değerlendirmiş, davacının „ifa imkânsızdır‟ yolundaki savunmasını yerinde "
+               "görmemiştir.\n")
+IC_TIRNAKLI_ALINTI = ("\"Mahkeme, davalının 'süre geçmiştir' yolundaki savunmasına itibar "
+                      "etmemiştir.\"")
+ACILI_KAYNAKTAN_ALINTI = ("\"Daire, sözleşmedeki 'cezai şart' kaydını ve 'fahiş' nitelemesini "
+                          "birlikte değerlendirmiş, davacının 'ifa imkânsızdır' yolundaki "
+                          "savunmasını yerinde görmemiştir.\"")
+
+
+def test_ic_tirnak_tasiyan_pasaj_DUZ_CIFT_TIRNAKLA_sarilir_ic_tirnak_TEK_tirnaga_iner(tmp_path):
     kok = _kok(tmp_path)
     kod, out, err = _cikar(kok, "Mahkeme, davalının", "itibar etmemiştir.")
     assert kod == 0, err
-    assert out.startswith("«") and out.rstrip("\n").endswith("»") and '"süre geçmiştir"' in out
+    assert out == IC_TIRNAKLI_ALINTI + "\n", out
     taslak = kok / "taslak.md"
     taslak.write_text(out, encoding="utf-8")
-    assert _sadakat(kok, taslak)[0] == 0
+    kod, rapor, _ = _sadakat(kok, taslak)
+    assert kod == 0 and "BIREBIR" in rapor, rapor
+
+
+def test_kaynaktaki_ACILI_ve_kivrik_tirnak_alintida_TEK_tirnaga_iner(tmp_path):
+    kok = _kok(tmp_path)
+    (kok / ACILI_DOKUM).write_text(ACILI_KARAR, encoding="utf-8")
+    kod, out, err = _cikar(kok, "Daire, sözleşmedeki", "görmemiştir.", kaynak=ACILI_DOKUM)
+    assert kod == 0, err
+    assert out == ACILI_KAYNAKTAN_ALINTI + "\n", out
+    taslak = kok / "taslak.md"
+    taslak.write_text(out, encoding="utf-8")
+    kod, rapor, _ = _sadakat(kok, taslak)
+    assert kod == 0 and "BIREBIR" in rapor, rapor
+
+
+def test_json_metin_KAYNAGIN_SOZUDUR_tirnakli_dilekceye_girecek_bicimdir(tmp_path):
+    kod, out, _ = _cikar(_kok(tmp_path), "Mahkeme, davalının", "itibar etmemiştir.", "--json")
+    veri = json.loads(out)
+    assert kod == 0 and veri["durum"] == "tamam", veri
+    assert '"süre geçmiştir"' in veri["metin"], "metin alanı kaynağın sözüdür; çevrilmez"
+    assert veri["tirnakli"] == IC_TIRNAKLI_ALINTI
+    assert veri["surum"] == 2, "tirnakli alanının biçimi değişti; şema sürümü artmalı"
 
 
 def test_alim_metninden_kurulan_alintida_OCR_notu(tmp_path):
@@ -232,3 +272,21 @@ def test_sadakat_denetimi_yerlestirilmemis_isareti_BULGU_sayar(tmp_path):
     taslak.write_text(TASLAK, encoding="utf-8")
     kod, rapor, _ = _sadakat(kok, taslak)
     assert kod == 1 and "YERLEŞTİRİLMEMİŞ" in rapor, rapor
+
+
+def test_yerlestirilen_taslakta_ACILI_TIRNAK_YOK(tmp_path):
+    """Toplu yol da aynı kurala bağlıdır: çıktı dosyasına « » girmez, alıntılar BİREBİR kalır."""
+    kok = _kok(tmp_path)
+    (kok / ACILI_DOKUM).write_text(ACILI_KARAR, encoding="utf-8")
+    taslak, cikti = kok / "taslak.md", kok / "taslak-alintili.md"
+    taslak.write_text(
+        'Karar şöyledir:\n\n{{ALINTI kaynak="%s" bas="Mahkeme, davalının" son="itibar etmemiştir."}}'
+        '\n\nBir başka kararda:\n\n{{ALINTI kaynak="%s" bas="Daire, sözleşmedeki" son="görmemiştir."}}\n'
+        % (DOKUM, ACILI_DOKUM), encoding="utf-8")
+    kod, _out, err = _yerlestir(kok, taslak, cikti)
+    assert kod == 0, err
+    metin = cikti.read_text(encoding="utf-8")
+    assert IC_TIRNAKLI_ALINTI in metin and ACILI_KAYNAKTAN_ALINTI in metin, metin
+    assert not set(metin) & set("«»“”„‟"), metin
+    kod, rapor, _ = _sadakat(kok, cikti)
+    assert kod == 0, rapor

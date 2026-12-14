@@ -238,6 +238,22 @@ koşamaz, kanca sormadıysa izin yoktur); komutu bilerek gizleyen model kanca de
 (işlev kapısı ve denetim uyarısı kalır); izin nesnesi taslağa bağlıdır, giden HTML'in o taslaktan
 türediğini işlev ayrıca doğrulamaz; izin penceresinin hangi cihazdan yanıtlandığı kaydedilmedi (telefondan yanıtlanabildiği ayrıca doğrulanmadı).
 
+Ek (2026-12-08 — AÇILI TIRNAK YASAĞI; avukat talimatı; önce kırmızı): avukat bir dava oturumunda
+"bu işaret asla dilekçelerde kullanılmayacak" ve "» gibi ifadeleri tırnak işaretine çevir" dedi;
+talimat depo oturumuna iletildi, cümle oturum dökümünden doğrulandı. İşareti dilekçeye sokan araç
+bulundu: `alinti_kur.py`, içinde düz çift tırnak geçen pasajı « » ile sarıyordu. İki onarım:
+(1) `alinti_kur.py` alıntıyı hep düz çift tırnakla sarar, pasajın içindeki çift tırnak türevlerini
+tek tırnağa indirir (sadakat denetimi tırnak türevlerini tek saydığı için alıntı BİREBİR kalır;
+`--json` şema sürümü 2). (2) `dilekce_denetim.py` yeni kapı [Q]: mahkemeye giden metinde « ya da »
+BLOK'tur; alıntı içi muaf değildir, avukat istisnasıyla açılmaz, teslim paketi (a) kapısında durur.
+Kapı çıktı hattının ayıkladığı metne bakar (iç iz yorumu ve makine kaynakça bloğu taranmaz;
+tek tanım `md_udf_html.yorumlari_ayikla`). Kural `oa-dilekce` SKILL.md'nin başına ve
+`references/buro-yazim-sekli.md`ye işlendi. Kilitler: `tests/test_dilekce_tirnak_kurali.py` (13
+test), `tests/test_alinti_kur.py` (bir kilit bilinçli olarak tersine çevrildi, üç test eklendi).
+Sınırlar: `udf_yaz.py` doğrudan çağrıldığında ayrı bir « » denetimi yoktur (resmî yol teslim
+paketidir); eski taslaklardaki işaret kapıda görünür, kendiliğinden çevrilmez; canlı oturumda
+gözlenmedi.
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).

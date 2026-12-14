@@ -84,7 +84,11 @@ Ek kurallar:
   göz: `oa-kontrol/scripts/alinti_sadakat.py --taslak <taslak> --kok <dava kökü>`.
 - **Alıntıyı kod kurar:** alıntının metni elle yazılmaz; kaynak ve pasajın baş / son sözcükleri
   gösterilir, metni `oa-kontrol/scripts/alinti_kur.py` kaynaktan alır. Şapka ve noktalama
-  kaynaktaki gibi kalır (şapkasız yazım kuralı birebir alıntıyı kapsamaz).
+  kaynaktaki gibi kalır (şapkasız yazım kuralı birebir alıntıyı kapsamaz); tek istisna tırnaktır.
+- **Tırnak (avukat talimatı, 2026-12-08):** « » işaretleri dilekçede kullanılmaz. Alıntı
+  düz çift tırnakla (") verilir; alıntının içindeki tırnak tek tırnak (') olur — kaynakta « » ya
+  da kıvrık tırnak geçse bile. Kural alıntının içini de kapsar: işaret alıntının sözü değil
+  sarmalayıcısıdır; tek tırnağa çevirmek sözü değiştirmez.
 
 ## 4. Ekler ve teslim klasörü
 
@@ -205,6 +209,8 @@ değersizdir.
 
 - Şapkalı harf, çıplak künye, havada kalan alıntı, sayı tutarlılığı, netice-i talep:
   `dilekce_denetim.py` ([Ş], [F], [Y], [J], [P]).
+- Açılı tırnak « »: `dilekce_denetim.py` [Q] — uyarı değil BLOK (teslim paketi geçmez, avukat
+  istisnasıyla açılmaz).
 - Alıntı sadakati: `oa-kontrol/scripts/alinti_sadakat.py`; alıntının kaynaktan kurulması:
   `oa-kontrol/scripts/alinti_kur.py`.
 - Kronoloji çizelgesi ve ilişki cetveli: `oa-vakia/scripts/kronoloji_cizelge.py`.

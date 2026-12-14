@@ -23,8 +23,10 @@ güvenlik damgası (anayasa m.11: damgalı metin dayanak olamaz) ya da görünme
 alıntı ÜRETİLMEZ. `.json` dökümde iki çapa aynı metin alanında olmalıdır.
 
 İki kip:
-  --cikar      Çapalar arasındaki pasajı kaynaktaki karakterlerle stdout'a basar. Değişen tek
-               şey satır kırıklarının boşluğa inmesidir; şapka, noktalama ve yazım aynen kalır
+  --cikar      Çapalar arasındaki pasajı kaynaktaki karakterlerle stdout'a basar. Değişen iki
+               şey vardır: satır kırıkları boşluğa iner; alıntı düz çift tırnakla sarılır ve
+               pasajın içindeki çift tırnak türevleri tek tırnağa iner (avukat talimatı,
+               2026-12-08: « » dilekçede kullanılmaz). Şapka, noktalama ve yazım aynen kalır
                (dilekçedeki şapkasız yazım kuralı birebir alıntıyı kapsamaz). Dosya yazmaz.
   --yerlestir  Taslaktaki `{{ALINTI kaynak="…" bas="…" son="…"}}` işaretlerini alıntıya çevirir
                ve AYRI dosyaya yazar (taslağın üzerine asla). Tek işaret bile kurulamazsa çıktı
@@ -61,7 +63,8 @@ import re
 import sys
 
 ARAC = "alinti_kur"
-SURUM = 1   # --json şeması; alanların anlamı ya da biçimi değişirse artırılır
+SURUM = 2   # --json şeması; alanların anlamı ya da biçimi değişirse artırılır
+            # (2: `tirnakli` hep düz çift tırnakla sarılır, iç tırnak tek tırnaktır)
 VARSAYILAN_AZAMI_KELIME = 400
 TAMAM = "tamam"
 
@@ -78,9 +81,16 @@ _GORUNMEZ = "".join(chr(k) for k in (0xAD, 0x200B, 0x200C, 0x200D, 0x2060, 0xFEF
 # Çıktı bu `_oa` alt dizinlerine YAZILMAZ: kaynak dökümü, alım metni, defter ve harita korunur.
 _KORUNAN_OA = ("teyit", "metin", "defter", "gizlilik", "devir", "oturum", "arsiv-yerel")
 
-# Sarmalayıcı tırnak: pasajın İÇİNDE geçmeyen ilk çift seçilir — iç içe aynı tür tırnak
-# alıntıyı böler ve sadakat denetimi parçaları ayrı alıntı sanar.
-_SARMALAYICILAR = (('"', '"'), ("«", "»"), ("“", "”"))
+# Sarmalayıcı HEP düz çift tırnaktır; pasajın içindeki çift tırnak türevleri tek tırnağa iner.
+# NEDEN VAR (avukat talimatı, 2026-12-08): « ve » işaretleri dilekçede ASLA kullanılmaz. Eski
+# kural pasajın içinde geçmeyen ilk çifti seçiyor, içinde " geçen pasajı « » ile sarıyordu:
+# işareti dilekçeye bu motor sokuyordu. İç içe aynı tür tırnak alıntıyı böleceği için iç tırnak
+# tek tırnağa çevrilir; kaynaktaki « » ve kıvrık çift tırnak da aynı yere iner. Çevrilen küme
+# `alinti_sadakat.py`nin tek sınıfa indirdiği tırnak türevlerinin içindedir (iç alıntının "…"
+# yerine '…' ile aktarılması söz farkı değildir); çevrilmiş pasaj ayrıca öz denetimden geçer.
+# Tek tırnak türevlerine ve kesme işaretine (Yargıtay'ın) dokunulmaz.
+_SARMA = '"'
+_IC_TIRNAKLAR = '"“”„‟«»'
 
 _ILETI = {
     "bas-yok": "BAŞ ÇAPASI kaynakta bulunamadı",
@@ -91,7 +101,6 @@ _ILETI = {
     "sinir-asimi": "pasaj bir SINIRI aşıyor (başka kararın başlığı, sayfa ayracı, güvenlik damgası "
                    "ya da görünmez karakter içeriyor) — alıntı tek bir kararın kesintisiz sözü "
                    "olmalıdır; çapaları daraltın",
-    "tirnak-catismasi": "pasaj üç tırnak türünü de içeriyor — sarmalayıcı seçilemedi",
     "kaynak-degil": "bu yol kaynak sayılmaz",
     "okunamadi": "kaynak okunamadı",
     "oz-denetim": "kurulan pasaj kaynakta doğrulanamadı (iç tutarsızlık)",
@@ -254,16 +263,17 @@ def cikar(kok, kaynak, bas, son, sira=None, azami_kelime=VARSAYILAN_AZAMI_KELIME
                       aciklama="pasaj ÇOK UZUN (%d kelime; sınır %d) — yalnız davayla ilgili "
                                "pasaj alıntılanır; çapaları daraltın ya da --azami-kelime ile "
                                "sınırı bilinçli yükseltin" % (kelime, azami_kelime), **ortak)
-    # Kurulan pasaj, sadakat denetiminin aradığı biçimde kaynakta GEÇMEK zorundadır.
-    if AS._sinirda_ara(AS.normalize(metin), AS.normalize(duz)) == -1:
+    tirnak_ici = duz
+    for c in _IC_TIRNAKLAR:
+        if c in tirnak_ici:
+            tirnak_ici = tirnak_ici.replace(c, "'")
+    # Taslağa girecek pasaj, sadakat denetiminin aradığı biçimde kaynakta GEÇMEK zorundadır.
+    if AS._sinirda_ara(AS.normalize(metin), AS.normalize(tirnak_ici)) == -1:
         return _sonuc("oz-denetim",
                       aciklama="kurulan pasaj kaynakta sözcük sınırına oturmuyor (çapa bir sözcüğü "
                                "ortasından kesiyor ya da kaynakta satır sonunda bölünmüş sözcük var) "
                                "— alıntı üretilmedi", **ortak)
-    sarma = next((c for c in _SARMALAYICILAR if c[0] not in duz and c[1] not in duz), None)
-    if sarma is None:
-        return _sonuc("tirnak-catismasi", **ortak)
-    return _sonuc(TAMAM, metin=duz, tirnakli=sarma[0] + duz + sarma[1], kelime=kelime,
+    return _sonuc(TAMAM, metin=duz, tirnakli=_SARMA + tirnak_ici + _SARMA, kelime=kelime,
                   satir_bas=_satir_no(govde, b.start()) if tek else None,
                   satir_son=_satir_no(govde, b.start() + len(ham) - 1) if tek else None,
                   aciklama="", **{"not": AS.INGEST_NOTU if sinif == AS.SINIF_INGEST else None},
