@@ -210,7 +210,14 @@ def test_makbuzsuz_adim9_ile_denetle_teslim_engeli(izole_kok):
 # ── (4) TESLİM sonrası dosya değişti → sha uyumsuz → exit 1 ─────────────
 
 def test_teslim_sonrasi_taslak_degisince_sha_uyumsuz_denetle_engeller(izole_kok, udf_arglari):
-    taslak = izole_kok / "temiz.md"
+    # Taslak ürünün yerinde (`_oa/cikti`) durur. NEDEN: kökteki taslak, UDF adımı
+    # atlandığında (`--udf-yok`: CI ve OA_TEST_UDF_YAZICI=0) mühürlenmez ve bayat künye
+    # kapısı (2026-11-25) onu "künyede olmayan evrak" sayar; `--isle` sha kapısına hiç
+    # varmadan o kapıda reddedilir ve bu test, sınamak istediği kapıyı sınamadan
+    # kırmızıya döner (gerçek yazıcılı makinede mühür yazıldığı için görünmüyordu).
+    cikti_dizin = izole_kok / "_oa" / "cikti"
+    cikti_dizin.mkdir(parents=True, exist_ok=True)
+    taslak = cikti_dizin / "temiz.md"
     taslak.write_text(TAM_TEMIZ_TASLAK, encoding="utf-8")
     kod, cikti = _tp([str(taslak), "--tip", "genel", "--kok", str(izole_kok)] + udf_arglari)
     assert kod == 0, cikti
