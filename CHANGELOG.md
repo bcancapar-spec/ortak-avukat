@@ -431,6 +431,29 @@ bayraksız katı engel kalksın) — tasarım değişikliği, bu commit'te uygul
 bugünkü hâlini anlatır. Karar materyali:
 [docs/heyet/2026-12-14/KARAR.md](docs/heyet/2026-12-14/KARAR.md). Sürüm numarası değişmedi.
 
+Ek (2026-12-15 — RESMÎ YAZIŞMA BİÇİM PROFİLİ; avukat kararı; önce kırmızı): avukat bir temyize cevap
+dilekçesinin UDF'ini "resmî yazışma kurallarına göre, esası değiştirmeden" yeniden düzenlemek istedi.
+`md_udf_html.py` biçimleri sabit kodluydu (ilk satır girintisi 24 pt, paragraf sonrası 6 pt, başlık 13-14
+punto, imza sola dayalı) ve UDF yalnız bu dönüştürücüden geçerek üretilebildiği için istenen biçim kurulamıyordu.
+Avukat iki seçenekten "eklentiye seçmeli profil"i seçti. Taslakta `<!-- oa:bicim resmi-yazisma -->` işareti
+varsa profil açılır; işaretsiz taslağın çıktısı bayt bayt aynıdır. Ölçüt Resmî Yazışmalarda Uygulanacak Usul
+ve Esaslar Hakkında Yönetmelik (CB Yön. 2646; resmî metin mevzuat.gov.tr'den 2026-12-15'te okundu): m.7
+başlıklar da 12 punto; m.14 muhatap (`#`) ortalı; m.15/3 künye satırında (`**ETİKET** : değer`) iki nokta
+155 pt sekmesinde, değer 165 pt'de asılı girintiyle hizalı; m.16/4 paragrafa 1,25 cm (35,43 pt) içeriden
+başlanır, iki yana yaslı, paragraflar arasında boşluk yok (başlıkların üstünde 12 pt); m.16/9 tümü tırnak
+içindeki paragraf italik ve iki yandan 1,25 cm girintili; numaralı bent, numarasını metin olarak taşıyan
+girintili paragraf olur (m.16/4 son cümle); küçük harfle başlayan devam cümlesi girintisiz; m.17/1-2
+`<!-- oa:imza -->` işaretinin altındaki satırlar sağ yarıda (sol girinti 255 pt) ortalı, ilki metinden 36 pt
+sonra. Satır aralığını Yönetmelik düzenlemez; 1,5 korundu. Kenarlar (m.8) zaten `udf_yaz` kenar yamasındadır.
+Sayfa numarası (m.27) html2udf'te desteklenmediği için profil üretmez. Kilit:
+`tests/test_md_udf_html_resmi_profil.py` (11 test; 8'i önce kırmızı görüldü, 3'ü işaretsiz ve `--ham` kipte
+çıktının değişmediğini kilitler). Sahada: dava dosyasında UDF bu profille yeniden üretildi; content.xml'de
+gövde FirstLineIndent 35,43 / SpaceBelow 0, künye TabSet 155:165, imza LeftIndent 255 ölçüldü; resmî okuyucu
+OK. Metin, avukatın editörde kaydettiği sürümle sözcük sözcük karşılaştırıldı (fark yalnız bent numaraları,
+imza satır sırası ve kaynağa dönen bir alıntı harfi). Sınırlar: PDF önizleyicisi (`udf_html2pdf.py`) profili
+tanımaz (11 punto, 56/50 pt kenar; sekme yok) — sahadaki PDF yerel bir betikle üretildi; künye sekmesinin
+UYAP Doküman Editörü'nde görsel teyidi yapılmadı; etiket 155 pt'yi aşarsa sekme bir sonraki durağa kayar.
+
 Bilinçli değiştirilen kilitler (künyeyi diskle tutarsız kuran fikstürler yeni sözleşmeye uyduruldu):
 `tests/test_v0585_hook_dirilis.py`, `tests/test_v059_faz_a.py`, `tests/test_v0586_surum_kilidi.py`,
 `tests/test_pipeline_kayit.py` (Gate G), `tests/test_v0518_docx_metin_sadakati.py` (düz metin işareti).

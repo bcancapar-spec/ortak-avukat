@@ -55,6 +55,53 @@ JUST = "text-align:justify; text-indent:24pt; line-height:1.5; margin-top:0pt; m
 JUST_KUNYE = "text-align:justify; line-height:1.5; margin-top:0pt; margin-bottom:6pt"
 QUOTE = "text-align:justify; line-height:1.5; margin-left:36pt; margin-right:18pt; margin-top:6pt; margin-bottom:6pt"
 
+# 2026-12-15 — RESMÎ YAZIŞMA BİÇİM PROFİLİ (SEÇMELİ; avukat kararı 2026-12-15).
+# Yalnız taslakta `<!-- oa:bicim resmi-yazisma -->` işareti varsa açılır;
+# işaretsiz taslağın çıktısı bayt bayt eskisidir. Ölçüt: Resmî Yazışmalarda
+# Uygulanacak Usul ve Esaslar Hakkında Yönetmelik (CB Yön. 2646; resmî metin
+# mevzuat.gov.tr, 2026-12-15): m.7 TNR 12 punto · m.14 muhatap ortalı ·
+# m.15/3 yan başlık iki noktaları aynı hizada · m.16/4 paragrafa 1,25 cm
+# içeriden başlanır, iki yana yaslanır, paragraflar arasında satır boşluğu
+# bırakılmaz · m.16/9 alıntı tırnak ve/veya italik · m.17/1-2 imza metinden
+# 2-4 satır sonra, yazı alanının en sağında ortalı, önce ad soyad sonra unvan.
+# Satır aralığını Yönetmelik düzenlemez: aile standardı 1,5 korunur. Kenarlar
+# (m.8) udf_yaz'ın kenar yamasıyla zaten 1,5 cm'dir. İmza bloğu, `<!-- oa:imza -->`
+# işaretinin ALTINDAKİ boş satıra kadar olan satırlardır (her satır ayrı paragraf).
+_RY_PROFIL_RE = re.compile(r"<!--\s*oa:bicim\s+resmi-yazisma\s*-->")
+_RY_IMZA_RE = re.compile(r"<!--\s*oa:imza\s*-->")
+_RY_IMZA_SENTINEL = "OA-IMZA"
+_RY_ORTAK = "line-height:1.5; margin-top:0pt; margin-bottom:0pt"
+RY_JUST = "text-align:justify; text-indent:35.43pt; " + _RY_ORTAK          # 1,25 cm
+RY_DEVAM = "text-align:justify; text-indent:0pt; " + _RY_ORTAK             # küçük harfle süren cümle
+RY_BASLIK = ("text-align:justify; text-indent:35.43pt; line-height:1.5; "
+             "margin-top:12pt; margin-bottom:0pt")
+RY_MUHATAP = "text-align:center; line-height:1.5; margin-top:0pt; margin-bottom:18pt"
+RY_KUNYE = ("text-align:justify; margin-left:165pt; text-indent:-165pt; "
+            "tab-stops:155pt 165pt; " + _RY_ORTAK)
+RY_ALINTI = ("text-align:justify; margin-left:35.43pt; margin-right:35.43pt; "
+             + _RY_ORTAK)
+RY_IMZA = "text-align:center; margin-left:255pt; " + _RY_ORTAK
+RY_IMZA_ILK = "text-align:center; margin-left:255pt; line-height:1.5; margin-top:36pt; margin-bottom:0pt"
+_RY_KUNYE_MD = re.compile(r"^\*\*([^*]+?)\*\*\s*:\s*(.*)$", re.S)
+_RY_KALIN_MD = re.compile(r"^\*\*([^*]+)\*\*$")
+_RY_ALINTI_MD = re.compile(r'^["“][^"“”]*["”][.,;:]?$')
+
+
+def _ry_paragraf(s):
+    """Profil açıkken düz paragrafın (tek blok, satırları U+2028 ile birleşik)
+    HTML'i. Biçim seçer; metne DOKUNMAZ (yalnız künye ' : ' ayracı sekmeye döner)."""
+    m = _RY_KUNYE_MD.match(s)
+    if m and _SATIR_AYRACI not in s:
+        return '<p style="%s"><strong>%s</strong><tab/>:<tab/>%s</p>' % (
+            RY_KUNYE, satir_ici(m.group(1).strip()), satir_ici(m.group(2)))
+    if _RY_KALIN_MD.match(s):
+        return '<p style="%s">%s</p>' % (RY_BASLIK, satir_ici(s))
+    if _RY_ALINTI_MD.match(s):
+        return '<p style="%s"><em>%s</em></p>' % (RY_ALINTI, satir_ici(s))
+    stil = RY_DEVAM if s[:1].islower() else RY_JUST
+    return '<p style="%s">%s</p>' % (
+        stil, satir_ici(s).replace(_SATIR_AYRACI, "<br/>"))
+
 # v0.5.16.2 — İÇ İZ AYIKLAMA (B-18/B-19 saha bulgusu: teslim evrakına araç izi
 # sızması). _oa/cikti ürünleri KAYNAK-BLOĞU (<!-- kaynaklar: ... -->, v0.5.8
 # konvansiyonu) ve kaynakça işaretleri (kunye_ortak KAYNAKCA_BLOK_BAS/SON) taşır;
@@ -224,6 +271,12 @@ def donustur(md, ham=False):
     v0.5.16.2: İç iz (HTML yorumları, makine kaynakça bloğu) EN BAŞTA
     ayıklanır — --ham yolu da bu ayıklamadan geçer.
     """
+    # Resmî yazışma profili (seçmeli): işaret iç iz ayıklamasından ÖNCE okunur;
+    # imza işareti ayıklamadan sağ çıkacak bir nöbetçiye dönüşür. Profil
+    # kapalıyken iki işaret de sıradan yorum gibi ayıklanır (çıktı değişmez).
+    profil = (not ham) and bool(_RY_PROFIL_RE.search(md))
+    if profil:
+        md = _RY_IMZA_RE.sub(_RY_IMZA_SENTINEL, md)
     md = yorumlari_ayikla(md)
     if ham:
         return _ham_donustur(md)
@@ -238,6 +291,20 @@ def donustur(md, ham=False):
 
         if not s or s in ("---", "***", "___"):
             i += 1
+            continue
+
+        # Resmî yazışma profili — imza bloğu (m.17/1-2): işaretin altındaki
+        # satırlar boş satıra kadar; her satır sağ yarıda ortalı ayrı paragraf.
+        if profil and _RY_IMZA_SENTINEL in s:
+            kalan = s.replace(_RY_IMZA_SENTINEL, "").strip()
+            imza = [kalan] if kalan else []
+            i += 1
+            while i < n and lines[i].strip():
+                imza.append(lines[i].strip())
+                i += 1
+            for k, satir in enumerate(imza):
+                out.append('<p style="%s">%s</p>' % (
+                    RY_IMZA_ILK if k == 0 else RY_IMZA, satir_ici(satir)))
             continue
 
         # Tablo
@@ -270,6 +337,12 @@ def donustur(md, ham=False):
         if m:
             lvl = len(m.group(1))
             txt = satir_ici(m.group(2))
+            if profil:
+                # m.7: başlık da 12 punto; m.14: muhatap (# düzeyi) ortalı.
+                out.append('<p style="%s"><strong>%s</strong></p>'
+                           % (RY_MUHATAP if lvl == 1 else RY_BASLIK, txt))
+                i += 1
+                continue
             # v0.5.8.4 — başlıklar da 1,5 satır aralığı standardına dahil
             # (gövdeyle aynı; uzun başlıklar iki satıra kırıldığında sıkışmasın).
             if lvl == 1:
@@ -299,7 +372,10 @@ def donustur(md, ham=False):
             if para:
                 chunks.append(" ".join(para))
             for c in chunks:
-                out.append('<p style="%s">%s</p>' % (QUOTE, satir_ici(c)))
+                if profil:
+                    out.append('<p style="%s"><em>%s</em></p>' % (RY_ALINTI, satir_ici(c)))
+                else:
+                    out.append('<p style="%s">%s</p>' % (QUOTE, satir_ici(c)))
             continue
 
         # Numaralı liste
@@ -326,6 +402,13 @@ def donustur(md, ham=False):
                     break
                 else:
                     break
+            if profil:
+                # m.16/4: paragraflar rakamla sıralanabilir — bent, kaynak
+                # numarasını METİN olarak taşıyan girintili paragraf olur.
+                for k, it in enumerate(items):
+                    out.append('<p style="%s">%d. %s</p>'
+                               % (RY_JUST, bas_no + k, satir_ici(it)))
+                continue
             out.append("<ol>" if bas_no == 1 else '<ol start="%d">' % bas_no)
             for it in items:
                 # v0.5.8.4 CANLI ÖLÇÜM (372): `<li><p style=...>` deseni
@@ -342,6 +425,10 @@ def donustur(md, ham=False):
             items = []
             while i < n and re.match(r"^[-*+]\s+", lines[i].strip()):
                 items.append(re.sub(r"^[-*+]\s+", "", lines[i].strip())); i += 1
+            if profil:
+                for it in items:
+                    out.append('<p style="%s">- %s</p>' % (RY_JUST, satir_ici(it)))
+                continue
             out.append("<ul>")
             for it in items:
                 # bkz. <ol> notu — hayalet boş paragraf önlemi burada da geçerli.
@@ -356,13 +443,17 @@ def donustur(md, ham=False):
         while i < n:
             nxt = lines[i].strip()
             if (not nxt or nxt.startswith(("#", ">", "|", "---"))
-                    or re.match(r"^\d+\.\s", nxt) or re.match(r"^[-*+]\s", nxt)):
+                    or re.match(r"^\d+\.\s", nxt) or re.match(r"^[-*+]\s", nxt)
+                    or (profil and _RY_IMZA_SENTINEL in nxt)):
                 break
             buf.append(nxt); i += 1
         # v0.5.16.3 — SATIR SONU ANLAMLIDIR: dilekçede yazarın koyduğu satır sonu
         # (künye bloğu, imza bloğu, adres ve taraf satırları) korunur. Markdown'ın
         # "tek satır sonu = aynı satır" kuralı hukuk metninde başlık bloğunu tek
         # paragrafa eziyordu (saha bulgusu: "MAHKEME: ... DOSYA NO: ..." yan yana).
+        if profil and not any("\t" in x for x in buf):
+            out.append(_ry_paragraf(_SATIR_AYRACI.join(buf)))
+            continue
         stil = JUST_KUNYE if any("\t" in x for x in buf) else JUST
         # v0.5.17.1 (inceleme B): satırlar U+2028 ile birleşip TEK seferde işlenir ki
         # satıra yayılan vurgu (`**…\n…**`) da <strong> olsun; ayraç sonra <br/> olur.
