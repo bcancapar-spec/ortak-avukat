@@ -88,11 +88,14 @@ def _sentetik_repo(skill_iddia=None, ekstra_hook_mod=None):
 # ── KAPI-A: MANİFEST SAYI ───────────────────────────────────────────────────
 
 def test_kapi_a_yanlis_sayi_iddiasi_hata():
-    """Vitrin '22 skill' derken gerçekte 20 parça varsa → HATA + exit 1."""
-    kok = _sentetik_repo(skill_iddia="22 skill")
+    """Vitrindeki sayı gerçek parça sayısından farklıysa → HATA + exit 1.
+
+    Sayı sabit yazılmaz: "22" yazılıydı, aile 22 parçaya ulaşınca (2026-12-25) yanlış iddia doğruya döndü."""
+    yanlis = "%d skill" % (_gercek_parca_sayisi() + 1)
+    kok = _sentetik_repo(skill_iddia=yanlis)
     kod, cikti = _cli(kok)
     assert kod == 1, f"yanlış sayı iddiası exit 1 üretmeliydi; çıktı:\n{cikti}"
-    assert "22 skill" in cikti and "manifest" in cikti.lower()
+    assert yanlis in cikti and "manifest" in cikti.lower()
 
 
 def test_kapi_a_dogru_sayi_temiz():

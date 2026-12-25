@@ -45,6 +45,29 @@ Tarihli karneler, ölçümler ve dürüst kayıp listeleri: [docs/arsiv/](docs/a
 
 ---
 
+## Sürümsüz — EL YAZISI OKUMA PARÇASI `oa-el-yazisi` (2026-12-25, dal `cirak/8-oa-el-yazisi`)
+
+**Avukat kararı (2026-12-25):** el yazısı okuma yeteneği Ortak Avukat'a skill olarak yüklensin. Aile 22 skill oldu
+(çekirdek + 21 `oa-*`); dava hattının işlettiği parça sayısı 19 kaldı. Sürüm numarası değişmedi (0.6.0).
+
+- **Neden:** `oa-ingest`'in Tesseract yolu basılı yazı içindir; el yazılı tutanak, şerh ve senet boş ya da çöp dönüp
+  "GÖRSEL İNCELEME" sınıfında kalıyordu.
+- **Ne:** `scripts/el_yazisi.py` (`kur` / `oku` / `durum`) sayfayı yerel bir görme-dil modeline (MoganOCR-TR-1.5,
+  Apache-2.0; motor llama.cpp, MIT) okutur. İkisi de pakette taşınmaz; `kur` indirme
+  komutunu yazar, ineni sabit SHA-256 ile doğrular.
+- **Dürüstlük kapıları:** model okuyamadığı yeri akıcı biçimde uydurabildiği için her sayfa iki kez okunur, ayrılan yer
+  `[?bu veya şu?]` ile görünür; tekrar döngüsü, yarım sayfa, boş cevap ve birbirini tutmayan iki okuma "okundu"
+  sayılmaz; her çıktı TASLAK damgalıdır.
+- **Ölçüm (2026-12-25):** 12 gerçek el yazısı sayfasında yanlış kelime %12,9 (aynı sayfalarda Tesseract %87,1). Yanlışların %43'ü
+  işaretlendi; işaretsiz kelimelerin %6,5'i de yanlıştı, bu yüzden asıl görüntüden teyit kuralı değişmez. Yöntem ve sınırlar:
+  `skills/oa-el-yazisi/references/olcum.md`.
+- **Gizlilik:** betik ağ kitaplığı taşımaz (anayasa m.0 nöbetçisi); motor ayrı süreçte, ağ kapalı kipte koşar, sunucu açılmaz.
+- **Dokunulmayan:** `oa-ingest` kodu ve performans değişmezleri. Kendi metnini taşıyan PDF sayfası modele gönderilmez.
+- **Kilit:** `tests/test_oa_el_yazisi.py` (ağsız; model yerine taklit motor). `test_v059_manifest_kapilari.py`'de "yanlış sayı" örneği
+  sabit 22 yazıyordu; aile 22 parça olunca doğruya döndüğü için gerçek sayıdan türetildi.
+- **Vitrin:** README'nin başına gündelik dille yazılmış kurgu bir kullanım örneği kondu (avukat isteği 2026-12-25); kilidi
+  `tests/test_eklenti_vitrini.py`.
+
 ## Sürümsüz — SINAMA KURGUSU: GÖRSEL ÖRTÜ SENARYOSU KİTAPLIK SÜRÜMÜNDEN BAĞIMSIZ (2026-12-05, dal `cirak/6-pymupdf22-gorsel-ortu`)
 
 **Sürüm numarası değişmedi (0.6.0). Üretim kodu değişmedi; yalnız sınama kurgusu.**

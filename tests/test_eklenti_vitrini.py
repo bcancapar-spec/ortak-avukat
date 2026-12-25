@@ -15,7 +15,7 @@ kilitlidir. B-35 dersi: vitrindeki her sayı ÖLÇÜMDÜR, beyan değil. Bu dosy
     (sıfır "—" yazılır; motor tanımı `test_b37` ile aynıdır: scripts/ altındaki her .py),
   - kök katalogdaki her h4 başlığı: " · N script" son eki varsa N aynı sayımla birebir;
     son ek yoksa parça scriptsiz demektir, disk sayımı 0 olmalı,
-  - yirmi bir parçanın her biri tabloda ve kök katalogda tam bir kez, bağlantı klasörü parça
+  - yirmi iki parçanın her biri tabloda ve kök katalogda tam bir kez, bağlantı klasörü parça
     adıyla aynı,
   - katmanlı düzen: "Bir bakışta" ve özet tablo kurulumdan ve tam katalogdan ÖNCE; tam
     katalog katlanır blokta (üst kısım tek ekranda taranır),
@@ -149,7 +149,7 @@ def test_tablo_ayristiricisi_sentetik_ornekte_calisir():
 
 def test_parca_tablosu_script_sayilari_olcumle_ayni():
     disk = diskteki_sayilar()
-    assert len(disk) == 21, "aile 21 parçadır: %s" % sorted(disk)
+    assert len(disk) == 22, "aile 22 parçadır: %s" % sorted(disk)
     # İki vitrin yüzeyi aynı ölçüme bağlıdır — biri düzelip öteki bayat kalırsa vitrinler
     # birbirini yalanlar. Eklenti tablosunda "—" = 0; kök başlıkta son ek yoksa None (= 0).
     yuzeyler = (
@@ -192,3 +192,21 @@ def test_v060_yetenek_belgesine_ve_denetim_notuna_baglanti_var():
     for hedef in ("docs/SURUM-0.6.0-YETENEKLER.md", "docs/DENETIM-2026-10-15.md"):
         assert hedef in metin, "eklenti vitrini %s belgesine bağlanmıyor" % hedef
         assert (REPO / hedef).is_file(), hedef
+
+
+def test_kok_vitrinde_dogal_kullanim_ornegi_ustte_kurgu_ve_teknik_terimsiz():
+    """2026-12-25 avukat isteği: vitrin, sistemin nasıl kullanıldığını gündelik dille bir örnekle göstersin.
+
+    NEDEN VAR: avukat anahtar kelime değil OLAY anlatır. Köşeli parantezli şablon zamanla örneğin yerini
+    alırsa ya da örneğe parça adı / komut sızarsa, okuyan "bunu ben yazamam" der. Örnek girişte durur,
+    kurgu olduğu yazar, gerçek dosya numarası taşımaz."""
+    metin = _oku(KOK_README)
+    bas = metin.index("## Nasıl kullanılır — olayı anlatın")
+    assert bas < metin.index("## Kim için, ne okumalı") < metin.index("## Kurulum — kolay yol")
+    bolum = metin[bas:metin.index("\n---\n", bas)]
+    istem = bolum.split("```text\n", 1)[1].split("```", 1)[0]
+    assert "kurgudur" in bolum and "#kurulum--kolay-yol" in bolum
+    assert 300 < len(istem) < 900 and "[" not in istem, "örnek doldurulacak şablon değil, yazılmış bir mesajdır"
+    for terim in ("oa-", "skill", "script", "pipeline", "python", "MCP"):
+        assert terim.lower() not in istem.lower(), "örnek istemde teknik terim: %r" % terim
+    assert not re.search(r"\b\d{4}/\d+\b", bolum), "örnekte esas/karar numarasına benzeyen sayı olmamalı"
