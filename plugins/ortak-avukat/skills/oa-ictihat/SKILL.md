@@ -115,8 +115,23 @@ araştırma disiplini iki yerde yaşayamaz (ikiz-liste yasağı) — rehberi oku
 ## Sunucu çağrı sırası (varsayılan — kolay akış)
 Norm önce, içtihat sonra:
 1. **Mevzuat** taraması (Mevzuat MCP / `mevzuat_ara`) — norm katmanı.
-2. **İçtihat:** resmî içtihat portalını çağır — kavramsal keşif için `semantik_ictihat_ara` (bağlamda varsa) ya da `WebSearch` (resmî alan adlarıyla sınırlı). Keşif teyit değildir: künye, tam metni `ictihat_getir` ya da `WebFetch` ile resmî adresten çekilmeden damgalanamaz. Semantik korpus güncel değilse **canlı `ictihat_ara`** ya da portalın kendi aramasıyla teyit et.
+2. **İçtihat:** yerel karar arşivi kuruluysa keşif oradan başlar (aşağıdaki bölüm); değilse resmî içtihat portalını çağır — kavramsal keşif için `semantik_ictihat_ara` (bağlamda varsa) ya da `WebSearch` (resmî alan adlarıyla sınırlı). Keşif teyit değildir: künye, tam metni `ictihat_getir` ya da `WebFetch` ile resmî adresten çekilmeden damgalanamaz. Semantik korpus güncel değilse **canlı `ictihat_ara`** ya da portalın kendi aramasıyla teyit et.
 - **Semantik ne zaman:** kelime tutmayan, kavramsal/anlam bazlı emsal ararken kullan. **Güncel karar veya tam künye** gerekiyorsa canlı `ictihat_ara` kullan — semantik korpus ~1 yıl eski (son ~12 ayın kararı yok).
+
+## Yerel karar arşivi — varsa keşif buradan başlar (2026-12-25 avukat kararı)
+Avukatın bilgisayarında yerel karar arşivi (hukuk-mcp — aynı yazarın açık kaynak programı, https://github.com/bcancapar-spec/cancapar) kuruluysa emsal keşfi **olay anlatımıyla** oradan yapılır. Köprü `scripts/yerel_arsiv.py`'dir. Arşiv kurulu değilse (çıkış 3) resmî portal + web aracı yolu aynen sürer. Eklenti yine hiçbir MCP sunucusu ilan etmez: arşiv, avukatın kendi kurduğu ayrı bir programdır.
+
+1. **Ara:** `python oa-ictihat/scripts/yerel_arsiv.py ara --olay "<olay>" --terimler "<hukuki terimler>"`
+   Olayı dosyadan kur: ne oldu, taraflar hangi sıfatta, uyuşmazlık nerede, ne isteniyor. Anahtar kelime dizme; anlat. Her hukuki sorunu ayrı ara. Eski tarihli emsal istemiyorsan `--en-eski-yil`, belli daire için `--daire`. Kişi adı, numara, adres yazılmaz: betik iki alanı da göndermeden ÖNCE Layer 0 taramasından geçirir, bulursa durur. Olay bilgisayarda kalır; terimlerle resmî sitede de aranır (arşivden yeni kararlar için; istenmiyorsa `--yalniz-yerel`).
+2. **Ele:** liste **ADAY**dır, teyit değildir. Aynı hukuki sorunu taşımayanı at; benzer kelime benzer olay demek değildir. Liste boşsa "emsal yok" DENMEZ: olayı başka sözlerle anlat, sonra portalda ara.
+3. **Getir:** `python oa-ictihat/scripts/yerel_arsiv.py getir <kimlik> --kok <DAVA KÖKÜ> [--alinti "<dilekçeye girecek cümle>"]`
+   Resmî metni sayfa sayfa alır ve `_oa/teyit/ham/` altına kelimesi kelimesine yazar. Metin modelin elinden geçmez, kısalmaz; uzunluk, belge özeti ya da resmî adres tutmazsa dosya hiç yazılmaz. `--alinti` cümlenin kararda aynen geçip geçmediğini sınar (çıkış 1 = geçmiyor).
+4. **Teyit et:** yazılan dosyayı baştan sona OKU; betiğin bastığı hazır `oa_hafiza.py teyit … --dokum-icerik "@<dosya>"` komutunu damga, `--ilgili-kisim` ve `--bag` ile tamamla. Bu kayıt yoksa künye dilekçeye giremez — `getir` tek başına teyit değildir, damgayı betik vermez.
+
+- **Doğrudan araçlar:** bağlamda arşivin kendi araçları (`ictihat_onbellekte_ara` — `olay=` anlatım, `sorgu=` terimler) varsa aynı disiplin geçerlidir: ARAMA sınıfıdır, damga çıkmaz. Doğrudan çağrıda betiğin Layer 0 taraması koşmaz; varsayılan yol bu yüzden betiktir.
+- **Süre:** ilk çağrı programı ve modelleri belleğe alır, bir dakikayı aşabilir; komuta en az 5 dakika süre tanı.
+- **Emek:** arama cevabının sonunda arşivin `yapimci` satırı avukata bir kez gösterilir; dilekçe metnine yazılmaz.
+- **Kurulu mu?** `python oa-ictihat/scripts/yerel_arsiv.py durum`
 
 ## Yerleşik kalıplar
 - **Bedesten:** `birimAdi` + `court_types` + tırnaklı `phrase`; çoğu iş `ictihat_ara` ile. HGK için `birimAdi="HGK"`. Tarih bandı (`kararTarihiStart/End`) ile içtihat değişikliğini izole et. Künyeyi alıp gerekçeyi `ictihat_getir` ile çek — snippet yetmez.
@@ -149,7 +164,7 @@ Bu dosyadaki araç adları kurulumdan kuruluma DEĞİŞEBİLİR (ör. aynı işl
 
 `oa_hafiza.py teyit` **iki araç sınıfı** ayırır (P0-2, v0.5.5) — hangi komutu yazacağın `--arac` değerine göre değişir:
 
-- **ARAMA sınıfı** (`ictihat_ara`/`semantik_ictihat_ara`/`aym_ictihat_ara`/`aihm_ictihat_ara` — tam metin DÖNMEZ, yalnız aday künye/snippet): `--damga` YASAKTIR (metinsiz damga vurulamaz). Tek-komut:
+- **ARAMA sınıfı** (`ictihat_ara`/`semantik_ictihat_ara`/`aym_ictihat_ara`/`aihm_ictihat_ara`/`ictihat_onbellekte_ara` — tam metin DÖNMEZ, yalnız aday künye/snippet): `--damga` YASAKTIR (metinsiz damga vurulamaz). Tek-komut:
   `python oa-pipeline/scripts/oa_hafiza.py teyit --arac ictihat_ara --sorgu "<sorgu>" --sonuc "<aday künyeler/özet>" [--dokum-icerik "<ham snippet>"]`
   — `--dokum-icerik` verilirse script kendi döküm dosyasını `_oa/teyit/dokum/`'a YAZAR (ayrıca dosyayı elle oluşturup `--dokum <yol>` ile bağlaman GEREKMEZ).
 - **GETİR sınıfı** (`ictihat_getir`/`kurum_karari_getir`/`WebFetch` — tam metin DÖNER; `--kaynak-url <resmî portal adresi>` ZORUNLU — adres beyaz liste dışıysa teyit yoktur ve oa-kontrol [G7] teslim engeli verir; `WebFetch` mevzuat/Resmî Gazete adresinde mevzuat sınıfı sayılır ve damga istemez, içtihat adresinde `tam-metin` sınıfı en az 2.000 karakter döküm ister — heyet 2026-10-17 K-18/K-20): `--damga LEHE|ALEYHE|ALEYHE-AYIRT|NOTR` ZORUNLUDUR (damgasız içtihat kütüğe, kütüksüz künye çıktıya GİREMEZ) — bu, İçtihat Muhakeme Zinciri'nin (MODÜL 2) tek-komut ritüelidir, MUHAKEME adımını (`oa-kiyas`/`oa-kontrol`) de aynı çağrıda tetikler:

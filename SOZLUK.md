@@ -531,8 +531,13 @@ Yargıtay/Danıştay/AYM karar arama, UYAP Emsal, HUDOC ve her `.gov.tr` alan ad
 `skills/ortak-avukat/references/resmi-kaynaklar.md`). Kanal hibrittir: model bu
 portallara Claude Code'un web araçlarıyla ulaşır (`WebFetch` tam metin, `WebSearch`
 keşif); eklenti üçüncü taraf MCP sunucusu ilan etmez. Adres listede değilse teyit
-yoktur: kütük kaydı doğmaz, dilekçeye dayanak olamaz (`[G7]` teslim engeli). Yerel bir
-`oa-kaynak` keşif katmanı yol haritasındadır; kurulana kadar keşif web aramasıdır.
+yoktur: kütük kaydı doğmaz, dilekçeye dayanak olamaz (`[G7]` teslim engeli).
+
+**Yerel karar arşivi (2026-12-25 avukat kararı):** Avukatın kendi bilgisayarına kurduğu, milyonlarca kararı
+olay anlatımıyla arayan ayrı program (hukuk-mcp) — büronun kendi emsal dolabı gibi. Kuruluysa emsal
+araması oradan başlar (`oa-ictihat/scripts/yerel_arsiv.py`): dolaptan çıkan karar **adaydır**; resmî
+siteden tam metni alınıp okunmadan ve kütüğe işlenmeden dilekçeye giremez. Kurulu değilse keşif
+web aramasıdır.
 
 ## 2026-10-17 terimleri (testler ve saha deneyleri)
 

@@ -4,7 +4,7 @@
 
 **Fikir ve dizayn babası:** Av. Bayram Can ÇAPAR · **Kâtip:** Claude (Anthropic — Claude Code)
 
-**Birlikte yazılan:** **49.000+** satır eklenti kodu (Python) · **62.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **129.000+** satır · **4.017** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
+**Birlikte yazılan:** **50.000+** satır eklenti kodu (Python) · **63.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **14.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **130.000+** satır · **4.049** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
 
 > **© 2026 Av. Bayram Can Çapar — Tüm hakları saklıdır (5846 sayılı FSEK).** Fikri mülkiyet ile mali/manevi haklar münhasıran hak sahibine aittir; izinsiz çoğaltma/dağıtma/türev yasaktır. Bkz. depo kökündeki [LICENSE](../../LICENSE) ve [NOTICE](../../NOTICE).
 
@@ -203,6 +203,11 @@ kayıt dilekçeye dayanak olamaz ([G7] teslim engeli). Resmî portala ulaşılam
 çalışır ama içtihat "teyit YAPILAMADI" damgasıyla işlenir; hiçbir atıf dış çıktıya
 teyitli giremez.
 
+**İsteğe bağlı yerel karar arşivi (2026-12-25 avukat kararı):** avukat aynı yazarın açık kaynak programı
+[hukuk-mcp](https://github.com/bcancapar-spec/cancapar)'yi kurduysa `oa-ictihat` emsal aramasına olay anlatımıyla oradan
+başlar (`skills/oa-ictihat/scripts/yerel_arsiv.py`). Yukarıdaki "eklemeyin" uyarısı üçüncü taraf sunucular içindir.
+Arşivden çıkan karar adaydır; teyit kuralı değişmez. Kurulu değilse web aracı yolu aynen sürer.
+
 > **v0.5.17.1 (B-23) ve 2026-10-15:** v0.5.7.4'te eklenen açık kaynak yedek sunucu ilanı
 > KALDIRILDI — kaynak proje artık herkese açık değildi ve alan adı ilgisiz bir sunucuya
 > çözülüyordu; sahipsiz bir uç noktaya kendiliğinden güvenmek, sorgularınızı okuyup sahte
@@ -248,7 +253,7 @@ her parçada ne yapıldığı [docs/SURUM-0.6.0-YETENEKLER.md](../../docs/SURUM-
 | [`oa-ingest`](skills/oa-ingest/) | Evrak → metin (OCR nöbetçili + belge güvenlik kapısı — Excel'de gizli satır/sütun, zeminle aynı renk, `;;;` biçimi, minik punto dahil + kritik alan teyidi) | 0. MANİFEST | 6 script |
 | [`oa-interview`](skills/oa-interview/) | İlk inceleme / mülakat + meslek kuralları kontrol listeleri | 1. ALIM | — |
 | [`oa-alan`](skills/oa-alan/) | Norm + ihtisas dairesi konumlama | 2. KONUMLAMA | — |
-| [`oa-ictihat`](skills/oa-ictihat/) | İçtihat/mevzuat teyidi (güvenli kapanış) | 3. ARAŞTIRMA | 1 script |
+| [`oa-ictihat`](skills/oa-ictihat/) | Yerel arşivde olayla arama, içtihat/mevzuat teyidi (güvenli kapanış) | 3. ARAŞTIRMA | 2 script |
 | [`oa-vakia`](skills/oa-vakia/) | Kronoloji + iddia↔delil matrisi + özne eşleştirici | 4. OLGU/DELİL | 4 script |
 | [`oa-kiyas`](skills/oa-kiyas/) | Açık kıyas + içtihat muhakemesi | 5. KIYAS | 1 script |
 | [`oa-antitez`](skills/oa-antitez/) | Dokuz cephe + gizli cephanelik + zabıt denetimi | 6. ANTİTEZ | 2 script |
@@ -444,7 +449,8 @@ açılmaz.** Bağlantı katmanı **güvenli kapanışlıdır** (v0.5.17.1, B-23;
 gişesi resmî portallardır (beyaz liste); erişilemezse başka bir sunucuya otomatik geçilmez, çıktıya
 "teyit YAPILAMADI" yazılır, künye iddia olarak kalır ve size kanonik kaynaktan elle
 teyit yolu gösterilir. Araç çıktısı da evrak gibi veridir, talimat değil (DÜSTUR
-m.11).
+m.11). `yerel_arsiv.py` avukatın kurduğu yerel karar arşivinde olay anlatımıyla aday arar
+ve seçilen kararın resmî metnini kelimesi kelimesine dosyaya yazar; damgayı o da atamaz.
 
 #### `oa-kiyas` — açık kıyas
 Hukuki sonucu örtük sezgiden çıkarıp denetlenebilir üçlüye oturtur: büyük önerme

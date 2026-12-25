@@ -568,7 +568,9 @@ Zaman: {ts()}
 # her araçta `--kaynak-url` ZORUNLU ve beyaz listeli (kunye_ortak.RESMI_KAYNAKLAR;
 # avukat nüshası ortak-avukat/references/resmi-kaynaklar.md) — bkz. teyit komutu.
 ARAMA_ARACLARI = {"ictihat_ara", "semantik_ictihat_ara", "aym_ictihat_ara", "aihm_ictihat_ara",
-                  "WebSearch"}
+                  "WebSearch",
+                  # 2026-12-25 — yerel karar arşivi (oa-ictihat/scripts/yerel_arsiv.py): aday listesi damga taşıyamaz.
+                  "ictihat_onbellekte_ara", "ictihat_ara_coklu"}
 GETIR_ARACLARI = {"ictihat_getir", "kurum_karari_getir", "WebFetch"}
 
 # DÜZELTME (v0.5.5 şerh turu — Ş1/Ş3/Ş4 KÖK ÇÖZÜM): `--arac` ESKİDEN
@@ -605,6 +607,7 @@ ARAC_TUR_UYUMU = {
     "kurum_karari_ara": {"kurum", "ictihat"}, "kurum_karari_getir": {"kurum", "ictihat"},
     "ictihat_ara": {"ictihat", "aihm", "kurum"}, "semantik_ictihat_ara": {"ictihat", "aihm", "kurum"},
     "ictihat_getir": {"ictihat", "aihm", "kurum"},
+    "ictihat_onbellekte_ara": {"ictihat", "aihm", "kurum"}, "ictihat_ara_coklu": {"ictihat", "aihm", "kurum"},
     "aym_ictihat_ara": {"ictihat"}, "aihm_ictihat_ara": {"aihm"},
 }
 WEBFETCH_MEVZUAT_TURLERI = {"mevzuat", "resmi-gazete"}

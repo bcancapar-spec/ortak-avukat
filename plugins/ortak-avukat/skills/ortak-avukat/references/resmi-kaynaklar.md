@@ -38,8 +38,12 @@ sayı yalnız TCKN sağlaması geçiyorsa TCKN'dir, karar kimlikleri engellenmez
 `ictihat_muhakeme_denetim.py` [G7] dayanak kaydının adresini aynı taramadan geçirir. Bilinçli geçiş (`--sorgu-onayli`
 iki yüzey, `--kaynak-url-onayli` yalnız adres) kütüğe ve muhakeme kaydına `[LAYER0-ONAYLI GEÇİŞ: <desen>; yüzey:
 sorgu|adres]` izi düşer; [G7] izli kaydı dayanak yaparken görünür UYARI basar (heyet 2026-10-17 K-17, K-27, K-29). Dürüst sınır: `WebFetch` resmî portaldan sayfanın İŞLENMİŞ metnini döndürür (sayfa düzeni, kesilmiş uzun metin, portalın bot sınırı); kelimesi kelimesine tam metin payı araca ve portala bağlıdır — döküm sınıfı (`--dokum-sinifi tam-metin`) avukatın beyanıdır, kapı bunu ölçmez; canlı akış sahada henüz sınanmadı (heyet 2026-10-17 ESAS E-1).
-Yerel, açık kodlu bir `oa-kaynak` MCP sunucusu (bu portalları saran keşif katmanı)
-yol haritasındadır; kurulana kadar keşif, resmî alan adlarıyla sınırlı web aramasıdır.
+**Yerel karar arşivi (isteğe bağlı; 2026-12-25 avukat kararı).** Yol haritasındaki `oa-kaynak` keşif katmanının
+yerini avukatın açık kaynak programı hukuk-mcp aldı (https://github.com/bcancapar-spec/cancapar). Kuruluysa keşif
+`oa-ictihat/scripts/yerel_arsiv.py ara` ile olay anlatımından başlar; `getir` kararın tam metnini Bedesten'den
+(`mevzuat.adalet.gov.tr`) kelimesi kelimesine dosyaya yazar, yani `WebFetch`'in işlenmiş metin sınırı bu yolda yoktur.
+Arşiv listesi teyit kaynağı DEĞİLDİR: kanıt yine bu beyaz listedeki adres + diske inmiş tam metin + `teyit` kaydıdır.
+Kurulu değilse keşif, resmî alan adlarıyla sınırlı web aramasıdır. Eklenti sunucu ilan etmez.
 
 ## Liste
 

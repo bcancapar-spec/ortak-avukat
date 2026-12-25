@@ -322,7 +322,8 @@ def _teyit_kanali_adimi():
                  "(WebFetch tam metin / WebSearch keşif; beyaz liste "
                  "skills/ortak-avukat/references/resmi-kaynaklar.md); eklenti MCP sunucusu ilan "
                  "etmez; motor kurmaz, yetkilendirmez, ağdan yoklamaz. Resmî portala ulaşılamazsa "
-                 "sistem çalışır, içtihat 'teyit YAPILAMADI' damgasıyla işlenir",
+                 "sistem çalışır, içtihat 'teyit YAPILAMADI' damgasıyla işlenir. İsteğe bağlı yerel karar "
+                 "arşivi ayrı bir programdır (kurulu mu: oa-ictihat/scripts/yerel_arsiv.py durum)",
                  "kurulacak bir şey yok — /mcp listesinde eklentiye ait girdi beklenmez")
 
 
