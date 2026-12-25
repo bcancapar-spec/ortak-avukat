@@ -45,6 +45,9 @@
   saran, açık kodlu, yerelde koşan arama / sayfalama / tam metin çekme araçları; beyaz liste dışına
   çıkmaz, sorgu Layer 0 süzgecinden geçer, teyit kanıtı yine adres + döküm. Kurulana kadar keşif
   `WebSearch`/`WebFetch` ile. Kurulmadı; tasarım ve kurulum kararı avukatın.
+  **2026-12-25 — karar verildi, içtihat kısmı kapandı:** keşif katmanı ayrı bir sunucu olarak yazılmadı; avukatın açık
+  kaynak programı hukuk-mcp ([depo](https://github.com/bcancapar-spec/cancapar)) `oa-ictihat/scripts/yerel_arsiv.py` köprüsüyle
+  bağlandı (olay anlatımıyla arama, resmî tam metin). Açık kalan: mevzuat, AYM ve HUDOC için aynı köprü.
 - **2026-10-17 — main'e birleştirme sonrası (aynı dal):** heyet KARAR-3 K-18 … K-26 kapatıldı (WebFetch
   tam-metin ölçütü, kanca ağında WebFetch/WebSearch Layer 0, araç ↔ adres türü, metin artıkları, ZAYIF Excel
   tespiti iç nota, SECURITY, önbellek tavanı); K-17 / K-27 / K-28 / K-29 ayrı onarım oturumunda. Saha metinleri

@@ -45,6 +45,29 @@ Tarihli karneler, ölçümler ve dürüst kayıp listeleri: [docs/arsiv/](docs/a
 
 ---
 
+## Sürümsüz — İÇTİHAT ARAMASI YEREL KARAR ARŞİVİNE BAĞLANDI (2026-12-25, dal `cirak/9-yerel-karar-arsivi`)
+
+**Avukat kararı (2026-12-25):** Ortak Avukat'ın içtihat araması bilgisayardaki karar arşivine bağlansın ("Evet bağlat").
+Yol haritasındaki `oa-kaynak` keşif katmanının içtihat kısmı böylece kapandı. Sürüm numarası değişmedi (0.6.0).
+
+- **Neden:** keşif web aramasıydı ve anahtar kelimeye bağlıydı; `WebFetch` portal sayfasının işlenmiş metnini veriyordu,
+  kelimesi kelimesine tam metin garanti değildi (heyet 2026-10-17 ESAS E-1).
+- **Ne:** `oa-ictihat/scripts/yerel_arsiv.py` (`durum` / `ara` / `getir`), avukatın kendi kurduğu açık kaynak programla
+  ([hukuk-mcp](https://github.com/bcancapar-spec/cancapar)) aynı makinede konuşur. `ara` olay anlatımıyla aday listeler; `getir`
+  kararın resmî metnini sayfa sayfa toplayıp `_oa/teyit/ham/` altına yazar ve hazır `teyit` komutunu basar.
+- **Gevşemeyen kurallar:** arşiv listesi adaydır, kütüğe ve döküm evrenine köprü yazmaz, damga atamaz; olay ve terimler
+  göndermeden önce kütüğün Layer 0 süzgecinden geçer; uzunluk, belge özeti, resmî adres ya da künye tutmazsa dosya
+  yazılmaz. **Eklenti yine hiçbir MCP sunucusu ilan etmez**; arşiv kurulu değilse eski yol aynen sürer.
+- **Gerçek deneme (2026-12-25, 11.045.085 kararlık arşiv):** su sızıntısı olayı anlatıldı; arşivden konuyla ilgili Yargıtay
+  kararları, resmî siteden 2026 tarihli yeni kararlar geldi; seçilen karar dava klasörüne indi, kütüğe işlendi ve
+  `kunye_teyit.py` kapısından geçti. Arama 82 sn sürdü (aynı anda başka bir ağır iş koşarken; boş makinede ölçülmedi).
+  Denemede görülen üç biçim kusuru (yinelenen mahkeme adı, iki tarih biçimi, yersiz künye uyarısı) önce testle kapatıldı.
+- **Sözlük:** `oa_hafiza` araç sözlüğüne `ictihat_onbellekte_ara` ve `ictihat_ara_coklu` ARAMA sınıfı olarak girdi.
+- **Açık:** arşiv araçları köprüsüz, doğrudan çağrılırsa Layer 0 taraması kural olarak geçerlidir, kanca henüz sarmaz;
+  mevzuat, AYM ve HUDOC için köprü yok.
+- **Ayrıca:** kök README'nin `oa-ictihat` paragrafında 2026-10-15'te kalkan eski gişe cümlesi kalmıştı, düzeltildi.
+- **Kilit:** `tests/test_yerel_arsiv.py` (ağsız; arşiv yerine aynı protokolü konuşan taklit sunucu).
+
 ## Sürümsüz — EL YAZISI OKUMA PARÇASI `oa-el-yazisi` (2026-12-25, dal `cirak/8-oa-el-yazisi`)
 
 **Avukat kararı (2026-12-25):** el yazısı okuma yeteneği Ortak Avukat'a skill olarak yüklensin. Aile 22 skill oldu

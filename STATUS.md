@@ -61,6 +61,10 @@
 > turlarında geri alındı (eşleştirilmiş ABBA, v0.5.18'e göre −96,5 ms; PERFORMANS-STATUS §14), tam süit
 > 3840 geçti · 12 ortam gerekçesiyle atlandı · 0 kırmızı; birleştirme kararı avukatın.
 
+> **2026-12-25 — içtihat araması yerel karar arşivine bağlandı** (dal `cirak/9-yerel-karar-arsivi`; avukat kararı):
+> `oa-ictihat/scripts/yerel_arsiv.py`. Aşağıdaki kayıtta yol haritasında duran `oa-kaynak`'ın içtihat kısmı böyle kapandı;
+> eklenti yine MCP sunucusu ilan etmez. Ayrıntı CHANGELOG "Sürümsüz" kaydında.
+
 > **2026-10-16 — hibrit teyit kanalı** (dal `teyit/resmi-kaynak-beyaz-listesi`, denetim dalına yığılı PR;
 > 2026-10-15 avukat kararı): eklenti üçüncü taraf MCP sunucusu ilan etmez, içtihat/mevzuat teyidinin
 > kanıtı resmî portalın adresi (beyaz liste `kunye_ortak.RESMI_KAYNAKLAR`) + diske inmiş tam metindir,

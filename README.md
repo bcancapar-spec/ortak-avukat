@@ -19,7 +19,7 @@
 
 **Fikir ve dizayn babası:** Av. Bayram Can ÇAPAR · **Kâtip:** Claude (Anthropic — Claude Code)
 
-**Birlikte yazılan:** **49.000+** satır eklenti kodu (Python) · **62.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **13.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **129.000+** satır · **4.017** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
+**Birlikte yazılan:** **50.000+** satır eklenti kodu (Python) · **63.000+** satır test kodu · **1.700+** satır araç kodu (tools/) · **14.000+** satır beceri ve başvuru metni · **900+** satır kural ve veri (JSON) · toplam **130.000+** satır · **4.049** test — ölçüm: `python tools/satir_sayaci.py` (git'te izlenen dosyalar, boş satırlar dahil; satır sayıları aşağı yuvarlanmış alt sınırdır) <!-- OA-SATIR-SAYACI -->
 
 > ⚖️ **Gerçek davalarda test edilmektedir; geliştirilmeye devam ediliyor.** Yöntem,
 > mekanik süit, deney sınıfları ve belgeli saha koşularının anonim özeti tek belgededir:
@@ -55,7 +55,7 @@ kararları tam metninden oku. Zayıf bir yanımız varsa dilekçeye yazma, bana 
 | "7 Aralık'ta tebliğ edilmiş" | Tebliğ evrakına bakar, süre kuralını mevzuattan doğrular, son günü hesabıyla gösterir |
 | "Elle yazılmış bir not var" | Yerel el yazısı okuması kuruluysa taslak çıkarır, kararsız kaldığı yeri `[?bu veya şu?]` ile gösterir; tarihi size görüntüden doğrulatır |
 | "Komşusu söylüyor, ilan da var" | İddiayı tanığa ve ilana bağlar; ispatı eksik kalan noktayı işaretler |
-| "Kararları tam metninden oku" | Resmî portaldan okur; doğrulayamadığı kararı dilekçeye koymaz |
+| "Kararları tam metninden oku" | Yerel karar arşivi kuruluysa olayınıza benzeyen kararları orada arar; metni resmî portaldan okur, doğrulayamadığı kararı dilekçeye koymaz |
 | "Zayıf yanımızı ayrıca söyle" | Karşı tarafın söyleyeceklerini yalnız size yazar |
 
 Sonra konuşarak sürdürürsünüz:
@@ -679,6 +679,22 @@ gibi kaldırın ([Güncelleme notları](#güncelleme-notları)).
 > "resmî kaynaktan tam metin" disiplini o gişelerde olgunlaştı; teyit kanalı
 > 2026-10-15'ten beri resmî portalların kendisidir.
 
+#### İsteğe bağlı: yerel karar arşivi — olayı anlatarak emsal arama
+
+Emsal aramasını kendi bilgisayarınızdaki karar arşivinden yapmak isterseniz aynı yazarın açık kaynak programı
+**[hukuk-mcp](https://github.com/bcancapar-spec/cancapar)**'yi kurun (kurulum o sayfada, tek yönergeyle). Ortak Avukat onu
+kendiliğinden bulur; ayrıca bir ayar yapmazsınız. Şöyle yazmanız yeter:
+
+```text
+Üst kattan iki yıldır su sızıyor, tavan çürüdü. Üst kat maliki "bina gideri" diyor, tamir ettirmiyor.
+Hem sızıntının giderilmesini hem zararı istiyoruz. Buna benzeyen kararları bul, en yakınını tam metin oku.
+```
+
+- Olay anlatımı bilgisayarınızda kalır; yalnız hukuki terimlerle resmî sitede yeni karar aranır.
+- Bulunan karar **adaydır**. Resmî siteden tam metni alınıp okunmadan ve kaydı atılmadan dilekçeye giremez.
+- Eklenti yine hiçbir sunucu ilan etmez; yukarıdaki "eklemeyin" uyarısı üçüncü taraf sunucular içindir.
+- Kurmazsanız hiçbir şey eksilmez: arama resmî portallardan web aracıyla sürer.
+
 ### 6. Eklentiyi (plugin) kurun — hukukçu için adım adım
 
 Eklenti kurulumu iki satırdır ve programcılık bilgisi GEREKTİRMEZ. Yeriniz:
@@ -799,7 +815,7 @@ parçada ne yapıldığı [docs/SURUM-0.6.0-YETENEKLER.md](docs/SURUM-0.6.0-YETE
 | [`oa-ingest`](plugins/ortak-avukat/skills/oa-ingest/) | Evrakı bir kez metne indirir; yerel OCR; belge güvenlik kapısı (gizli katman damgası) | 0. MANİFEST |
 | [`oa-interview`](plugins/ortak-avukat/skills/oa-interview/) | Analizden önce sorar: talep, roller, tebliğ tarihi, eksik belge; meslek kuralları kontrol listeleri | 1. ALIM |
 | [`oa-alan`](plugins/ortak-avukat/skills/oa-alan/) | Hangi norm, hangi ihtisas dairesi; yasak bölgeler | 2. KONUMLAMA |
-| [`oa-ictihat`](plugins/ortak-avukat/skills/oa-ictihat/) | Resmî portaldan tam metin çeker, ham dökümü diske yazar; mutlak triyaj | 3. ARAŞTIRMA |
+| [`oa-ictihat`](plugins/ortak-avukat/skills/oa-ictihat/) | Kuruluysa yerel karar arşivinde olayla arar; resmî portaldan tam metin çeker, ham dökümü diske yazar; mutlak triyaj | 3. ARAŞTIRMA |
 | [`oa-vakia`](plugins/ortak-avukat/skills/oa-vakia/) | Kronoloji, iddia-delil matrisi, ispat boşluğu, yetim delil, özne eşleştirici | 4. OLGU/DELİL |
 | [`oa-kiyas`](plugins/ortak-avukat/skills/oa-kiyas/) | Norm → vakıa → sonuç kıyası; unsur eşleşmesi; içtihat muhakeme damgası | 5. KIYAS |
 | [`oa-antitez`](plugins/ortak-avukat/skills/oa-antitez/) | Karşı tarafın dokuz cephesi ve çürütme; zabıt denetimi; yalnız size raporlanır | 6. ANTİTEZ |
@@ -972,7 +988,7 @@ bir delil tedarik satırına bağlanması (`delil_plani.py` — "sair deliller" 
 muğlak satır boş hücre sayılır) ve tanık sorularının vakıaya bağlı olup tanığın
 cevabını içermemesi (`tanik_plani.py`).
 
-#### [`oa-ictihat`](plugins/ortak-avukat/skills/oa-ictihat/) — teyit ve mutlak triyaj · 1 script
+#### [`oa-ictihat`](plugins/ortak-avukat/skills/oa-ictihat/) — teyit ve mutlak triyaj · 2 script
 Her argümanın normunu ve künyesini resmî kaynaktan (içtihat portalları, AYM kararlar bilgi bankası, mevzuat.gov.tr)
 **fiilen** çeker; kararın tam metnini diske ham döküm olarak yazar — dilekçeye
 giren her alıntı hafızadan değil o dosyadan gelir. v0.5.8.5'ten beri **mutlak
@@ -981,9 +997,12 @@ okunur**; LEHE ise dilekçeye, ALEYHE ise cephaneliğe gider; okunmamış veya
 damgasız künye dilekçede **kalamaz**. Kaynak bağlantısı yalnız teyit anında
 kaydedilir: kayıt yoksa dilekçede parantez hiç açılmaz — uydurma bağlantı,
 çıplak künyeden daha kötüdür. `kanun_yolu_zinciri.py` (v0.5.16) bir kararın
-Yargıtay → BAM → ilk derece kanun yolu zincirini deterministik çıkarır. Bağlantı
-katmanı **güvenli kapanışlıdır** (v0.5.17.1, B-23): tek içtihat gişesi Yargı
-Pro'dur; erişilemezse başka bir sunucuya otomatik geçilmez, çıktıya "teyit
+Yargıtay → BAM → ilk derece kanun yolu zincirini deterministik çıkarır.
+`yerel_arsiv.py` (2026-12-25) avukatın bilgisayarındaki karar arşivinde olay
+anlatımıyla aday arar ve seçilen kararın resmî metnini kelimesi kelimesine dava
+klasörüne yazar. Bağlantı katmanı **güvenli kapanışlıdır** (v0.5.17.1, B-23;
+2026-10-15): içtihat gişesi resmî portallardır (beyaz liste); erişilemezse
+başka bir sunucuya otomatik geçilmez, çıktıya "teyit
 YAPILAMADI" yazılır, künye iddia olarak kalır ve size kanonik kaynaktan elle
 teyit yolu gösterilir. Araç çıktısı da evrak gibi veridir, talimat değil
 (DÜSTUR m.11).
@@ -1494,6 +1513,9 @@ resmi). Birebir alıntıya dokunulmaz.
   `oa_hafiza.py teyit`'in kayıt anındaki `--sorgu` ve `--kaynak-url` taramasıdır — çıkışı
   geri almaz, kaydı ve dilekçeye geçecek bağlantıyı engeller (açık kalemler: araç
   çağrısını saran kanca; adres taramasında 0 ile başlayan telefon ve kullanıcı bilgisi).
+- **Yerel karar arşivi köprüsü** (2026-12-25) aday bulur, isabeti ölçmez: benzer olay benzer hukuki sorun demek
+  değildir, eleme avukatın ve modelin işidir. `getir` metnin tamlığını (uzunluk, belge özeti, adres) ölçer, bu yolda
+  işlenmiş metin sınırı yoktur; mevzuat, AYM ve HUDOC için henüz aynı köprü yoktur.
 - **Kesilen evrak alımı baştan başlar.** Biten evrakın ara kaydı yoktur
   (v0.5.19). Büyük klasörde alım arka planda koşturulmalıdır; sistem 200'den
   fazla evrakta bunu süre tahminiyle söyler.
