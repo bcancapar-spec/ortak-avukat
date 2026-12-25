@@ -8,7 +8,7 @@ depoya almaya karar verdi. Bu dosya parçanın sözleşmesini kilitler:
   - parça dizini, frontmatter, description sınırı (aile_dogrula ile aynı ayrıştırıcı),
     zorunlu referanslar (yazar / okuyucu brifingi kalıbı, değişiklik günlüğü), betik YOK;
   - HAT DIŞI beyanı: `oa-pipeline` dava hattında makale yazmaz; parça `ADIMLAR`
-    sözlüğüne girmez, dava hattının işlettiği parça sayısı 19 kalır, aile 21 skill olur;
+    sözlüğüne girmez, dava hattının işlettiği parça sayısı 19 kalır, aile 22 skill (2026-12-25'te `oa-el-yazisi` katıldı);
   - kanal-bağımsız ve anonim metin: kaynağı olan siteye özgü hiçbir iz (alan adı, barındırma,
     klasör / betik adları), üçüncü taraf araç ya da model adı parça metnine sızmaz;
   - yöntemin çekirdek kuralları metinde durur (bulgu sınıfları, tam metin kuralı, yayının
@@ -104,14 +104,14 @@ def test_dava_hatti_adimlarina_girmez():
         "Başbakan metni hat dışı parçayı adıyla dışlamalı (sayım anlamı bozulmasın)")
 
 
-def test_aile_sayimi_21_ve_kurulum_motoru_ayni_olcumu_bekler():
+def test_aile_sayimi_22_ve_kurulum_motoru_ayni_olcumu_bekler():
     disk = _disk_parcalari()
-    assert "oa-makale" in disk and len(disk) == 21, disk
+    assert "oa-makale" in disk and len(disk) == 22, disk
     assert _yukle(KURULUM, "_kurulum_oa_makale").BEKLENEN_PARCA == len(disk)
     pj = json.loads(_oku(EKLENTI / ".claude-plugin" / "plugin.json"))
     mj = json.loads(_oku(REPO / ".claude-plugin" / "marketplace.json"))
     for d in (pj["description"], mj["description"], mj["plugins"][0]["description"]):
-        assert "20 oa-*" in d, "manifest 'çekirdek + 20 oa-*' demeli: %s" % d[:120]
+        assert "21 oa-*" in d, "manifest 'çekirdek + 21 oa-*' demeli: %s" % d[:120]
         assert "19 oa-*" not in d
 
 

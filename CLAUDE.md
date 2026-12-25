@@ -8,8 +8,8 @@ Bu dosya Claude Code'un bu depoda çalışırken uyması gereken kuralları ve
 ## Proje nedir
 
 Türk hukuku için **Claude Code eklentisi** (`plugins/ortak-avukat`): çekirdek +
-20 `oa-*` beceri (skill) tek pakette — 21 skill; dava hattı (`oa-pipeline`) bunların
-19'unu işletir, `oa-makale` hat dışı bağımsız parçadır (2026-12-04). Python ≥ 3.12. İçtihat/mevzuat teyidi
+21 `oa-*` beceri (skill) tek pakette — 22 skill; dava hattı (`oa-pipeline`) bunların
+19'unu işletir; `oa-makale` (2026-12-04) ve `oa-el-yazisi` (2026-12-25) hat dışı parçalardır. Python ≥ 3.12. İçtihat/mevzuat teyidi
 resmî portallardan: beyaz liste `oa-kontrol/scripts/kunye_ortak.py`
 (`RESMI_KAYNAKLAR`, `resmi_kaynak_mi`), avukat nüshası
 `skills/ortak-avukat/references/resmi-kaynaklar.md`; kanal hibrittir (model

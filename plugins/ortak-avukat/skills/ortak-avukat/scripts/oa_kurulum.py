@@ -41,7 +41,7 @@ import sys
 
 BETIK = pathlib.Path(__file__).resolve()
 EKLENTI_KOKU = BETIK.parents[3]          # <kök>/skills/ortak-avukat/scripts/oa_kurulum.py
-BEKLENEN_PARCA = 21  # çekirdek + 20 oa-* (oa-makale hat dışı, 2026-12-04)
+BEKLENEN_PARCA = 22  # çekirdek + 21 oa-* (hat dışı: oa-makale 2026-12-04, oa-el-yazisi 2026-12-25)
 ASGARI_PYTHON = (3, 12)
 ONERILEN_PYTHON = (3, 14)
 WINDOWS_TESSERACT = pathlib.Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
